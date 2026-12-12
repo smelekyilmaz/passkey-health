@@ -1,0 +1,144 @@
+# Veritabanı Mimarisi
+
+## SQLite seçimi
+
+SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalıcı ve ilişkisel depolama sağlar. `better-sqlite3`, Node.js 22 üzerinde native SQLite erişimi ile açık prepared statement ve transaction API'si sunar. Gerçek WebAuthn doğrulaması bu aşamanın kapsamında değildir.
+
+## Bağlantı ve dosya güvenliği
+
+- Varsayılan dosya `data/passkey.sqlite`; göreli `DATABASE_PATH` proje köküne göre çözülür.
+- Testler `:memory:` veya `os.tmpdir()` altındaki geçici dosya bağlantısını kullanır ve geliştirme DB'sine yazmaz.
+- Her bağlantıda `foreign_keys=ON`, `busy_timeout=5000` ayarlanır.
+- Dosya tabanlı DB'de WAL journal ve `synchronous=NORMAL` kullanılır. Bellek DB'sinde journal mode SQLite tarafından `memory` kalır.
+- DB dosyası `0600`, yeni üst klasör `0700` izinleriyle oluşturulur.
+- `public/` altındaki DB yolu reddedilir. `.gitignore`, SQLite ana dosyası, WAL/SHM/journal dosyaları, `.db` ve `.env` dosyalarını dışlar.
+- Express yalnızca `public/` dizinini statik sunduğundan DB HTTP üzerinden indirilemez.
+
+## Migration sistemi
+
+`npm run db:migrate` ile `src/database/migrate.js` çalışır. Aynı runner sunucu açılışında da çağrılır ve HTTP listener'ı migration başarılı olduktan sonra başlatır. SQL migration dosyaları sürüm numaralı ve sıralıdır. `schema_migrations(version, name, applied_at)` tablosu migration kayıtlarını tutar. Metadata tablosunun kurulması, bekleyen SQL'lerin uygulanması ve uygulandı kayıtlarının yazılması `BEGIN IMMEDIATE` transaction'ında gerçekleşir; hata halinde işlem rollback edilir. Uygulanmış sürümler tekrar çalıştırılmaz, tablo silme/sıfırlama yapılmaz.
+
+## ER diyagramı
+
+```mermaid
+erDiagram
+    USERS ||--o{ PASSKEYS : owns
+    USERS o|--o{ SECURITY_EVENTS : relates_to
+
+    USERS {
+        INTEGER id PK
+        TEXT webauthn_user_id UK
+        TEXT username UK
+        TEXT email UK
+        TEXT display_name
+        INTEGER created_at
+        INTEGER updated_at
+        INTEGER last_login_at
+    }
+    PASSKEYS {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT credential_id UK
+        BLOB public_key
+        INTEGER counter
+        TEXT name
+        TEXT transports
+        TEXT device_type
+        INTEGER backed_up
+        TEXT aaguid
+        INTEGER created_at
+        INTEGER updated_at
+        INTEGER last_used_at
+    }
+    SECURITY_EVENTS {
+        INTEGER id PK
+        INTEGER user_id FK
+        TEXT event_type
+        INTEGER success
+        INTEGER created_at
+    }
+    SCHEMA_MIGRATIONS {
+        INTEGER version PK
+        TEXT name UK
+        INTEGER applied_at
+    }
+```
+
+`schema_migrations` migration metadata tablosudur ve kullanıcı tablolarına foreign key ilişkisi yoktur. Kullanıcı silinince Passkey'ler `ON DELETE CASCADE`, güvenlik olaylarının `user_id` alanı `ON DELETE SET NULL` ile korunur.
+
+## Tablolar ve kısıtlar
+
+### `users`
+
+| Sütun | Tip | Kısıt ve anlam |
+|---|---|---|
+| `id` | INTEGER | Primary key |
+| `webauthn_user_id` | TEXT | Not null, unique; 32 rastgele baytın padding'siz Base64URL biçimi |
+| `username` | TEXT | Not null, unique, boş olamaz; trim sonrası küçük harf |
+| `email` | TEXT | Not null, unique, boş olamaz; trim sonrası küçük harf |
+| `display_name` | TEXT | İsteğe bağlı görünen ad |
+| `created_at`, `updated_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
+| `last_login_at` | INTEGER | Null olabilir; başarılı giriş zamanı |
+
+E-posta doğrulaması yapılmadığından e-posta doğrulanmış kabul edilmez ve doğrulama alanı yoktur. Parola, parola hash'i ve biyometrik alan yoktur. WebAuthn user ID; kullanıcı adı/e-postadan bağımsız, kişisel bilgi içermeyen opaque kullanıcı kimliğidir. `decodeWebAuthnUserId()` bu değeri 32 baytlık `Uint8Array` olarak verir.
+
+### `passkeys`
+
+| Sütun | Tip | Kısıt ve anlam |
+|---|---|---|
+| `id` | INTEGER | Primary key |
+| `user_id` | INTEGER | Not null; `users.id`, `ON DELETE CASCADE`; indeksli |
+| `credential_id` | TEXT | Not null, unique; SimpleWebAuthn'dan alınan Base64URL değer, yeniden kodlanmaz |
+| `public_key` | BLOB | Not null; byte dizisi kayıpsız saklanır |
+| `counter` | INTEGER | Not null, varsayılan 0, negatif olamaz |
+| `name` | TEXT | Not null, boş olamaz; kullanıcı etiketi |
+| `transports` | TEXT | Null veya doğrulanmış JSON string dizisi |
+| `device_type` | TEXT | Null veya `singleDevice` / `multiDevice` |
+| `backed_up` | INTEGER | Null (bilinmiyor), 0 (false) veya 1 (true) |
+| `aaguid` | TEXT | Null veya doğrulama sonucundan alınan metin |
+| `created_at`, `updated_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
+| `last_used_at` | INTEGER | Null olabilir; son doğrulanmış kullanım zamanı |
+
+Public key SQLite'a `Buffer` BLOB olarak yazılır ve okuma sırasında `Uint8Array` yapılır; SimpleWebAuthn v14.2.0 `WebAuthnCredential.publicKey` alanı `Uint8Array` bekler. `device_type` kurulu `CredentialDeviceType` türüyle uyumludur. `backed_up=null` bilinmeyen durumu korur. Credential kaydı fiziksel cihaz kimliğini kanıtlamaz; private key, Touch ID/Face ID verisi, parmak izi veya cihaz PIN'i saklanmaz.
+
+Credential kimliği için unique kısıtı tüm kullanıcılar arasında tekrar kullanımı önler. Kullanıcıya gösterilen `findPasskeysByUserId()` özeti public key, credential ID, transports ve AAGUID içermez. Authentication için `findPasskeyByCredentialId()` ayrı teknik kaydı döndürür.
+
+### `security_events`
+
+| Sütun | Tip | Kısıt ve anlam |
+|---|---|---|
+| `id` | INTEGER | Primary key |
+| `user_id` | INTEGER | Null olabilir; `users.id`, `ON DELETE SET NULL` |
+| `event_type` | TEXT | Not null; merkezi olay türlerinden biri |
+| `success` | INTEGER | Not null, sadece 0/1 ve olay türüyle tutarlı |
+| `created_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
+
+Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `PASSKEY_ADDED`, `PASSKEY_RENAMED`, `PASSKEY_REMOVED`, `LOGOUT`. Başarı/failure eşleşmesi repository ve SQL `CHECK` ile denetlenir. Session ID, cookie, challenge, private key, token, ham WebAuthn yanıtı, gizli değer, IP ve tarayıcı parmak izi saklanmaz.
+
+### `schema_migrations`
+
+`version` primary key, `name` unique ve `applied_at` milisaniye timestamp sütunlarını tutar. Tablo migration runner tarafından transaction içinde oluşturulur.
+
+## İndeksler ve sorgular
+
+- `users.username`, `users.email`, `users.webauthn_user_id` ve `passkeys.credential_id` unique kısıtları kendi indekslerini oluşturur; yinelenen indeks eklenmez.
+- `passkeys_user_id_idx` kullanıcının credential'larını bulur.
+- `security_events_user_created_idx(user_id, created_at DESC, id DESC)` kullanıcının yeni olaylarını sıralı ve sınırlı okumayı destekler.
+- Repository sorguları prepared statement kullanır; kullanıcı girdisi SQL metnine birleştirilmez.
+- Passkey rename/remove sorguları hem Passkey ID hem kullanıcı ID ile sınırlandırılır. Son Passkey silme sayımı ve silme işlemi aynı immediate transaction içindedir.
+
+## Repository katmanı
+
+- `UserRepository`: create/find by ID/username/email/WebAuthn user ID ve `last_login_at` güncelleme. Kullanıcı adı ve e-posta trim edilip JavaScript `toLowerCase()` ile normalize edilir.
+- `PasskeyRepository`: credential oluşturma, teknik credential sorgusu, güvenli Passkey özeti, sayım, kullanım güncelleme, sahiplik kontrollü ad değiştirme/kaldırma.
+- `SecurityEventRepository`: olay türü-success tutarlılığını doğrulayarak kayıt ve kullanıcıya göre en yeni önce, 1-100 limitli liste.
+
+Passkey kaydında user, credential ve `REGISTER_SUCCESS` olayı tek `better-sqlite3` transaction'ında eklenir. `UserRepository.createUser({ webAuthnUserId })` options sırasında üretilen aynı ID'yi kaydeder; parametre verilmezse repository rastgele ID üretmeye devam eder. Credential veya event yazımı başarısız olursa user da rollback edilir. `REGISTER_FAILED` anonim kayıt olayları hassas kayıt bilgisi taşımadan best-effort yazılır.
+
+## SimpleWebAuthn sürüm ve tip kaynağı
+
+Kurulu paket `@simplewebauthn/server 14.2.0`'dır. Kurulu `esm/types/index.d.ts` içinde `WebAuthnCredential` için `id: Base64URLString`, `publicKey: Uint8Array`, `counter: number`, `transports?: string[]` tanımlıdır; `CredentialDeviceType` tam olarak `singleDevice | multiDevice`'tır. `verifyRegistrationResponse.d.ts` içindeki doğrulanmış `registrationInfo` alanları `aaguid: string`, `credentialDeviceType` ve `credentialBackedUp: boolean` içerir. Resmi [SimpleWebAuthn server dokümantasyonu](https://simplewebauthn.dev/docs/packages/server) public key'in ham bayt olarak saklanmasını ve kullanımda `Uint8Array` olarak verilmesini açıklar.
+
+## Test ve doğrulama
+
+`npm test` bellek veya geçici dosyada çalışan repository/migration testlerini ve Aşama 0 HTTP regresyon testlerini birlikte çalıştırır. Aşama 1 doğrulamasında 33 test geçti; audit sıfır açıklık bildirdi. Geliştirme DB'sinde `PRAGMA integrity_check` sonucu `ok`, `PRAGMA foreign_key_check` sonucu boş çıktı. Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.

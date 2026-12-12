@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7f5">
+    <meta name="description" content="Passkey Health başlangıç ve sistem durumu sayfası.">
+    <title>Passkey Health</title>
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="Passkey Health ana sayfa">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span>Passkey Health</span>
+        </a>
+        <span class="phase-label">Aşama 2 · Passkey kaydı</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">Modern kimlik doğrulama</p>
+        <h1 id="page-title">Passkey Health</h1>
+        <p class="intro-subtitle">Parolasız Kimlik Doğrulama Sistemi</p>
+        <p class="intro-copy">WebAuthn teknolojisi ile güvenli ve modern kimlik doğrulama deneyimi.</p>
+      </section>
+
+      <section class="status-section" aria-labelledby="status-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Sistem özeti</p>
+            <h2 id="status-heading">Başlangıç kontrolleri</h2>
+          </div>
+          <span class="status-caption">Canlı kontrol</span>
+        </div>
+
+        <dl class="status-list">
+          <div class="status-row">
+            <dt>Sunucu bağlantısı</dt>
+            <dd id="server-status" class="status-value" data-state="pending" aria-live="polite">Kontrol ediliyor</dd>
+          </div>
+          <div class="status-row">
+            <dt>WebAuthn tarayıcı desteği</dt>
+            <dd id="webauthn-status" class="status-value" data-state="pending">Kontrol ediliyor</dd>
+          </div>
+          <div class="status-row">
+            <dt>Güvenli bağlam</dt>
+            <dd id="context-status" class="status-value" data-state="pending">Kontrol ediliyor</dd>
+          </div>
+          <div class="status-row">
+            <dt>Uygulama sürümü</dt>
+            <dd id="version-status" class="status-value">Yükleniyor</dd>
+          </div>
+        </dl>
+      </section>
+
+      <p class="stage-note">Passkey ile kayıt kullanılabilir. Passkey ile giriş henüz geliştirilmedi.</p>
+      <a class="register-link" href="/register.html">Passkey ile kayıt ol</a>
+      <footer class="page-footer">Passkey Health <span aria-hidden="true">·</span> Üniversite dönem projesi</footer>
+    </main>
+  </body>
+</html>

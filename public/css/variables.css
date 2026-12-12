@@ -1,0 +1,16 @@
+:root {
+  color-scheme: light;
+  --color-canvas: #f4f7f5;
+  --color-paper: #ffffff;
+  --color-ink: #172a26;
+  --color-muted: #63736e;
+  --color-line: #dce5e1;
+  --color-green: #176b54;
+  --color-green-soft: #e6f3ed;
+  --color-blue: #365e80;
+  --color-blue-soft: #e9f1f7;
+  --color-red: #a63d42;
+  --color-red-soft: #faebeb;
+  --shadow-panel: 0 18px 48px rgb(26 58 47 / 7%);
+  --font-body: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+}

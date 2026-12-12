@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+
+const app = createApp();
+
+describe('Aşama 0 temel HTTP işlevleri', () => {
+  it('health endpoint beklenen uygulama durumunu döndürür', async () => {
+    const response = await request(app)
+      .get('/api/health')
+      .expect('Content-Type', /json/)
+      .expect(200);
+
+    assert.deepEqual(response.body, {
+      success: true,
+      status: 'ok',
+      application: 'Passkey Health',
+      version: '1.0.0',
+    });
+  });
+
+  it('bulunmayan API adresi 404 yanıtı verir', async () => {
+    const response = await request(app)
+      .get('/api/not-found')
+      .expect('Content-Type', /json/)
+      .expect(404);
+
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'NOT_FOUND');
+  });
+
+  it('başlangıç HTML, CSS ve JavaScript dosyalarını sunar', async () => {
+    await request(app).get('/').expect('Content-Type', /html/).expect(200);
+    await request(app).get('/css/style.css').expect('Content-Type', /text\/css/).expect(200);
+    await request(app).get('/js/app.js').expect('Content-Type', /javascript/).expect(200);
+  });
+
+  it('.env dosyasını HTTP üzerinden sunmaz', async () => {
+    await request(app).get('/.env').expect(404);
+  });
+
+  it('güvenlik başlıklarını etkinleştirir', async () => {
+    const response = await request(app).get('/api/health').expect(200);
+
+    assert.equal(response.headers['x-content-type-options'], 'nosniff');
+    assert.equal(response.headers['x-powered-by'], undefined);
+    assert.equal(response.headers['strict-transport-security'], undefined);
+  });
+
+  it('JSON istek gövdesi 16 KB sınırını aşınca 413 döndürür', async () => {
+    const response = await request(app)
+      .post('/api/health')
+      .set('Content-Type', 'application/json')
+      .send({ value: 'x'.repeat(17 * 1024) })
+      .expect('Content-Type', /json/)
+      .expect(413);
+
+    assert.equal(response.body.success, false);
+    assert.equal(response.body.error.code, 'REQUEST_ERROR');
+  });
+});

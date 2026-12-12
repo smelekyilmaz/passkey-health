@@ -1,0 +1,151 @@
+# Passkey Health
+
+## Passkey Destekli Kimlik Doğrulama Uygulaması
+
+Passkey Health, e-sağlık ve klinik randevu yönetimi senaryosunda WebAuthn tabanlı parolasız kimlik doğrulamayı geliştiren bir üniversite dönem projesidir. Teslim tarihi 28.12.2026'dır.
+
+## 1. Proje hakkında
+
+Proje, kullanıcıların parola oluşturmadan WebAuthn Passkey ile hesap oluşturup ilerleyen aşamalarda giriş yapabilmesini ve kayıtlı credential'larını yönetebilmesini hedefler. Gerçek kayıt doğrulaması sunucu tarafında yapılır; biyometrik veri ve private key sunucuya gönderilmez.
+
+## 2. Projenin amacı
+
+WebAuthn akışlarını anlaşılır, test edilebilir ve sunulabilir bir uygulamada göstermek; klinik sistem senaryosu için güvenli bir temel oluşturmaktır. Zorunlu öncelikler Passkey kaydı, Passkey ile giriş ve credential yönetimidir.
+
+## 3. Temel özellikler
+
+- **Geliştirildi:** Registration options, geçici challenge ve kayıt doğrulama endpoint'leri.
+- **Geliştirildi:** Doğrulanan kullanıcı/Passkey bilgisinin SQLite'a atomik kaydı.
+- **Geliştirildi:** Kayıt formu, tarayıcı WebAuthn desteği ve platform authenticator durum ekranı.
+- **Manuel test bekliyor:** Gerçek authenticator ile Passkey oluşturup kayıt uçtan uca doğrulama.
+- **Planlandı:** Passkey ile giriş, kalıcı kullanıcı oturumu, Passkey yönetimi, kullanıcı paneli ve güvenlik geçmişi.
+
+Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar gerçek authenticator veya gerçek WebAuthn attestation testi değildir.
+
+## 4. Kullanılan teknolojiler
+
+- Node.js 22+, Express 5 ve ES Modules
+- HTML5, CSS3 ve Vanilla JavaScript
+- SQLite ve `better-sqlite3`
+- `@simplewebauthn/server` ve `@simplewebauthn/browser` 14.2.0
+- `express-session`, Helmet, dotenv ve express-rate-limit
+- Node.js test runner ve Supertest
+
+## 5. Sistem mimarisi
+
+Tarayıcıdaki kayıt formu aynı origin üzerindeki registration API'siyle konuşur. Express girdileri ve Origin'i denetler; anonim kayıt session'ı ve kısa ömürlü challenge oluşturur. SimpleWebAuthn response'u sunucuda doğrular. Başarıdan sonra kullanıcı, credential ve güvenlik olayı SQLite transaction'ında saklanır.
+
+Challenge ve express-session varsayılan MemoryStore tek süreçli geliştirme içindir. Yeniden başlatmada geçici state kaybolur ve çok süreç arasında paylaşılmaz; üretimde ortak TTL destekli store ve HTTPS gereklidir.
+
+## 6. Proje klasör yapısı
+
+```text
+public/                         HTML, CSS, JS ve yerel browser bundle
+src/config/                     Ortam ve WebAuthn yapılandırması
+src/controllers/                HTTP kontrolcüleri
+src/database/migrations/        SQL migration'ları
+src/database/repositories/      Parametreli veri erişimi
+src/middleware/                 Origin, rate limit ve hata middleware'leri
+src/routes/                     API rotaları
+src/services/                   Registration ve challenge servisleri
+src/utils/                      Kayıt girdisi doğrulama yardımcıları
+tests/                          Otomatik testler
+docs/                           Proje, mimari, DB ve kayıt belgeleri
+data/                           Yerel SQLite veritabanı (Git dışı)
+```
+
+## 7. Kurulum gereksinimleri
+
+- Git
+- Node.js 22 veya üzeri ve npm
+- WebAuthn destekleyen güncel tarayıcı
+- Gerçek kayıt demonstrasyonu için uyumlu platform authenticator, harici güvenlik anahtarı veya desteklenen telefon/hybrid authenticator
+
+## 8. Kurulum adımları
+
+```sh
+git clone https://github.com/<kullanici-adiniz>/passkey-health.git
+cd passkey-health
+npm ci
+cp .env.example .env
+```
+
+`npm ci`, lockfile'daki sürümleri kurar. `@simplewebauthn/browser` UMD bundle'ı proje içinde `public/js/vendor/` altında bulunur; ayrı frontend build veya `node_modules` statik sunumu gerekmez.
+
+## 9. Ortam değişkenleri
+
+`.env.example` gizli değer içermez. `.env` için `SESSION_SECRET` değerini yerel olarak üretin ve yalnızca `.env` dosyasına yazın:
+
+```sh
+openssl rand -base64 48
+```
+
+Çıktıyı `SESSION_SECRET=` satırına ekleyin. `.env` paylaşılmamalı ve Git'e eklenmemelidir. Geliştirme varsayılanları `HOST=localhost`, `RP_ID=localhost` ve `EXPECTED_ORIGIN=http://localhost:3000` şeklindedir. Üretimde HTTPS kullanılmalıdır.
+
+## 10. Veritabanı kurulumu
+
+```sh
+npm run db:migrate
+```
+
+Komut `data/passkey.sqlite` veritabanını ve migration tablolarını oluşturur. Sunucu da açılışta bekleyen migration'ları uygular. SQLite dosyaları ve WAL yan dosyaları `.gitignore` kapsamındadır. Şema ayrıntıları için [DATABASE.md](docs/DATABASE.md) belgesine bakın.
+
+## 11. Uygulamayı çalıştırma
+
+```sh
+npm start
+npm run dev
+```
+
+`npm start` normal başlatma, `npm run dev` Node.js `--watch` geliştirme başlatmasıdır. Uygulama <http://localhost:3000> adresinde; Passkey kayıt sayfası <http://localhost:3000/register.html> adresindedir.
+
+## 12. Testleri çalıştırma
+
+```sh
+npm test
+npm audit
+```
+
+Testler izole bellek veya geçici dosya veritabanı kullanır; geliştirme DB'sine yazmaz. Son doğrulamada 59 otomatik test geçti. Bu sayı gerçek cihazla Passkey üretildiği anlamına gelmez.
+
+## 13. WebAuthn kayıt akışı
+
+1. Kullanıcı kayıt formunu gönderir.
+2. `POST /api/auth/register/options` girdileri doğrular ve geçici registration state ile options üretir.
+3. Browser paketi `startRegistration({ optionsJSON })` çağrısıyla WebAuthn ceremony'yi başlatır.
+4. Kullanıcı tarayıcı/authenticator ekranındaki adımı kendisi onaylar.
+5. `POST /api/auth/register/verify`, challenge, origin, RP ID, imza ve kullanıcı doğrulamasını kontrol eder.
+6. Başarıda user, Passkey ve `REGISTER_SUCCESS` tek transaction'da saklanır.
+
+Gerçek cihazla kayıt henüz manuel olarak doğrulanmamıştır. Ayrıntılı adımlar [PASSKEY_REGISTRATION.md](docs/PASSKEY_REGISTRATION.md) içindedir.
+
+## 14. Güvenlik yaklaşımı
+
+- Challenge'lar 5 dakikalık, session-bound ve tek kullanımlıktır.
+- Registration API Origin, JSON content-type, rate limit ve CSRF token denetimi uygular.
+- Session cookie `HttpOnly`, `SameSite=Strict`; production'da `Secure` olur.
+- SQL prepared statement kullanılır; registration yanıtı credential/public key içermez.
+- `.env`, SQLite, WAL/SHM, log ve private-key uzantıları ignore edilir.
+- Parola, private key veya biyometrik veri tutulmaz. E-posta doğrulanmış kabul edilmez.
+
+## 15. Geliştirme yol haritası
+
+- [x] Aşama 0: Temel altyapı
+- [x] Aşama 1: Veritabanı mimarisi
+- [ ] Aşama 2: Passkey kaydı (kodlandı; gerçek authenticator manuel doğrulaması bekleniyor)
+- [ ] Aşama 3: Passkey ile giriş
+- [ ] Aşama 4: Oturum ve yetkilendirme
+- [ ] Aşama 5: Passkey yönetimi
+- [ ] Aşama 6-12: Panel, güvenlik geçmişi, tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
+
+## 16. Mevcut geliştirme durumu
+
+Kayıt options ve verify akışı, DB transaction'ı, başlangıç sayfası ve kayıt UI'si kodlandı. Gerçek authenticator ile kayıt ve credential'ın fiziksel cihazda doğrulanması kullanıcı tarafından manuel yapılmalıdır. Passkey login, dashboard ve cihaz yönetimi henüz geliştirilmedi. Uygulama otomatik login yapmaz.
+
+## 17. Dokümantasyon
+
+- [Proje planı](docs/PROJECT_PLAN.md)
+- [Mimari](docs/ARCHITECTURE.md)
+- [Veritabanı](docs/DATABASE.md)
+- [Test planı](docs/TEST_PLAN.md)
+- [Passkey kayıt ve manuel doğrulama](docs/PASSKEY_REGISTRATION.md)

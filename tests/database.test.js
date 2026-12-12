@@ -1,0 +1,125 @@
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterEach, describe, it } from 'node:test';
+import request from 'supertest';
+import { createApp } from '../src/app.js';
+import { closeDatabase, openDatabase } from '../src/database/connection.js';
+import { applyMigrations } from '../src/database/migrate.js';
+
+const openMemoryDatabase = () => openDatabase({ databasePath: ':memory:' });
+const openDatabases = new Set();
+
+function createMigratedMemoryDatabase() {
+  const database = openMemoryDatabase();
+  openDatabases.add(database);
+  applyMigrations(database);
+  return database;
+}
+
+afterEach(() => {
+  for (const database of openDatabases) {
+    closeDatabase(database);
+  }
+  openDatabases.clear();
+});
+
+describe('SQLite bağlantısı ve migration sistemi', () => {
+  it('bellek bağlantısında foreign keys ve busy timeout ayarlarını etkinleştirir', () => {
+    const database = createMigratedMemoryDatabase();
+
+    assert.equal(database.pragma('foreign_keys', { simple: true }), 1);
+    assert.equal(database.pragma('busy_timeout', { simple: true }), 5000);
+    assert.equal(database.pragma('journal_mode', { simple: true }), 'memory');
+  });
+
+  it('ilk migration beklenen tabloları, indeksleri ve kısıtları oluşturur', () => {
+    const database = createMigratedMemoryDatabase();
+    const tableNames = database.prepare(`
+      SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name
+    `).all().map((row) => row.name);
+
+    assert.deepEqual(tableNames, ['passkeys', 'schema_migrations', 'security_events', 'users']);
+    assert.equal(database.prepare(
+      'SELECT COUNT(*) AS count FROM schema_migrations WHERE version = 1 AND name = ?',
+    ).get('initial_schema').count, 1);
+    assert.equal(database.pragma('integrity_check', { simple: true }), 'ok');
+    assert.deepEqual(database.pragma('foreign_key_check'), []);
+    assert.equal(database.prepare(
+      "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'index' AND name IN (?, ?)",
+    ).get('passkeys_user_id_idx', 'security_events_user_created_idx').count, 2);
+  });
+
+  it('migration tekrar çalıştırıldığında kayıtları ve sürüm bilgisini korur', () => {
+    const database = createMigratedMemoryDatabase();
+    database.prepare(`
+      INSERT INTO users (webauthn_user_id, username, email, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?)
+    `).run('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'existing', 'existing@example.test', 1, 1);
+
+    const firstRun = applyMigrations(database);
+    const secondRun = applyMigrations(database);
+
+    assert.deepEqual(secondRun, firstRun);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 1);
+  });
+
+  it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {
+    const database = createMigratedMemoryDatabase();
+    database.exec('DROP TABLE schema_migrations');
+
+    assert.throws(() => applyMigrations(database, [{
+      version: 1,
+      name: 'deliberate_failure',
+      sql: 'CREATE TABLE rollback_probe (id INTEGER); INSERT INTO missing_table VALUES (1);',
+    }]));
+
+    assert.equal(database.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'rollback_probe'",
+    ).get(), undefined);
+    assert.equal(database.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations'",
+    ).get(), undefined);
+  });
+
+  it('dosya tabanlı geçici veritabanı kapanıp açılınca veriyi korur', () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'passkey-health-db-'));
+    const databasePath = path.join(directory, 'test.sqlite');
+    let database;
+
+    try {
+      database = openDatabase({ databasePath });
+      openDatabases.add(database);
+      applyMigrations(database);
+      database.prepare(`
+        INSERT INTO users (webauthn_user_id, username, email, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?)
+      `).run('BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB', 'persisted', 'persisted@example.test', 2, 2);
+      assert.equal(statSync(databasePath).mode & 0o777, 0o600);
+      closeDatabase(database);
+      openDatabases.delete(database);
+
+      database = openDatabase({ databasePath });
+      openDatabases.add(database);
+      applyMigrations(database);
+      assert.equal(database.prepare('SELECT username FROM users').get().username, 'persisted');
+      assert.equal(database.pragma('journal_mode', { simple: true }), 'wal');
+    } finally {
+      if (database) {
+        closeDatabase(database);
+        openDatabases.delete(database);
+      }
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it('veritabanının public klasöründe oluşturulmasını engeller', () => {
+    assert.throws(() => openDatabase({ databasePath: path.resolve('public', 'unsafe.sqlite') }), /public/);
+  });
+
+  it('veritabanı HTTP statik dosya sunumuyla erişilebilir değildir', async () => {
+    await request(createApp()).get('/data/passkey.sqlite').expect(404);
+  });
+});

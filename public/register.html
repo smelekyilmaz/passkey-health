@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f7f5">
+    <meta name="description" content="Passkey Health için WebAuthn ile parola kullanmadan hesap oluşturun.">
+    <title>Passkey ile Kayıt Ol · Passkey Health</title>
+    <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/register.css">
+    <script src="/js/vendor/simplewebauthn-browser.js" defer></script>
+    <script src="/js/register.js" defer></script>
+  </head>
+  <body>
+    <main class="register-shell">
+      <header class="register-topbar">
+        <a class="brand" href="/" aria-label="Passkey Health ana sayfa">
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span>Passkey Health</span>
+        </a>
+        <a class="back-link" href="/">Ana sayfaya dön</a>
+      </header>
+
+      <section class="register-content" aria-labelledby="register-title">
+        <p class="eyebrow">Yeni hesap</p>
+        <h1 id="register-title">Passkey ile kayıt ol</h1>
+        <p class="register-description">Parola oluşturmanıza gerek yok. Cihazınızın desteklediği doğrulama yöntemini kullanarak güvenli bir şekilde kayıt olabilirsiniz.</p>
+
+        <div class="privacy-note" role="note">
+          <span class="privacy-mark" aria-hidden="true">●</span>
+          <p>Parmak izi ve yüz tanıma bilgileriniz cihazınızda kalır.</p>
+        </div>
+
+        <div class="support-panel" aria-label="Tarayıcı uyumluluğu">
+          <p id="webauthn-status" class="support-message" role="status" aria-live="polite">WebAuthn API desteği kontrol ediliyor.</p>
+          <p id="platform-status" class="support-message">Authenticator durumu kontrol ediliyor.</p>
+        </div>
+
+        <form id="registration-form" novalidate>
+          <label for="username">Kullanıcı adı</label>
+          <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="32" required>
+
+          <label for="email">E-posta adresi</label>
+          <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+
+          <label for="displayName">Görünen ad <span class="optional">İsteğe bağlı</span></label>
+          <input id="displayName" name="displayName" type="text" autocomplete="name" maxlength="80">
+
+          <label for="passkeyName">Passkey adı</label>
+          <input id="passkeyName" name="passkeyName" type="text" autocomplete="off" maxlength="80" value="Kişisel Passkey" required>
+
+          <button id="register-button" type="submit" disabled>
+            <span class="button-label">Passkey ile kayıt ol</span>
+            <span class="button-spinner" aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <p id="registration-message" class="registration-message" role="status" aria-live="polite" hidden></p>
+      </section>
+    </main>
+  </body>
+</html>
