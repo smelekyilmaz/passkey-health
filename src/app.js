@@ -10,20 +10,43 @@ import { UserRepository } from './database/repositories/user.repository.js';
 import { PasskeyRepository } from './database/repositories/passkey.repository.js';
 import { SecurityEventRepository } from './database/repositories/securityEvent.repository.js';
 import { createRegistrationRouter } from './routes/registration.routes.js';
+import { createAuthenticationRouter, createSessionRouter } from './routes/authentication.routes.js';
 import { RegistrationService } from './services/registration.service.js';
+import { AuthenticationService } from './services/authentication.service.js';
 import { ChallengeService } from './services/challenge.service.js';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const publicDirectory = path.resolve(currentDirectory, '../public');
 
+function createSessionMiddleware(store) {
+  return session({
+    name: 'passkey.health.sid',
+    secret: config.sessionSecret,
+    store,
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: config.nodeEnv === 'production',
+      maxAge: 5 * 60 * 1000,
+      path: '/',
+    },
+  });
+}
+
 export function createApp({
   database,
   registrationService: injectedRegistrationService,
   challengeService: injectedChallengeService,
+  authenticationService: injectedAuthenticationService,
+  authenticationChallengeService: injectedAuthenticationChallengeService,
   registrationRateLimitOptions,
+  authenticationRateLimitOptions,
   trustProxy = config.trustProxy,
 } = {}) {
   const app = express();
+  const sessionStore = new session.MemoryStore();
 
   app.disable('x-powered-by');
   if (trustProxy !== false) {
@@ -45,28 +68,35 @@ export function createApp({
       securityEventRepository: new SecurityEventRepository(database),
       challengeService,
     });
+    const authenticationChallengeService = injectedAuthenticationChallengeService
+      ?? new ChallengeService();
+    const authenticationService = injectedAuthenticationService ?? new AuthenticationService({
+      database,
+      userRepository: new UserRepository(database),
+      passkeyRepository: new PasskeyRepository(database),
+      securityEventRepository: new SecurityEventRepository(database),
+      challengeService: authenticationChallengeService,
+    });
 
     app.locals.database = database;
     app.locals.challengeService = challengeService;
     app.locals.registrationService = registrationService;
-    app.use('/api/auth/register', session({
-      name: 'passkey.health.sid',
-      secret: config.sessionSecret,
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        httpOnly: true,
-        sameSite: 'strict',
-        secure: config.nodeEnv === 'production',
-        maxAge: 5 * 60 * 1000,
-        path: '/',
-      },
-    }));
+    app.locals.authenticationChallengeService = authenticationChallengeService;
+    app.locals.authenticationService = authenticationService;
+    app.use('/api/auth/register', createSessionMiddleware(sessionStore));
     app.use('/api/auth/register', createRegistrationRouter({
       registrationService,
       challengeService,
       rateLimitOptions: registrationRateLimitOptions,
     }));
+    app.use('/api/auth/login', createSessionMiddleware(sessionStore));
+    app.use('/api/auth/login', createAuthenticationRouter({
+      authenticationService,
+      challengeService: authenticationChallengeService,
+      rateLimitOptions: authenticationRateLimitOptions,
+    }));
+    app.use('/api/auth/session', createSessionMiddleware(sessionStore));
+    app.use('/api/auth/session', createSessionRouter());
   }
 
   app.use(express.static(publicDirectory));

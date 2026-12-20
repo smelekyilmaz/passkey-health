@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { describe, it } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
@@ -51,6 +52,23 @@ describe('Aşama 0 temel HTTP işlevleri', () => {
   it('trust proxy yalnızca açıkça yapılandırılmış tek güvenilen proxy için etkinleşir', () => {
     assert.equal(createApp({ trustProxy: false }).get('trust proxy'), false);
     assert.equal(createApp({ trustProxy: 1 }).get('trust proxy'), 1);
+
+    const valid = spawnSync(process.execPath, ['--input-type=module', '-e',
+      "import('./src/config/env.js').then(({config}) => console.log(config.trustProxy))"], {
+      cwd: process.cwd(),
+      env: { ...process.env, TRUST_PROXY: '1' },
+      encoding: 'utf8',
+    });
+    assert.equal(valid.status, 0);
+    assert.match(valid.stdout.replace(/\x1B\[[0-9;]*m/g, '').trim(), /(^|\n)1($|\n)/);
+
+    const invalid = spawnSync(process.execPath, ['--input-type=module', '-e',
+      "import('./src/config/env.js')"], {
+      cwd: process.cwd(),
+      env: { ...process.env, TRUST_PROXY: '2' },
+      encoding: 'utf8',
+    });
+    assert.notEqual(invalid.status, 0);
   });
 
   it('JSON istek gövdesi 16 KB sınırını aşınca 413 döndürür', async () => {

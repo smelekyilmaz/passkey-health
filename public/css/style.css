@@ -171,6 +171,12 @@ h2 {
   line-height: 1.6;
 }
 
+.action-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .register-link {
   display: inline-flex;
   min-height: 42px;

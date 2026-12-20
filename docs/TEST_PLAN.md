@@ -30,14 +30,26 @@
 
 Bu otomatik testler kriptografik authenticator response üretmez. Gerçek WebAuthn kayıt doğrulaması ve platform/security-key deneyimi manuel testte ayrı raporlanır.
 
+## Aşama 3 otomatik testleri
+
+- Gerçek `generateAuthenticationOptions()` discoverable credential, `allowCredentials: []`, required UV ve 60 saniyelik timeout üretir.
+- Gerçek `verifyAuthenticationResponse()` çağrısına expected challenge, origin, RP ID, stored credential ve required UV verilir.
+- Kurulu SimpleWebAuthn verifier sentetik response'u reddeder; stub kullanılan testler açıkça ayrıdır.
+- Bilinmeyen credential, wrong userHandle, wrong public key, invalid signature, wrong challenge, expired/replayed challenge ve concurrent replay reddedilir.
+- Missing UV, invalid counter, CSRF, wrong origin ve rate limit ihlali güvenli hata üretir.
+- Başarılı authentication session regeneration, authenticated session, counter, last-used, last-login ve LOGIN_SUCCESS transaction'ını doğrular.
+- Counter=0 authenticator kabul edilir; başarısız doğrulamada session oluşturulmaz.
+- Login HTML, script ve yerel WebAuthn bundle statik sunulur.
+- Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E geçer; Chromium virtual authenticator sınırı nedeniyle test harness explicit credential descriptor kullanır.
+- MacBook Chrome + Bitwarden gerçek discoverable giriş manuel doğrulandı; Android Chrome gerçek kayıt testi ayrı tutulur.
+
 ## Sonraki aşamalarda eklenecek senaryolar
 
 - Ortam ayarlarının eksik/hatalı değerlerde açık hata vermesi.
 - Ek migration'lar ve şema değişikliği geriye uyumluluk testleri.
 - Kullanıcı adı/e-posta doğrulaması, tekrar kayıt ve parametreli sorgular.
-- Registration challenge'ın süreli/tek kullanımlık olması; doğru origin, RP ID, imza ve kullanıcı doğrulaması; geçersiz assertion reddi.
-- Authentication challenge, başarılı/başarısız giriş, credential sayacı ve kullanıcı varlığını sızdırmayan hata yanıtları.
 - Oturum sabitleme önleme, cookie seçenekleri, CSRF, çıkış ve yetkilendirme.
+- Tam yetkilendirme, rol ve korumalı panel erişim kontrolleri.
 - Birden fazla Passkey, ad değiştirme, son aktif credential'ı kaldıramama ve hassas işlemde yeniden doğrulama.
 - Kullanıcıya ait olmayan credential erişiminin reddi; erişim kontrolleri.
 - Sağlık, güvenlik olayları ve oturum yönetimi arayüzlerinin API entegrasyonu.

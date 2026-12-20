@@ -38,3 +38,14 @@ Bu dosya aşama bazında tamamlanan değişiklikleri kaydeder.
 - Production'da tek güvenilen HTTPS proxy arkasında `TRUST_PROXY=1` yapılandırması eklenerek Secure session cookie'nin doğru işlendiği doğrulandı.
 - Trust proxy varsayılan olarak kapalıdır; yalnızca açıkça `1` değeri kabul edilir ve regresyon testi eklenmiştir.
 - Gerçek kayıt için izole SQLite DB'de kullanıcı, Passkey ve REGISTER_SUCCESS verisi doğrulandı; fiziksel cihaz testi otomatik testten ayrı tutulur.
+
+## Aşama 3 - Parolasız WebAuthn authentication
+
+- Discoverable credential için `/api/auth/login/options` ve `/api/auth/login/verify` endpoint'leri eklendi.
+- Gerçek SimpleWebAuthn authentication options/verifier, stored credential, userHandle, counter, last-used ve LOGIN_SUCCESS doğrulaması uygulandı.
+- Session regeneration, authenticated session ve `/api/auth/session` endpoint'i eklendi.
+- Ayrı authentication challenge service, CSRF, origin, rate limit ve güvenli hata davranışı korundu.
+- Login UI, ana/kayıt sayfası bağlantıları ve 13 authentication otomatik testi eklendi.
+- İzole CDP E2E kayıt→giriş→session testi başarılı oldu.
+- MacBook Chrome + Bitwarden üzerinde gerçek discoverable Passkey giriş ve authenticated session tamamlandı.
+- Android Chrome gerçek Passkey kaydı ile Bitwarden giriş testi ayrı manuel doğrulamalar olarak belgelenmiştir.

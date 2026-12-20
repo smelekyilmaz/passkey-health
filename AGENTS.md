@@ -60,7 +60,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [x] Aşama 0: Proje kurulumu ve temel altyapı
 - [x] Aşama 1: Veritabanı mimarisi
 - [x] Aşama 2: Passkey kayıt sistemi (Android Chrome gerçek authenticator doğrulaması tamamlandı)
-- [ ] Aşama 3: Passkey giriş sistemi
+- [x] Aşama 3: Passkey giriş sistemi (Bitwarden gerçek discoverable giriş tamamlandı)
 - [ ] Aşama 4: Oturum ve yetkilendirme yönetimi
 - [ ] Aşama 5: Cihaz ve Passkey yönetimi
 - [ ] Aşama 6: Kullanıcı paneli
@@ -71,7 +71,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [ ] Aşama 11: Teknik dokümantasyon
 - [ ] Aşama 12: Sunum ve teslim hazırlığı
 
-Sonraki aşama: Aşama 3 yalnızca kullanıcı onayından sonra.
+Sonraki aşama: Aşama 4 yalnızca kullanıcı onayından sonra.
 
 ## Klasör yapısı
 

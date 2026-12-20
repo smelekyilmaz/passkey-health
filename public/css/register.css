@@ -47,6 +47,13 @@ body {
   font-size: 19px;
 }
 
+.topbar-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
 .back-link {
   color: var(--color-blue);
   font-size: 13px;

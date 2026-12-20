@@ -1,5 +1,7 @@
 import {
+  generateAuthenticationOptions,
   generateRegistrationOptions,
+  verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
 import { config } from './env.js';
@@ -35,4 +37,25 @@ export function createRegistrationVerifier(verify = verifyRegistrationResponse) 
   });
 }
 
+export function createAuthenticationOptions() {
+  return generateAuthenticationOptions({
+    rpID: relyingParty.id,
+    allowCredentials: [],
+    timeout: 60 * 1000,
+    userVerification: 'required',
+  });
+}
+
+export function createAuthenticationVerifier(verify = verifyAuthenticationResponse) {
+  return ({ response, expectedChallenge, credential }) => verify({
+    response,
+    expectedChallenge,
+    expectedOrigin: relyingParty.origin,
+    expectedRPID: relyingParty.id,
+    credential,
+    requireUserVerification: true,
+  });
+}
+
 export const verifyRegistration = createRegistrationVerifier();
+export const verifyAuthentication = createAuthenticationVerifier();

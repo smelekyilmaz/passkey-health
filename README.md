@@ -18,7 +18,8 @@ WebAuthn akışlarını anlaşılır, test edilebilir ve sunulabilir bir uygulam
 - **Geliştirildi:** Doğrulanan kullanıcı/Passkey bilgisinin SQLite'a atomik kaydı.
 - **Geliştirildi:** Kayıt formu, tarayıcı WebAuthn desteği ve platform authenticator durum ekranı.
 - **Tamamlandı:** Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı ve sunucu doğrulaması.
-- **Planlandı:** Passkey ile giriş, kalıcı kullanıcı oturumu, Passkey yönetimi, kullanıcı paneli ve güvenlik geçmişi.
+- **Tamamlandı:** MacBook Chrome + Bitwarden üzerinde gerçek discoverable Passkey giriş ve authenticated session.
+- **Planlandı:** Kalıcı kullanıcı oturumu, Passkey yönetimi, kullanıcı paneli ve güvenlik geçmişi.
 
 Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar gerçek authenticator veya gerçek WebAuthn attestation testi değildir.
 
@@ -99,7 +100,7 @@ npm start
 npm run dev
 ```
 
-`npm start` normal başlatma, `npm run dev` Node.js `--watch` geliştirme başlatmasıdır. Uygulama <http://localhost:3000> adresinde; Passkey kayıt sayfası <http://localhost:3000/register.html> adresindedir.
+`npm start` normal başlatma, `npm run dev` Node.js `--watch` geliştirme başlatmasıdır. Uygulama <http://localhost:3000> adresinde; kayıt sayfası <http://localhost:3000/register.html>, giriş sayfası <http://localhost:3000/login.html> adresindedir.
 
 ## 12. Testleri çalıştırma
 
@@ -108,7 +109,7 @@ npm test
 npm audit
 ```
 
-Testler izole bellek veya geçici dosya veritabanı kullanır; geliştirme DB'sine yazmaz. Son doğrulamada 60 otomatik test geçti. Bu sayı gerçek cihazla Passkey üretildiği anlamına gelmez.
+Testler izole bellek veya geçici dosya veritabanı kullanır; geliştirme DB'sine yazmaz. Son doğrulamada 73 otomatik test geçti. Bu sayı gerçek cihazla Passkey üretildiği anlamına gelmez.
 
 ## 13. WebAuthn kayıt akışı
 
@@ -121,7 +122,18 @@ Testler izole bellek veya geçici dosya veritabanı kullanır; geliştirme DB'si
 
 Android Chrome üzerinde HTTPS tunnel ile parmak iziyle gerçek Passkey kaydı tamamlandı. Ayrıntılı sonuçlar ve diğer cihazlar için manuel adımlar [PASSKEY_REGISTRATION.md](docs/PASSKEY_REGISTRATION.md) içindedir.
 
-## 14. Güvenlik yaklaşımı
+## 14. WebAuthn authentication akışı
+
+1. Kullanıcı `/login.html` üzerinden Passkey ile giriş ister.
+2. `POST /api/auth/login/options` discoverable credential options ve 5 dakikalık challenge üretir.
+3. Browser `startAuthentication({ optionsJSON })` ile kayıtlı Passkey'i seçer.
+4. `POST /api/auth/login/verify` credential, userHandle, challenge, origin, RP ID, imza ve UV doğrular.
+5. Başarıda counter/last-used/last-login ve LOGIN_SUCCESS atomik güncellenir; session regeneration sonrası authenticated session oluşur.
+6. `GET /api/auth/session` yalnızca authenticated boolean döndürür.
+
+Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E doğrulandı. MacBook Chrome + Bitwarden üzerinde gerçek discoverable giriş ve authenticated session tamamlandı. Android gerçek kayıt testi ayrı tutulur. Ayrıntılar [AUTHENTICATION.md](docs/AUTHENTICATION.md) içindedir.
+
+## 15. Güvenlik yaklaşımı
 
 - Challenge'lar 5 dakikalık, session-bound ve tek kullanımlıktır.
 - Registration API Origin, JSON content-type, rate limit ve CSRF token denetimi uygular.
@@ -130,24 +142,25 @@ Android Chrome üzerinde HTTPS tunnel ile parmak iziyle gerçek Passkey kaydı t
 - `.env`, SQLite, WAL/SHM, log ve private-key uzantıları ignore edilir.
 - Parola, private key veya biyometrik veri tutulmaz. E-posta doğrulanmış kabul edilmez.
 
-## 15. Geliştirme yol haritası
+## 16. Geliştirme yol haritası
 
 - [x] Aşama 0: Temel altyapı
 - [x] Aşama 1: Veritabanı mimarisi
 - [x] Aşama 2: Passkey kaydı (Android Chrome gerçek authenticator doğrulaması tamamlandı)
-- [ ] Aşama 3: Passkey ile giriş
+- [x] Aşama 3: Passkey ile giriş (Bitwarden gerçek discoverable giriş tamamlandı)
 - [ ] Aşama 4: Oturum ve yetkilendirme
 - [ ] Aşama 5: Passkey yönetimi
 - [ ] Aşama 6-12: Panel, güvenlik geçmişi, tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
 
-## 16. Mevcut geliştirme durumu
+## 17. Mevcut geliştirme durumu
 
-Kayıt options ve verify akışı, DB transaction'ı, başlangıç sayfası ve kayıt UI'si tamamlandı. Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı doğrulandı; diğer cihaz/tarayıcı sonuçları otomatik varsayılmaz. Passkey login, dashboard ve cihaz yönetimi henüz geliştirilmedi. Uygulama otomatik login yapmaz.
+Kayıt ve discoverable authentication akışları, DB transaction'ı, temel authenticated session, başlangıç/kayıt/giriş UI'leri tamamlandı. Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş doğrulandı. Android gerçek kayıt testi ayrı tutulur. Dashboard, cihaz yönetimi ve tam yetkilendirme henüz geliştirilmedi.
 
-## 17. Dokümantasyon
+## 18. Dokümantasyon
 
 - [Proje planı](docs/PROJECT_PLAN.md)
 - [Mimari](docs/ARCHITECTURE.md)
 - [Veritabanı](docs/DATABASE.md)
 - [Test planı](docs/TEST_PLAN.md)
 - [Passkey kayıt ve manuel doğrulama](docs/PASSKEY_REGISTRATION.md)
+- [Passkey authentication](docs/AUTHENTICATION.md)

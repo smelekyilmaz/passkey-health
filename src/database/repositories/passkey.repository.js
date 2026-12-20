@@ -130,6 +130,7 @@ function mapCredential(row) {
     deviceType: row.deviceType,
     backedUp: fromDatabaseBoolean(row.backedUp),
     aaguid: row.aaguid,
+    lastUsedAt: row.lastUsedAt,
   };
 }
 
@@ -167,7 +168,8 @@ export class PasskeyRepository {
     this.findByCredentialId = database.prepare(`
       SELECT id, user_id AS userId, credential_id AS credentialId,
         public_key AS publicKey, counter, transports,
-        device_type AS deviceType, backed_up AS backedUp, aaguid
+        device_type AS deviceType, backed_up AS backedUp, aaguid,
+        last_used_at AS lastUsedAt
       FROM passkeys WHERE credential_id = ?
     `);
     this.findSummariesByUserId = database.prepare(`

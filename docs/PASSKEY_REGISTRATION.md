@@ -128,7 +128,7 @@ Geçici challenge map'i ve express-session varsayılan MemoryStore geliştirme i
 
 ## Otomatik testler
 
-`npm test` kayıt options/verify HTTP akışını ve Aşama 0-1 regresyonlarını çalıştırır. Registration endpoint testleri izole `:memory:` DB kullanır. Kapsam; options formatı, duplicate girdiler, origin/content-type, challenge TTL/session/flow/CSRF, rate limit, userID eşleşmesi, UV şartı, credential uniqueness, transaction commit/rollback, hassas yanıtların dışlanması ve tek güvenilen proxy yapılandırmasıdır. Son tam çalıştırmada 60 test geçti.
+`npm test` kayıt options/verify HTTP akışını ve Aşama 0-1 regresyonlarını çalıştırır. Registration endpoint testleri izole `:memory:` DB kullanır. Kapsam; options formatı, duplicate girdiler, origin/content-type, challenge TTL/session/flow/CSRF, rate limit, userID eşleşmesi, UV şartı, credential uniqueness, transaction commit/rollback, hassas yanıtların dışlanması ve tek güvenilen proxy yapılandırmasıdır. Son tam çalıştırmada 73 test geçti.
 
 Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek attestation imzasını veya authenticator davranışını doğrulamaz. Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı HTTPS tunnel ortamında tamamlandı; bu manuel doğrulama otomatik testler ve diğer cihazlar için genel sonuç sayılmaz.
 
@@ -148,4 +148,4 @@ Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek attestation
 
 ## Bilinen uyumluluk ve doğrulama durumu
 
-macOS 12.7.6 ve Intel x64 sistem bilgisi biliniyor; WebAuthn API desteği işletim sistemi mimarisinden tek başına çıkarılamaz. Android Chrome üzerinde HTTPS tunnel ile gerçek parmak izi Passkey kaydı tamamlandı. Paylaşılan VS Code Chromium bağlamındaki sanal authenticator testi ayrıca başarılıdır; diğer cihaz ve tarayıcılar için uyumluluk otomatik olarak varsayılmaz.
+macOS 12.7.6 ve Intel x64 sistem bilgisi biliniyor; WebAuthn API desteği işletim sistemi mimarisinden tek başına çıkarılamaz. Android Chrome üzerinde HTTPS tunnel ile gerçek parmak izi Passkey kaydı tamamlandı. MacBook Chrome + Bitwarden gerçek discoverable giriş testi ayrı doğrulama olarak tutulur; diğer cihaz ve tarayıcılar için uyumluluk otomatik olarak varsayılmaz.
