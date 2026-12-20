@@ -57,3 +57,12 @@ Bu dosya aşama bazında tamamlanan değişiklikleri kaydeder.
 - Oturum yenileme korundu. Hareketsizlik sınırı 30 dakika, mutlak sınır 8 saat oldu.
 - 002 migration'ı, hasta ve doktor erişim kontrolleri, yerel doktor hazırlama komutu eklendi.
 - Hesabım sayfası, korumalı profil ve origin ile CSRF denetimli çıkış eklendi.
+
+## Aşama 5 - Geçiş anahtarı yönetimi
+
+- Hesabım sayfasına güvenli listeleme, ekleme, ad değiştirme ve onaylı kaldırma eklendi.
+- Ekleme ve kaldırma için ayrı WebAuthn doğrulaması ve 60 saniyelik tek kullanımlık işlem yetkisi eklendi.
+- Son kayıt eş zamanlı silmeye karşı korunuyor. Girişte doğrulanan kayıt, kullanım bilgileri yazılmadan önce tekrar kontrol ediliyor.
+- 003 migration’ı eski olayları koruyarak PASSKEY_FAILED olayını ekler.
+- 93/93 otomatik test ve iki sanal doğrulayıcılı CDP testi geçti. npm audit açık bildirmedi.
+- Bitwarden, aynı hesap için mevcut bir geçiş anahtarı bulunduğundan ikinci anahtarın oluşturulmasına izin vermedi. Farklı bir sağlayıcıyla manuel ekleme testi yapılmadı.

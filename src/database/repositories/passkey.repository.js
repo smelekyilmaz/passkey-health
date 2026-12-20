@@ -177,6 +177,9 @@ export class PasskeyRepository {
         created_at AS createdAt, last_used_at AS lastUsedAt
       FROM passkeys WHERE user_id = ? ORDER BY created_at DESC, id DESC
     `);
+    this.credentialIds = database.prepare(
+      'SELECT credential_id AS id FROM passkeys WHERE user_id = ?',
+    );
     this.countByUserId = database.prepare('SELECT COUNT(*) AS count FROM passkeys WHERE user_id = ?');
     this.renameOwnedPasskey = database.prepare(`
       UPDATE passkeys SET name = ?, updated_at = ? WHERE id = ? AND user_id = ?
@@ -187,7 +190,7 @@ export class PasskeyRepository {
           device_type = COALESCE(?, device_type), backed_up = COALESCE(?, backed_up)
       WHERE id = ?
     `);
-    this.findOwnedPasskey = database.prepare('SELECT id FROM passkeys WHERE id = ? AND user_id = ?');
+    this.findOwnedPasskey = database.prepare('SELECT credential_id AS credentialId FROM passkeys WHERE id = ? AND user_id = ?');
     this.deleteOwnedPasskey = database.prepare('DELETE FROM passkeys WHERE id = ? AND user_id = ?');
     this.removePasskeyTransaction = database.transaction((passkeyId, userId) => {
       if (!this.findOwnedPasskey.get(passkeyId, userId)) {

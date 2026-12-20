@@ -12,10 +12,11 @@ export const relyingParty = Object.freeze({
   origin: config.expectedOrigin,
 });
 
-export function createRegistrationOptions({ username, displayName, webAuthnUserId }) {
+export function createRegistrationOptions({ username, displayName, webAuthnUserId, excludeCredentials = [] }) {
   return generateRegistrationOptions({
     rpName: relyingParty.name,
     rpID: relyingParty.id,
+    excludeCredentials,
     userName: username,
     userID: webAuthnUserId,
     userDisplayName: displayName || username,

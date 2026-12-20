@@ -19,7 +19,7 @@ WebAuthn akışlarını anlaşılır, test edilebilir ve sunulabilir bir uygulam
 - **Geliştirildi:** Kayıt formu, tarayıcı WebAuthn desteği ve platform authenticator durum ekranı.
 - **Tamamlandı:** Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı ve sunucu doğrulaması.
 - **Tamamlandı:** MacBook Chrome + Bitwarden üzerinde gerçek discoverable Passkey giriş ve authenticated session.
-- **Planlandı:** Passkey yönetimi, kullanıcı paneli ve güvenlik geçmişi.
+- **Planlandı:** Kullanıcı paneli ve güvenlik geçmişi.
 
 Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar gerçek authenticator veya gerçek WebAuthn attestation testi değildir.
 
@@ -135,7 +135,7 @@ Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E d
 
 ## 15. Güvenlik yaklaşımı
 
-- Challenge'lar 5 dakikalık, session-bound ve tek kullanımlıktır.
+- Genel kayıt ve giriş challenge'ları 5 dakikalık, session-bound ve tek kullanımlıktır.
 - Registration API Origin, JSON content-type, rate limit ve CSRF token denetimi uygular.
 - Session cookie `HttpOnly`, `SameSite=Strict`; production'da `Secure` olur.
 - SQL prepared statement kullanılır; registration yanıtı credential/public key içermez.
@@ -149,12 +149,12 @@ Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E d
 - [x] Aşama 2: Passkey kaydı (Android Chrome gerçek authenticator doğrulaması tamamlandı)
 - [x] Aşama 3: Passkey ile giriş (Bitwarden gerçek discoverable giriş tamamlandı)
 - [x] Aşama 4: Oturum ve yetkilendirme
-- [ ] Aşama 5: Passkey yönetimi
+- [x] Aşama 5: Passkey yönetimi
 - [ ] Aşama 6-12: Panel, güvenlik geçmişi, tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
 
 ## 17. Mevcut geliştirme durumu
 
-Kayıt ve discoverable authentication akışları, DB transaction'ı, temel authenticated session, başlangıç/kayıt/giriş UI'leri tamamlandı. Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş doğrulandı. Android gerçek kayıt testi ayrı tutulur. Hesap sayfası ve rol kontrolleri hazır. Paneller ve Passkey yönetimi sonraki aşamalara bırakıldı.
+Kayıt ve discoverable authentication akışları, DB transaction'ı, temel authenticated session, başlangıç/kayıt/giriş UI'leri tamamlandı. Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş doğrulandı. Android gerçek kayıt testi ayrı tutulur. Hesap sayfası ve rol kontrolleri hazır. Geçiş anahtarları Hesabım sayfasından yönetilebilir. Paneller Aşama 6 kapsamındadır.
 
 ## 18. Dokümantasyon
 
@@ -185,3 +185,32 @@ npm start
 ```
 
 Komut yalnızca localhost geliştirme ortamında eşleşen, daha önce giriş yapmış hastanın rolünü kalıcı olarak değiştirir. Tekrar girişte Hesabım sayfasında Doktor görünür.
+
+## Aşama 5 — Geçiş Anahtarlarım
+
+Girişten sonra **Hesabım → Geçiş Anahtarlarım** bölümünde ad, oluşturma ve son kullanım tarihi, cihaz türü ve yedekleme durumu görünür. Senkronize edilebilir bir anahtar birden fazla fiziksel cihazda kullanılabilir. Bilinmeyen durumlar ayrıca belirtilir.
+
+1. Yeni Passkey eklemek için ad girin ve mevcut anahtarınızla doğrulayın. 60 saniye içinde kayda devam edip farklı bir sağlayıcı veya güvenlik anahtarı seçin. Yeni kayıt mevcut hesabın WebAuthn kullanıcı kimliğini kullanır.
+2. Adı düzenleyip **İsim değiştir** düğmesine basın. Bu ad yalnızca uygulamadaki kaydı değiştirir.
+3. **Kaldır** seçeneğini onaylayıp yeniden doğrulayın. Son anahtar kaldırılamaz. Sunucudan kaldırılan kayıtla yeni giriş yapılamaz. Bitwarden veya telefondaki kopya otomatik silinmez.
+
+### Yönetim API’si
+
+Tüm yollar `/api/passkeys` altında oturum gerektirir. Yazma istekleri JSON, aynı origin ve profilden alınan `X-CSRF-Token` başlığı kullanır.
+
+| İstek | İşlev |
+| --- | --- |
+| GET / | Kullanıcının güvenli kayıt özetleri ve yerel kayıt numaraları |
+| POST /reauth/options | Ekleme için `action=add` ve `name`, kaldırma için `action=remove` ve sayısal `id` |
+| POST /reauth/verify | Akışın `token` ve WebAuthn `response` değerlerini doğrular, tek kullanımlık işlem yetkisi verir |
+| POST /register/options | Ekleme yetkisini tüketir, mevcut credential’ları excludeCredentials ile dışlar |
+| POST /register/verify | Yeni akışın `token` ve `response` değerleriyle kaydı tamamlar |
+| PATCH /:id | `name` alanını günceller |
+| DELETE /:id | Hedefe bağlı kaldırma yetkisini `token` alanında alır |
+
+Yönetim challenge’ları iki dakika geçerlidir. Bir oturumda yalnızca en son yönetim akışı geçerlidir. Anahtar değişikliği ve başarı olayı aynı transaction içinde kaydedilir. Liste ham credential kimliğini ve açık anahtarı içermez. WebAuthn kayıt seçeneklerindeki dışlama listesi tarayıcıya yalnızca yeniden doğrulama sonrasında iletilir.
+
+### Aşama 5 test sonuçları
+
+- **Manuel deneme** — Bitwarden, aynı hesap için mevcut bir geçiş anahtarı bulunduğundan ikinci anahtarın oluşturulmasına izin vermedi. Farklı bir sağlayıcıyla manuel ekleme testi yapılmadı.
+- **Otomatik doğrulama** — 93/93 test geçti. İzole bellek veritabanında iki ayrı sanal doğrulayıcıyla CDP testi geçti. İkinci anahtar eklendi (201), yeniden adlandırıldı (204) ve girişte kullanıldı (200). Kaldırma sonrasında (204) silinen anahtarla giriş reddedildi (400). İlk anahtarla giriş başarılı oldu (200).

@@ -151,6 +151,11 @@ export class AuthenticationService {
 
     try {
       const persistAuthentication = this.database.transaction(() => {
+        const current = this.passkeyRepository.findPasskeyByCredentialId(credential.credentialId);
+        if (current?.userId !== user.id || current.id !== credential.id
+          || current.counter !== credential.counter || !Buffer.from(current.publicKey).equals(credential.publicKey)) {
+          throw invalidAuthentication();
+        }
         const passkeyUpdated = this.passkeyRepository.updatePasskeyUsage(credential.id, {
           counter: newCounter,
           lastUsedAt: Date.now(),

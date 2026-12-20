@@ -60,14 +60,21 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       VALUES (?, ?, ?, ?, ?)
     `).run('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', 'existing', 'existing@example.test', 1, 1);
 
+    database.prepare(`
+      INSERT INTO security_events (user_id, event_type, success, created_at) VALUES (?, ?, ?, ?)
+    `).run(1, 'LOGIN_SUCCESS', 1, 100);
     const firstRun = applyMigrations(database);
     const secondRun = applyMigrations(database);
 
     assert.deepEqual(secondRun, firstRun);
+    assert.deepEqual(database.prepare('SELECT * FROM security_events').all(), [
+      { id: 1, user_id: 1, event_type: 'LOGIN_SUCCESS', success: 1, created_at: 100 },
+    ]);
+    assert.deepEqual(database.pragma('foreign_key_check'), []);
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 2);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 3);
   });
 
   it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {

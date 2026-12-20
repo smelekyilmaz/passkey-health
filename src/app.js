@@ -1,3 +1,4 @@
+import { createPasskeyRouter } from './routes/passkey.routes.js';
 import express from 'express';
 import helmet from 'helmet';
 import path from 'node:path';
@@ -40,6 +41,7 @@ export function createApp({
   challengeService: injectedChallengeService,
   authenticationService: injectedAuthenticationService,
   authenticationChallengeService: injectedAuthenticationChallengeService,
+  managementWebauthn,
   registrationRateLimitOptions,
   authenticationRateLimitOptions,
   trustProxy = config.trustProxy,
@@ -82,7 +84,8 @@ export function createApp({
     app.locals.registrationService = registrationService;
     app.locals.authenticationChallengeService = authenticationChallengeService;
     app.locals.authenticationService = authenticationService;
-    app.use('/api/auth', createSessionMiddleware(sessionStore));
+    app.use(['/api/auth', '/api/passkeys'], createSessionMiddleware(sessionStore));
+    app.use('/api/passkeys', createPasskeyRouter(database, challengeService, managementWebauthn));
     app.use('/api/auth/register', createRegistrationRouter({
       registrationService,
       challengeService,

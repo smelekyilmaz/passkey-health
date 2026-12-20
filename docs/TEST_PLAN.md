@@ -52,14 +52,33 @@ Bu otomatik testler kriptografik authenticator response üretmez. Gerçek WebAut
 - CDP ile ayrı bellek DB üzerinde keşfedilebilir CTAP2 sanal authenticator kullanılır. Kayıt 201, giriş 200, authenticated=true, profil ve hasta 200, doktor 403, çıkış 204, authenticated=false ve korumalı uçlar 401 beklenir.
 - Manuel Bitwarden testi için Chrome ile http://localhost:3000/login.html açılır. Kayıtlı Passkey seçilir. Hesabım sayfasında ad ve rol kontrol edilir. Güvenli çıkıştan sonra /account.html tekrar açıldığında giriş sayfasına dönülmelidir. Token ve cookie kaydedilmez. Bu test CDP ve verifier stub testlerinden ayrı raporlanır.
 
+## Aşama 5 — Geçiş anahtarı yönetimi
+
+93/93 otomatik test geçti. 12 yeni HTTP testi imza doğrulayıcıları için stub kullanır. Oturum, sahiplik, rol bağımsız kullanıcı izolasyonu, ad doğrulaması, yanlış origin/CSRF, challenge, işlem yetkisi, tekrar kullanım, duplicate credential ve olay yazma hatasında rollback sınanır. İki ayrı oturumdan eş zamanlı kaldırmada bir 204, bir 409 ve tek kayıt beklenir. Migration testi geçmiş olayın kimliği ve zamanının korunduğunu denetler.
+
+### İzole CDP testi — geçti
+
+İzole bellek veritabanında iki ayrı sanal doğrulayıcıyla CDP testi geçti. İkinci anahtar eklendi (201), yeniden adlandırıldı (204) ve girişte kullanıldı (200). Kaldırma sonrasında (204) silinen anahtarla giriş reddedildi (400). İlk anahtarla giriş başarılı oldu (200).
+
+1. Bellek DB ile localhost üzerinde CTAP2, resident key ve kullanıcı doğrulaması etkin bir sanal USB doğrulayıcıyla kayıt ve giriş yap.
+2. Ekleme için ilk anahtarla yeniden doğrula. İlk doğrulayıcının otomatik katılımını kapatıp ikinci bir sanal platform doğrulayıcısı ekle. Kaydı tamamla ve adını değiştir.
+3. 360 piksel genişlikte yatay taşma olmadığını denetle. Çıkış yap, ikinci anahtarla gir ve ikinci anahtarı yeniden doğrulayarak kaldır.
+4. Son anahtarın kaldırma düğmesi devre dışı kalmalı. Çıkıştan sonra silinen anahtarla giriş 400 dönmeli. İlk doğrulayıcıyı tekrar etkinleştirip onunla girişin 200 döndüğünü ve tek kayıt kaldığını doğrula.
+
+### Bitwarden manuel denemesi — ikinci anahtar oluşturulamadı
+
+Bitwarden, aynı hesap için mevcut bir geçiş anahtarı bulunduğundan ikinci anahtarın oluşturulmasına izin vermedi. Farklı bir sağlayıcıyla manuel ekleme testi yapılmadı. Mevcut credential kayıtlarını dışlayan `excludeCredentials` ayarı korundu.
+
+### Farklı sağlayıcıyla manuel test adımları — uygulanmadı
+
+http://localhost:3000/login.html üzerinden Bitwarden ile giriş yap. Geçiş Anahtarlarım bölümünde mevcut kaydı koru. Bitwarden ile yeniden doğrula ve yeni anahtarı farklı bir sağlayıcıya veya güvenlik anahtarına kaydet. İkinci anahtarı yeniden adlandır, çıkış yapıp onunla giriş yap. Yalnızca yeni test kaydını kaldır. Sağlayıcıdaki kopyanın kalabildiğini, bu kopyayla yeni giriş yapılamadığını ve ilk Bitwarden anahtarının çalıştığını kontrol et. Gizli yanıtları ve token’ları kaydetme.
+
 ## Sonraki aşamalarda eklenecek senaryolar
 
 - Ortam ayarlarının eksik/hatalı değerlerde açık hata vermesi.
 - Ek migration'lar ve şema değişikliği geriye uyumluluk testleri.
 - Kullanıcı adı/e-posta doğrulaması, tekrar kayıt ve parametreli sorgular.
 - Tam yetkilendirme, rol ve korumalı panel erişim kontrolleri.
-- Birden fazla Passkey, ad değiştirme, son aktif credential'ı kaldıramama ve hassas işlemde yeniden doğrulama.
-- Kullanıcıya ait olmayan credential erişiminin reddi; erişim kontrolleri.
 - Sağlık, güvenlik olayları ve oturum yönetimi arayüzlerinin API entegrasyonu.
 - Gerçek WebAuthn kayıt/giriş senaryoları, desteklenen tarayıcı ve authenticator ile manuel uçtan uca doğrulama.
 

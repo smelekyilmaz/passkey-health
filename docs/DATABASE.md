@@ -16,7 +16,7 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 
 ## Migration sistemi
 
-`npm run db:migrate` ile `src/database/migrate.js` çalışır. Aynı runner sunucu açılışında da çağrılır ve HTTP listener'ı migration başarılı olduktan sonra başlatır. SQL migration dosyaları sürüm numaralı ve sıralıdır. `schema_migrations(version, name, applied_at)` tablosu migration kayıtlarını tutar. Metadata tablosunun kurulması, bekleyen SQL'lerin uygulanması ve uygulandı kayıtlarının yazılması `BEGIN IMMEDIATE` transaction'ında gerçekleşir; hata halinde işlem rollback edilir. Uygulanmış sürümler tekrar çalıştırılmaz, tablo silme/sıfırlama yapılmaz.
+`npm run db:migrate` ile `src/database/migrate.js` çalışır. Aynı runner sunucu açılışında da çağrılır ve HTTP listener'ı migration başarılı olduktan sonra başlatır. SQL migration dosyaları sürüm numaralı ve sıralıdır. `schema_migrations(version, name, applied_at)` tablosu migration kayıtlarını tutar. Metadata tablosunun kurulması, bekleyen SQL'lerin uygulanması ve uygulandı kayıtlarının yazılması `BEGIN IMMEDIATE` transaction'ında gerçekleşir; hata halinde işlem rollback edilir. Uygulanmış sürümler tekrar çalıştırılmaz. 003 migration’ı olay türü kısıtını genişletmek için security_events tablosunu aynı transaction içinde yeniden oluşturur. Kimlikleri, olayları, ilişkileri ve indeksi korur.
 
 ## ER diyagramı
 
@@ -113,7 +113,7 @@ Credential kimliği için unique kısıtı tüm kullanıcılar arasında tekrar 
 | `success` | INTEGER | Not null, sadece 0/1 ve olay türüyle tutarlı |
 | `created_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
 
-Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `PASSKEY_ADDED`, `PASSKEY_RENAMED`, `PASSKEY_REMOVED`, `LOGOUT`. Başarı/failure eşleşmesi repository ve SQL `CHECK` ile denetlenir. Session ID, cookie, challenge, private key, token, ham WebAuthn yanıtı, gizli değer, IP ve tarayıcı parmak izi saklanmaz.
+Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `PASSKEY_ADDED`, `PASSKEY_RENAMED`, `PASSKEY_REMOVED`, `PASSKEY_FAILED`, `LOGOUT`. Başarı/failure eşleşmesi repository ve SQL `CHECK` ile denetlenir. Session ID, cookie, challenge, private key, token, ham WebAuthn yanıtı, gizli değer, IP ve tarayıcı parmak izi saklanmaz.
 
 ### `schema_migrations`
 

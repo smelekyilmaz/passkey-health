@@ -52,6 +52,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - Credential ID'yi SimpleWebAuthn'dan geldiği Base64URL biçiminde sakla; public key BLOB'dur ve okurken `Uint8Array` yap.
 - `deviceType` yalnızca `singleDevice`/`multiDevice`, bilinmeyen backup durumu `null` olmalıdır. Passkey credential'ını fiziksel cihazın kesin kimliği gibi gösterme.
 - Güvenli Passkey listesi public key, credential ID veya gereksiz teknik alan döndürmez. Yeniden adlandırma/kaldırma sorguları kullanıcı kimliğini de sınırlar.
+- Ekleme ve kaldırmada oturuma, kullanıcıya, işleme ve hedefe bağlı tek kullanımlık WebAuthn onayı gerekir. Son anahtarı koruyan sayım ve silme aynı IMMEDIATE transaction içinde kalır.
 - Migration'ları transaction içinde çalıştır; uygulanan sürümü koru, tabloları açılışta silme.
 - SQLite dosyaları, WAL yan dosyaları ve `.env` Git dışında kalır; veritabanı `public/` içinde olamaz.
 
@@ -62,7 +63,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [x] Aşama 2: Passkey kayıt sistemi (Android Chrome gerçek authenticator doğrulaması tamamlandı)
 - [x] Aşama 3: Passkey giriş sistemi (Bitwarden gerçek discoverable giriş tamamlandı)
 - [x] Aşama 4: Oturum ve yetkilendirme yönetimi
-- [ ] Aşama 5: Cihaz ve Passkey yönetimi
+- [x] Aşama 5: Cihaz ve Passkey yönetimi
 - [ ] Aşama 6: Kullanıcı paneli
 - [ ] Aşama 7: Güvenlik geçmişi
 - [ ] Aşama 8: Profesyonel arayüz tasarımı
@@ -71,7 +72,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [ ] Aşama 11: Teknik dokümantasyon
 - [ ] Aşama 12: Sunum ve teslim hazırlığı
 
-Sonraki aşama: Aşama 5 yalnızca kullanıcı onayından sonra.
+Sonraki aşama: Aşama 6 yalnızca kullanıcı onayından sonra.
 
 ## Klasör yapısı
 
