@@ -388,3 +388,11 @@ describe('Passkey registration HTTP akışı', () => {
     await request(context.app).get('/node_modules/@simplewebauthn/browser/dist/bundle/index.umd.min.js').expect(404);
   });
 });
+it('genel kayıt doctor seçimini yok sayar', async () => {
+  const context = createContext({
+    webauthn: { verifyRegistration: async () => verifiedRegistration() },
+  });
+  const options = await beginRegistration(context, { ...validInput, role: 'doctor' }).expect(200);
+  await verifyRegistration(context, options.body).expect(201);
+  assert.equal(context.database.prepare('SELECT role FROM users').get().role, 'patient');
+});

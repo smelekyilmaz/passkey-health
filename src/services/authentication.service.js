@@ -177,7 +177,7 @@ export class AuthenticationService {
       );
     }
 
-    return { userId: user.id };
+    return { userId: user.id, webAuthnUserId: user.webAuthnUserId };
   }
 
   recordFailedAuthentication(userId = null) {

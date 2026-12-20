@@ -35,6 +35,8 @@ export const config = Object.freeze({
   rpId: process.env.RP_ID ?? 'localhost',
   expectedOrigin,
   sessionSecret,
+  sessionIdleMs: 30 * 60 * 1000,
+  sessionAbsoluteMs: 8 * 60 * 60 * 1000,
   trustProxy: configuredTrustProxy === '1' ? 1 : false,
   databasePath: configuredDatabasePath === ':memory:'
     ? configuredDatabasePath

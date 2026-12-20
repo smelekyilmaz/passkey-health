@@ -19,7 +19,7 @@ WebAuthn akışlarını anlaşılır, test edilebilir ve sunulabilir bir uygulam
 - **Geliştirildi:** Kayıt formu, tarayıcı WebAuthn desteği ve platform authenticator durum ekranı.
 - **Tamamlandı:** Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı ve sunucu doğrulaması.
 - **Tamamlandı:** MacBook Chrome + Bitwarden üzerinde gerçek discoverable Passkey giriş ve authenticated session.
-- **Planlandı:** Kalıcı kullanıcı oturumu, Passkey yönetimi, kullanıcı paneli ve güvenlik geçmişi.
+- **Planlandı:** Passkey yönetimi, kullanıcı paneli ve güvenlik geçmişi.
 
 Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar gerçek authenticator veya gerçek WebAuthn attestation testi değildir.
 
@@ -148,13 +148,13 @@ Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E d
 - [x] Aşama 1: Veritabanı mimarisi
 - [x] Aşama 2: Passkey kaydı (Android Chrome gerçek authenticator doğrulaması tamamlandı)
 - [x] Aşama 3: Passkey ile giriş (Bitwarden gerçek discoverable giriş tamamlandı)
-- [ ] Aşama 4: Oturum ve yetkilendirme
+- [x] Aşama 4: Oturum ve yetkilendirme
 - [ ] Aşama 5: Passkey yönetimi
 - [ ] Aşama 6-12: Panel, güvenlik geçmişi, tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
 
 ## 17. Mevcut geliştirme durumu
 
-Kayıt ve discoverable authentication akışları, DB transaction'ı, temel authenticated session, başlangıç/kayıt/giriş UI'leri tamamlandı. Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş doğrulandı. Android gerçek kayıt testi ayrı tutulur. Dashboard, cihaz yönetimi ve tam yetkilendirme henüz geliştirilmedi.
+Kayıt ve discoverable authentication akışları, DB transaction'ı, temel authenticated session, başlangıç/kayıt/giriş UI'leri tamamlandı. Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş doğrulandı. Android gerçek kayıt testi ayrı tutulur. Hesap sayfası ve rol kontrolleri hazır. Paneller ve Passkey yönetimi sonraki aşamalara bırakıldı.
 
 ## 18. Dokümantasyon
 
@@ -164,3 +164,24 @@ Kayıt ve discoverable authentication akışları, DB transaction'ı, temel auth
 - [Test planı](docs/TEST_PLAN.md)
 - [Passkey kayıt ve manuel doğrulama](docs/PASSKEY_REGISTRATION.md)
 - [Passkey authentication](docs/AUTHENTICATION.md)
+## Aşama 4 — Oturum ve roller
+
+81/81 otomatik test geçti. Bitwarden ile kayıt, giriş ve oturum manuel doğrulandı. İzole CDP testinde sanal authenticator ile hasta erişimi, doktor erişiminin reddi ve güvenli çıkış doğrulandı.
+
+Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca korumalı API üzerinden alır. `src/config/env.js` içindeki `sessionIdleMs` 30 dakika, `sessionAbsoluteMs` 8 saattir. API etkinliği hareketsizlik süresini yeniler. MemoryStore süresi geçmiş kayıtları okurken temizler, kullanılmayan kayıtlar bellekte kalabilir. Üretime uygun değildir.
+
+- `GET /api/auth/session` anonim kullanıcı için de 200 ve authenticated=false döndürür.
+- `GET /api/auth/profile` kullanıcı adı, güncel rol ve çıkış için CSRF token'ı sağlar.
+- `GET /api/auth/patient` ve `GET /api/auth/doctor` yalnızca ilgili role açıktır. Oturum yoksa 401, rol uyuşmazsa 403 döner.
+- `POST /api/auth/logout` aynı origin ve `X-CSRF-Token` gerektirir. Başarıda sunucu oturumu ve cookie silinir, 204 döner.
+
+### Yerel doktor demosu
+
+002 migration'ı mevcut hesaplara patient rolü verir. Yeni kayıtlar da patient olur. Ayrı bir demo hesabı kaydedin, Passkey ile girişini doğrulayıp çıkın ve sunucuyu durdurun. Yalnızca kendi doğruladığınız demo hesabınız için aynı yerel DB ile aşağıdaki komutu çalıştırın. Örnek değerleri değiştirin.
+
+```sh
+node scripts/demo-doctor.js demo.doctor doctor@example.test
+npm start
+```
+
+Komut yalnızca localhost geliştirme ortamında eşleşen, daha önce giriş yapmış hastanın rolünü kalıcı olarak değiştirir. Tekrar girişte Hesabım sayfasında Doktor görünür.

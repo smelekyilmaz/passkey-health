@@ -61,7 +61,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [x] Aşama 1: Veritabanı mimarisi
 - [x] Aşama 2: Passkey kayıt sistemi (Android Chrome gerçek authenticator doğrulaması tamamlandı)
 - [x] Aşama 3: Passkey giriş sistemi (Bitwarden gerçek discoverable giriş tamamlandı)
-- [ ] Aşama 4: Oturum ve yetkilendirme yönetimi
+- [x] Aşama 4: Oturum ve yetkilendirme yönetimi
 - [ ] Aşama 5: Cihaz ve Passkey yönetimi
 - [ ] Aşama 6: Kullanıcı paneli
 - [ ] Aşama 7: Güvenlik geçmişi
@@ -71,7 +71,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [ ] Aşama 11: Teknik dokümantasyon
 - [ ] Aşama 12: Sunum ve teslim hazırlığı
 
-Sonraki aşama: Aşama 4 yalnızca kullanıcı onayından sonra.
+Sonraki aşama: Aşama 5 yalnızca kullanıcı onayından sonra.
 
 ## Klasör yapısı
 
@@ -92,6 +92,7 @@ data/                   Yerel veritabanı dosyaları
 
 ## Test kuralları
 
+- Oturum 30 dakika hareketsizlikte veya 8 saatte biter. Rol her korumalı istekte DB üzerinden doğrulanır. Genel kayıt yalnızca patient oluşturur. Oturum kimliği ve token loglanmaz.
 - Registration testlerinde verifier stub kullanılmışsa bunu gerçek authenticator doğrulaması gibi raporlama.
 - Challenge/session state production'da çok süreçli dağıtıma uygun paylaşılmış store'a geçirilmeden kullanılmamalıdır.
 

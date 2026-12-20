@@ -115,7 +115,7 @@ loginButton.addEventListener('click', async () => {
       throw new Error('Authenticated session doğrulanamadı.');
     }
 
-    showMessage('Passkey ile giriş başarıyla tamamlandı.', 'success');
+    window.location.replace('/account.html');
   } catch (error) {
     showMessage(error?.status === 400 || error?.status === 409 || error?.status === 429
       ? error.message

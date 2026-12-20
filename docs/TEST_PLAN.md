@@ -43,12 +43,20 @@ Bu otomatik testler kriptografik authenticator response üretmez. Gerçek WebAut
 - Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E geçer; Chromium virtual authenticator sınırı nedeniyle test harness explicit credential descriptor kullanır.
 - MacBook Chrome + Bitwarden gerçek discoverable giriş manuel doğrulandı; Android Chrome gerçek kayıt testi ayrı tutulur.
 
+## Aşama 4 — Oturum ve roller
+
+81/81 otomatik test geçti. Bitwarden ile kayıt, giriş ve oturum manuel doğrulandı. İzole CDP testinde sanal authenticator ile hasta erişimi, doktor erişiminin reddi ve güvenli çıkış doğrulandı. Girişte authenticated=true, profil ve hasta 200, doktor 403 döndü. Çıkış 204 sonrasında authenticated=false oldu ve üç korumalı uç da 401 döndürdü. Supertest eski cookie ile erişimin reddedildiğini doğruladı.
+
+- Otomatik testlerde eski cookie, anonim erişim, rol değişimi, silinen kullanıcı, kayıt sırasında doctor talebi, yanlış origin ve eksik veya yanlış CSRF reddedilir. Sanal saat ile 30 dakika hareketsizlik ve etkin kullanımda 8 saat sınanır.
+- Üretim cookie testi için `NODE_ENV=production EXPECTED_ORIGIN=https://localhost node --test tests/secure-cookie.test.js` çalıştırılır.
+- CDP ile ayrı bellek DB üzerinde keşfedilebilir CTAP2 sanal authenticator kullanılır. Kayıt 201, giriş 200, authenticated=true, profil ve hasta 200, doktor 403, çıkış 204, authenticated=false ve korumalı uçlar 401 beklenir.
+- Manuel Bitwarden testi için Chrome ile http://localhost:3000/login.html açılır. Kayıtlı Passkey seçilir. Hesabım sayfasında ad ve rol kontrol edilir. Güvenli çıkıştan sonra /account.html tekrar açıldığında giriş sayfasına dönülmelidir. Token ve cookie kaydedilmez. Bu test CDP ve verifier stub testlerinden ayrı raporlanır.
+
 ## Sonraki aşamalarda eklenecek senaryolar
 
 - Ortam ayarlarının eksik/hatalı değerlerde açık hata vermesi.
 - Ek migration'lar ve şema değişikliği geriye uyumluluk testleri.
 - Kullanıcı adı/e-posta doğrulaması, tekrar kayıt ve parametreli sorgular.
-- Oturum sabitleme önleme, cookie seçenekleri, CSRF, çıkış ve yetkilendirme.
 - Tam yetkilendirme, rol ve korumalı panel erişim kontrolleri.
 - Birden fazla Passkey, ad değiştirme, son aktif credential'ı kaldıramama ve hassas işlemde yeniden doğrulama.
 - Kullanıcıya ait olmayan credential erişiminin reddi; erişim kontrolleri.

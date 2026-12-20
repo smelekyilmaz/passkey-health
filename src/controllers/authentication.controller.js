@@ -1,3 +1,4 @@
+import { config } from '../config/env.js';
 import { randomBytes } from 'node:crypto';
 
 function sendError(res, error) {
@@ -90,20 +91,16 @@ export function createAuthenticationController({ authenticationService, challeng
         });
         await regenerateSession(req);
         req.session.authenticatedUserId = result.userId;
+        req.session.webAuthnUserId = result.webAuthnUserId;
+        req.session.startedAt = Date.now();
+        req.session.logoutToken = randomBytes(32).toString('base64url');
+        req.session.cookie.maxAge = config.sessionIdleMs;
         await saveSession(req);
         return res.status(200).json({ success: true });
       } catch (error) {
         destroySession(req);
         return sendError(res, error);
       }
-    },
-
-    session: (req, res) => {
-      res.status(200).json({
-        success: true,
-        authenticated: Number.isSafeInteger(req.session?.authenticatedUserId)
-          && req.session.authenticatedUserId > 0,
-      });
     },
   };
 }

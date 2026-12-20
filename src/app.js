@@ -6,6 +6,7 @@ import { config } from './config/env.js';
 import healthRoutes from './routes/health.routes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import session from 'express-session';
+import { cookieName, cookieOptions } from './middleware/authorization.js';
 import { UserRepository } from './database/repositories/user.repository.js';
 import { PasskeyRepository } from './database/repositories/passkey.repository.js';
 import { SecurityEventRepository } from './database/repositories/securityEvent.repository.js';
@@ -20,17 +21,15 @@ const publicDirectory = path.resolve(currentDirectory, '../public');
 
 function createSessionMiddleware(store) {
   return session({
-    name: 'passkey.health.sid',
+    name: cookieName,
     secret: config.sessionSecret,
     store,
+    rolling: true,
     resave: false,
     saveUninitialized: false,
     cookie: {
-      httpOnly: true,
-      sameSite: 'strict',
-      secure: config.nodeEnv === 'production',
+      ...cookieOptions,
       maxAge: 5 * 60 * 1000,
-      path: '/',
     },
   });
 }
@@ -83,20 +82,18 @@ export function createApp({
     app.locals.registrationService = registrationService;
     app.locals.authenticationChallengeService = authenticationChallengeService;
     app.locals.authenticationService = authenticationService;
-    app.use('/api/auth/register', createSessionMiddleware(sessionStore));
+    app.use('/api/auth', createSessionMiddleware(sessionStore));
     app.use('/api/auth/register', createRegistrationRouter({
       registrationService,
       challengeService,
       rateLimitOptions: registrationRateLimitOptions,
     }));
-    app.use('/api/auth/login', createSessionMiddleware(sessionStore));
     app.use('/api/auth/login', createAuthenticationRouter({
       authenticationService,
       challengeService: authenticationChallengeService,
       rateLimitOptions: authenticationRateLimitOptions,
     }));
-    app.use('/api/auth/session', createSessionMiddleware(sessionStore));
-    app.use('/api/auth/session', createSessionRouter());
+    app.use('/api/auth', createSessionRouter(database));
   }
 
   app.use(express.static(publicDirectory));

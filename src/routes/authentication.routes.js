@@ -1,3 +1,4 @@
+import { cookieName, cookieOptions, requireAuth, requireRole, resolveUser } from '../middleware/authorization.js';
 import { Router } from 'express';
 import { requestOrigin } from '../middleware/requestOrigin.js';
 import { createAuthenticationRateLimit } from '../middleware/authenticationRateLimit.js';
@@ -28,17 +29,27 @@ export function createAuthenticationRouter({ authenticationService, challengeSer
   return router;
 }
 
-export function createSessionRouter() {
+export function createSessionRouter(database) {
   const router = Router();
-  router.use((req, res, next) => {
-    res.set('Cache-Control', 'no-store');
-    return next();
+  router.use(resolveUser(database));
+  router.get('/session', (req, res) => {
+    res.json({ success: true, authenticated: Boolean(req.user) });
   });
-  router.get('/', (req, res) => {
-    res.status(200).json({
-      success: true,
-      authenticated: Number.isSafeInteger(req.session?.authenticatedUserId)
-        && req.session.authenticatedUserId > 0,
+  router.get('/profile', requireAuth, (req, res) => {
+    res.json({ success: true, user: req.user, csrfToken: req.session.logoutToken });
+  });
+  for (const role of ['patient', 'doctor']) {
+    router.get('/' + role, requireAuth, requireRole(role), (req, res) => {
+      res.json({ success: true, role });
+    });
+  }
+  router.post('/logout', requireAuth, requestOrigin, (req, res, next) => {
+    if (!req.session.logoutToken || req.get('x-csrf-token') !== req.session.logoutToken) {
+      return res.status(403).json({ success: false });
+    }
+    return req.session.destroy((error) => {
+      if (error) return next(error);
+      return res.clearCookie(cookieName, cookieOptions).sendStatus(204);
     });
   });
   return router;

@@ -49,3 +49,11 @@ Bu dosya aşama bazında tamamlanan değişiklikleri kaydeder.
 - İzole CDP E2E kayıt→giriş→session testi başarılı oldu.
 - MacBook Chrome + Bitwarden üzerinde gerçek discoverable Passkey giriş ve authenticated session tamamlandı.
 - Android Chrome gerçek Passkey kaydı ile Bitwarden giriş testi ayrı manuel doğrulamalar olarak belgelenmiştir.
+
+## Aşama 4 - Oturum ve yetkilendirme
+
+81/81 otomatik test geçti. Bitwarden ile kayıt, giriş ve oturum manuel doğrulandı. İzole CDP testinde sanal authenticator ile hasta erişimi, doktor erişiminin reddi ve güvenli çıkış doğrulandı.
+
+- Oturum yenileme korundu. Hareketsizlik sınırı 30 dakika, mutlak sınır 8 saat oldu.
+- 002 migration'ı, hasta ve doktor erişim kontrolleri, yerel doktor hazırlama komutu eklendi.
+- Hesabım sayfası, korumalı profil ve origin ile CSRF denetimli çıkış eklendi.

@@ -6,7 +6,7 @@ import { afterEach, describe, it } from 'node:test';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { closeDatabase, openDatabase } from '../src/database/connection.js';
-import { applyMigrations } from '../src/database/migrate.js';
+import { applyMigrations, loadMigrations } from '../src/database/migrate.js';
 
 const openMemoryDatabase = () => openDatabase({ databasePath: ':memory:' });
 const openDatabases = new Set();
@@ -52,7 +52,9 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
   });
 
   it('migration tekrar çalıştırıldığında kayıtları ve sürüm bilgisini korur', () => {
-    const database = createMigratedMemoryDatabase();
+    const database = openMemoryDatabase();
+    openDatabases.add(database);
+    applyMigrations(database, loadMigrations().slice(0, 1));
     database.prepare(`
       INSERT INTO users (webauthn_user_id, username, email, created_at, updated_at)
       VALUES (?, ?, ?, ?, ?)
@@ -62,8 +64,10 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     const secondRun = applyMigrations(database);
 
     assert.deepEqual(secondRun, firstRun);
+    assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
+    assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 1);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 2);
   });
 
   it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {

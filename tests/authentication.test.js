@@ -318,3 +318,69 @@ describe('Passkey authentication HTTP akışı', () => {
     await verifyAuthentication(secondContext, secondOptions.body).expect(400);
   });
 });
+
+async function signedIn() {
+  const context = createContext({
+    webauthn: { verifyAuthentication: async () => verifiedAuthentication(1) },
+  });
+  const options = await beginAuthentication(context).expect(200);
+  const login = await verifyAuthentication(context, options.body).expect(200);
+  return { ...context, before: options.headers['set-cookie'][0], cookie: login.headers['set-cookie'][0] };
+}
+
+it('anonim profili, rol uçlarını ve çıkışı reddeder', async () => {
+  const { agent } = createContext();
+  for (const path of ['profile', 'doctor', 'patient']) {
+    await agent.get('/api/auth/' + path).expect(401);
+  }
+  await agent.post('/api/auth/logout').expect(401);
+});
+
+it('rolü ve hesap varlığını her istekte yeniden okur', async () => {
+  const { agent, database, user } = await signedIn();
+  await agent.get('/api/auth/doctor?role=doctor').expect(403);
+  await agent.get('/api/auth/patient').expect(200);
+  database.prepare('UPDATE users SET role = ? WHERE id = ?').run('doctor', user.id);
+  await agent.get('/api/auth/doctor').expect(200);
+  await agent.get('/api/auth/patient').expect(403);
+  database.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+  await agent.get('/api/auth/profile').expect(401);
+});
+
+it('giriş öncesi cookie erişemez ve giriş cookie ayarları korunur', async () => {
+  const { app, before, cookie } = await signedIn();
+  assert.ok(before.split(';')[0] !== cookie.split(';')[0]);
+  assert.ok(cookie.includes('HttpOnly') && cookie.includes('SameSite=Strict'));
+  await request(app).get('/api/auth/profile').set('Cookie', before.split(';')[0]).expect(401);
+});
+
+it('çıkış origin ve CSRF kontrolünden sonra eski oturumu iptal eder', async () => {
+  const { app, agent, cookie } = await signedIn();
+  const { body } = await agent.get('/api/auth/profile').expect('Cache-Control', 'no-store').expect(200);
+  const logout = () => agent.post('/api/auth/logout');
+  await logout().set('Origin', origin).expect(403);
+  await logout().set('Origin', origin).set('X-CSRF-Token', 'wrong').expect(403);
+  await logout().set('Origin', 'https://other.test').set('X-CSRF-Token', body.csrfToken).expect(403);
+  const result = await logout().set('Origin', origin).set('X-CSRF-Token', body.csrfToken).expect(204);
+  assert.ok(result.headers['set-cookie'][0].includes('Expires=Thu, 01 Jan 1970'));
+  await request(app).get('/api/auth/profile').set('Cookie', cookie.split(';')[0]).expect(401);
+  assert.equal((await agent.get('/api/auth/session')).body.authenticated, false);
+});
+
+for (const active of [false, true]) {
+  it(active ? 'etkin oturum sekiz saatte biter' : 'otuz dakika hareketsizlik oturumu bitirir', async (t) => {
+    const start = Date.now();
+    t.mock.timers.enable({ apis: ['Date'], now: start });
+    const { app, cookie } = await signedIn();
+    const profile = () => request(app).get('/api/auth/profile').set('Cookie', cookie.split(';')[0]);
+    const minute = 60000;
+    if (active) {
+      for (let i = 20; i < 480; i += 20) {
+        t.mock.timers.setTime(start + i * minute);
+        await profile().expect(200);
+      }
+    }
+    t.mock.timers.setTime(start + (active ? 480 : 30) * minute);
+    await profile().expect(401);
+  });
+}
