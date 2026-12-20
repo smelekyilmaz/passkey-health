@@ -7,6 +7,7 @@
 - Başlangıç HTML'i, CSS ve JavaScript statik dosyaları HTTP 200 ile sunulur.
 - `.env` HTTP üzerinden erişilemez.
 - Helmet başlıkları etkin; `X-Powered-By` başlığı kapalıdır.
+- Trust proxy varsayılan olarak kapalıdır; yalnızca açıkça `1` değeriyle tek güvenilen proxy hop'u etkinleşir.
 - SQLite foreign key, busy timeout ve dosya tabanlı WAL davranışı doğrulanır.
 - İlk migration, idempotent ikinci çalışma ve başarısız migration rollback'i sınanır.
 - Kullanıcı normalizasyonu, uniqueness, WebAuthn user ID üretimi/çözümü ve son giriş zamanı sınanır.

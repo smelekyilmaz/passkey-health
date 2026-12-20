@@ -41,6 +41,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - SQL sorgularında parametre kullan; session güvenliğini ve CSRF korumasını ilgili aşamada uygula.
 - Gizli değerleri kaynak koda yazma; `.env` Git dışında kalmalı ve `.env.example` gerçek sır içermemeli.
 - Üretimde HTTPS zorunlu; güvenlik denetimlerini kapatarak hata giderme.
+- Reverse proxy kullanılırsa `TRUST_PROXY=1` yalnızca tam olarak bir güvenilen proxy hop'u için etkinleştirilmelidir.
 
 ## Veritabanı kuralları
 
@@ -58,7 +59,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 
 - [x] Aşama 0: Proje kurulumu ve temel altyapı
 - [x] Aşama 1: Veritabanı mimarisi
-- [ ] Aşama 2: Passkey kayıt sistemi (gerçek authenticator manuel doğrulaması bekleniyor)
+- [x] Aşama 2: Passkey kayıt sistemi (Android Chrome gerçek authenticator doğrulaması tamamlandı)
 - [ ] Aşama 3: Passkey giriş sistemi
 - [ ] Aşama 4: Oturum ve yetkilendirme yönetimi
 - [ ] Aşama 5: Cihaz ve Passkey yönetimi
@@ -70,7 +71,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [ ] Aşama 11: Teknik dokümantasyon
 - [ ] Aşama 12: Sunum ve teslim hazırlığı
 
-Sonraki aşama: Aşama 2 gerçek authenticator manuel doğrulaması; Aşama 3 yalnızca kullanıcı onayından sonra.
+Sonraki aşama: Aşama 3 yalnızca kullanıcı onayından sonra.
 
 ## Klasör yapısı
 

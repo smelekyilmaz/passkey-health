@@ -21,10 +21,14 @@ export function createApp({
   registrationService: injectedRegistrationService,
   challengeService: injectedChallengeService,
   registrationRateLimitOptions,
+  trustProxy = config.trustProxy,
 } = {}) {
   const app = express();
 
   app.disable('x-powered-by');
+  if (trustProxy !== false) {
+    app.set('trust proxy', trustProxy);
+  }
   const helmetOptions = config.nodeEnv === 'production'
     ? {}
     : { strictTransportSecurity: false };

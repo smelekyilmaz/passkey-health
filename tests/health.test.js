@@ -48,6 +48,11 @@ describe('Aşama 0 temel HTTP işlevleri', () => {
     assert.equal(response.headers['strict-transport-security'], undefined);
   });
 
+  it('trust proxy yalnızca açıkça yapılandırılmış tek güvenilen proxy için etkinleşir', () => {
+    assert.equal(createApp({ trustProxy: false }).get('trust proxy'), false);
+    assert.equal(createApp({ trustProxy: 1 }).get('trust proxy'), 1);
+  });
+
   it('JSON istek gövdesi 16 KB sınırını aşınca 413 döndürür', async () => {
     const response = await request(app)
       .post('/api/health')

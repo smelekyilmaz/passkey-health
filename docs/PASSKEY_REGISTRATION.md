@@ -124,13 +124,13 @@ sequenceDiagram
 
 Challenge ve kayıt alanları `localStorage`/`sessionStorage`'a yazılmaz. `express-session` cookie `HttpOnly`, `SameSite=Strict`, 5 dakika geçerli; production'da `Secure` olur. CSRF token server session'a bağlı tutulur ve verify isteğindeki özel header ile karşılaştırılır; Origin ayrıca yapılandırılmış origin'e tam eşleşmelidir. Kayıt istekleri rate-limitlidir, JSON gövde üst sınırı 16 KB'dır.
 
-Geçici challenge map'i ve express-session varsayılan MemoryStore geliştirme içindir: uygulama yeniden başlayınca state kaybolur ve birden fazla Node process arasında paylaşılmaz. Üretimde ortak, TTL destekli session/challenge store, HTTPS ve dağıtıma uygun rate-limit store gerekir. Bu aşamada kalıcı kullanıcı login session'ı kurulmaz, e-posta doğrulanmış sayılmaz, parola yoktur.
+Geçici challenge map'i ve express-session varsayılan MemoryStore geliştirme içindir: uygulama yeniden başlayınca state kaybolur ve birden fazla Node process arasında paylaşılmaz. Üretimde ortak, TTL destekli session/challenge store, HTTPS ve dağıtıma uygun rate-limit store gerekir. HTTPS reverse proxy arkasında `TRUST_PROXY=1` yalnızca tam olarak bir güvenilen proxy hop'u bulunduğunda ayarlanmalıdır. Bu değer varsayılan olarak kapalıdır; başka bir proxy katmanı veya doğrudan erişim için kullanılmaz. Bu aşamada kalıcı kullanıcı login session'ı kurulmaz, e-posta doğrulanmış sayılmaz, parola yoktur.
 
 ## Otomatik testler
 
-`npm test` kayıt options/verify HTTP akışını ve Aşama 0-1 regresyonlarını çalıştırır. Registration endpoint testleri izole `:memory:` DB kullanır. Kapsam; options formatı, duplicate girdiler, origin/content-type, challenge TTL/session/flow/CSRF, rate limit, userID eşleşmesi, UV şartı, credential uniqueness, transaction commit/rollback ve hassas yanıtların dışlanmasıdır. Son tam çalıştırmada 59 test geçti.
+`npm test` kayıt options/verify HTTP akışını ve Aşama 0-1 regresyonlarını çalıştırır. Registration endpoint testleri izole `:memory:` DB kullanır. Kapsam; options formatı, duplicate girdiler, origin/content-type, challenge TTL/session/flow/CSRF, rate limit, userID eşleşmesi, UV şartı, credential uniqueness, transaction commit/rollback, hassas yanıtların dışlanması ve tek güvenilen proxy yapılandırmasıdır. Son tam çalıştırmada 60 test geçti.
 
-Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek attestation imzasını veya authenticator davranışını doğrulamaz. Gerçek cihaz Passkey kaydı henüz bu ortamda yapılmamıştır.
+Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek attestation imzasını veya authenticator davranışını doğrulamaz. Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı HTTPS tunnel ortamında tamamlandı; bu manuel doğrulama otomatik testler ve diğer cihazlar için genel sonuç sayılmaz.
 
 ## Manuel test rehberi
 
@@ -148,4 +148,4 @@ Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek attestation
 
 ## Bilinen uyumluluk ve doğrulama durumu
 
-macOS 12.7.6 ve Intel x64 sistem bilgisi biliniyor; WebAuthn API desteği işletim sistemi mimarisinden tek başına çıkarılamaz. Paylaşılan uygulama tarayıcısı VS Code içindeki Chromium tabanlı Electron'dur: API desteği ve secure context doğrulandı, platform authenticator bulunmadı. Gerçek authenticator ile fiziksel kayıt henüz yapılmadı; harici security key veya desteklenen hybrid authenticator gerekir.
+macOS 12.7.6 ve Intel x64 sistem bilgisi biliniyor; WebAuthn API desteği işletim sistemi mimarisinden tek başına çıkarılamaz. Android Chrome üzerinde HTTPS tunnel ile gerçek parmak izi Passkey kaydı tamamlandı. Paylaşılan VS Code Chromium bağlamındaki sanal authenticator testi ayrıca başarılıdır; diğer cihaz ve tarayıcılar için uyumluluk otomatik olarak varsayılmaz.

@@ -19,6 +19,10 @@ if (Buffer.byteLength(sessionSecret, 'utf8') < 32) {
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 const expectedOrigin = process.env.EXPECTED_ORIGIN ?? 'http://localhost:3000';
 const configuredDatabasePath = process.env.DATABASE_PATH ?? './data/passkey.sqlite';
+const configuredTrustProxy = process.env.TRUST_PROXY;
+if (configuredTrustProxy !== undefined && configuredTrustProxy !== '1') {
+  throw new Error('TRUST_PROXY yalnızca tek güvenilen proxy için 1 olabilir.');
+}
 if (nodeEnv === 'production' && new URL(expectedOrigin).protocol !== 'https:') {
   throw new Error('Üretim ortamında EXPECTED_ORIGIN HTTPS kullanmalıdır.');
 }
@@ -31,6 +35,7 @@ export const config = Object.freeze({
   rpId: process.env.RP_ID ?? 'localhost',
   expectedOrigin,
   sessionSecret,
+  trustProxy: configuredTrustProxy === '1' ? 1 : false,
   databasePath: configuredDatabasePath === ':memory:'
     ? configuredDatabasePath
     : path.resolve(projectRoot, configuredDatabasePath),

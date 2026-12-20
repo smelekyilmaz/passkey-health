@@ -17,7 +17,7 @@ WebAuthn akışlarını anlaşılır, test edilebilir ve sunulabilir bir uygulam
 - **Geliştirildi:** Registration options, geçici challenge ve kayıt doğrulama endpoint'leri.
 - **Geliştirildi:** Doğrulanan kullanıcı/Passkey bilgisinin SQLite'a atomik kaydı.
 - **Geliştirildi:** Kayıt formu, tarayıcı WebAuthn desteği ve platform authenticator durum ekranı.
-- **Manuel test bekliyor:** Gerçek authenticator ile Passkey oluşturup kayıt uçtan uca doğrulama.
+- **Tamamlandı:** Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı ve sunucu doğrulaması.
 - **Planlandı:** Passkey ile giriş, kalıcı kullanıcı oturumu, Passkey yönetimi, kullanıcı paneli ve güvenlik geçmişi.
 
 Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar gerçek authenticator veya gerçek WebAuthn attestation testi değildir.
@@ -82,6 +82,8 @@ openssl rand -base64 48
 
 Çıktıyı `SESSION_SECRET=` satırına ekleyin. `.env` paylaşılmamalı ve Git'e eklenmemelidir. Geliştirme varsayılanları `HOST=localhost`, `RP_ID=localhost` ve `EXPECTED_ORIGIN=http://localhost:3000` şeklindedir. Üretimde HTTPS kullanılmalıdır.
 
+Cloudflare veya benzeri tek HTTPS reverse proxy arkasında çalışırken `TRUST_PROXY=1` ayarlanabilir. Bu değer yalnızca tam olarak bir güvenilen proxy hop'u bulunduğunda kullanılmalıdır; doğrudan erişim veya birden fazla proxy hop'u için etkinleştirilmemelidir.
+
 ## 10. Veritabanı kurulumu
 
 ```sh
@@ -106,7 +108,7 @@ npm test
 npm audit
 ```
 
-Testler izole bellek veya geçici dosya veritabanı kullanır; geliştirme DB'sine yazmaz. Son doğrulamada 59 otomatik test geçti. Bu sayı gerçek cihazla Passkey üretildiği anlamına gelmez.
+Testler izole bellek veya geçici dosya veritabanı kullanır; geliştirme DB'sine yazmaz. Son doğrulamada 60 otomatik test geçti. Bu sayı gerçek cihazla Passkey üretildiği anlamına gelmez.
 
 ## 13. WebAuthn kayıt akışı
 
@@ -117,7 +119,7 @@ Testler izole bellek veya geçici dosya veritabanı kullanır; geliştirme DB'si
 5. `POST /api/auth/register/verify`, challenge, origin, RP ID, imza ve kullanıcı doğrulamasını kontrol eder.
 6. Başarıda user, Passkey ve `REGISTER_SUCCESS` tek transaction'da saklanır.
 
-Gerçek cihazla kayıt henüz manuel olarak doğrulanmamıştır. Ayrıntılı adımlar [PASSKEY_REGISTRATION.md](docs/PASSKEY_REGISTRATION.md) içindedir.
+Android Chrome üzerinde HTTPS tunnel ile parmak iziyle gerçek Passkey kaydı tamamlandı. Ayrıntılı sonuçlar ve diğer cihazlar için manuel adımlar [PASSKEY_REGISTRATION.md](docs/PASSKEY_REGISTRATION.md) içindedir.
 
 ## 14. Güvenlik yaklaşımı
 
@@ -132,7 +134,7 @@ Gerçek cihazla kayıt henüz manuel olarak doğrulanmamıştır. Ayrıntılı a
 
 - [x] Aşama 0: Temel altyapı
 - [x] Aşama 1: Veritabanı mimarisi
-- [ ] Aşama 2: Passkey kaydı (kodlandı; gerçek authenticator manuel doğrulaması bekleniyor)
+- [x] Aşama 2: Passkey kaydı (Android Chrome gerçek authenticator doğrulaması tamamlandı)
 - [ ] Aşama 3: Passkey ile giriş
 - [ ] Aşama 4: Oturum ve yetkilendirme
 - [ ] Aşama 5: Passkey yönetimi
@@ -140,7 +142,7 @@ Gerçek cihazla kayıt henüz manuel olarak doğrulanmamıştır. Ayrıntılı a
 
 ## 16. Mevcut geliştirme durumu
 
-Kayıt options ve verify akışı, DB transaction'ı, başlangıç sayfası ve kayıt UI'si kodlandı. Gerçek authenticator ile kayıt ve credential'ın fiziksel cihazda doğrulanması kullanıcı tarafından manuel yapılmalıdır. Passkey login, dashboard ve cihaz yönetimi henüz geliştirilmedi. Uygulama otomatik login yapmaz.
+Kayıt options ve verify akışı, DB transaction'ı, başlangıç sayfası ve kayıt UI'si tamamlandı. Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı doğrulandı; diğer cihaz/tarayıcı sonuçları otomatik varsayılmaz. Passkey login, dashboard ve cihaz yönetimi henüz geliştirilmedi. Uygulama otomatik login yapmaz.
 
 ## 17. Dokümantasyon
 

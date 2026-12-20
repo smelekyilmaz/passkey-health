@@ -31,3 +31,10 @@ Bu dosya aşama bazında tamamlanan değişiklikleri kaydeder.
 - README başka bilgisayarda kurulum adımları, ortam secret üretimi, migration ve özellik durumlarıyla düzenlendi.
 - AGENTS.md'ye aşama bazlı Git kontrolü, Conventional Commits ve kullanıcı onaylı push kuralları eklendi.
 - Local depo `main` branch'inde ve commit'siz; hedef URL kullanıcı adı yer tutucusu içerdiği, origin/gh auth olmadığı için GitHub görünürlüğü ve push henüz doğrulanamadı.
+
+## Aşama 2.6 - HTTPS proxy ve gerçek Android doğrulaması
+
+- Cloudflare HTTPS Quick Tunnel üzerinden Android Chrome'da parmak iziyle gerçek Passkey kaydı tamamlandı.
+- Production'da tek güvenilen HTTPS proxy arkasında `TRUST_PROXY=1` yapılandırması eklenerek Secure session cookie'nin doğru işlendiği doğrulandı.
+- Trust proxy varsayılan olarak kapalıdır; yalnızca açıkça `1` değeri kabul edilir ve regresyon testi eklenmiştir.
+- Gerçek kayıt için izole SQLite DB'de kullanıcı, Passkey ve REGISTER_SUCCESS verisi doğrulandı; fiziksel cihaz testi otomatik testten ayrı tutulur.
