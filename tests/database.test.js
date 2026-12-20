@@ -40,7 +40,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name
     `).all().map((row) => row.name);
 
-    assert.deepEqual(tableNames, ['passkeys', 'schema_migrations', 'security_events', 'users']);
+    assert.deepEqual(tableNames, ['appointments', 'passkeys', 'schema_migrations', 'security_events', 'users']);
     assert.equal(database.prepare(
       'SELECT COUNT(*) AS count FROM schema_migrations WHERE version = 1 AND name = ?',
     ).get('initial_schema').count, 1);
@@ -74,7 +74,27 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 3);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 4);
+  });
+
+  it('004 mevcut doktoru ve hastayı korur, yalnızca doktora uzmanlık atar', () => {
+    const database = openMemoryDatabase();
+    openDatabases.add(database);
+    applyMigrations(database, loadMigrations().slice(0, 3));
+    const insert = database.prepare(`
+      INSERT INTO users (webauthn_user_id, username, email, role, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    for (const role of ['doctor', 'patient']) {
+      insert.run(role, role, role + '@example.test', role, 1, 1);
+    }
+    applyMigrations(database);
+    assert.deepEqual(database.prepare('SELECT role, specialty FROM users ORDER BY id').all(), [
+      { role: 'doctor', specialty: 'Genel Tıp' },
+      { role: 'patient', specialty: null },
+    ]);
+    assert.equal(database.prepare('SELECT count(*) AS n FROM appointments').get().n, 0);
+    assert.deepEqual(database.pragma('foreign_key_check'), []);
   });
 
   it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {

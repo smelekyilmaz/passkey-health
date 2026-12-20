@@ -1,3 +1,4 @@
+import { createAppointmentRouter } from './routes/appointment.routes.js';
 import { createPasskeyRouter } from './routes/passkey.routes.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -84,7 +85,8 @@ export function createApp({
     app.locals.registrationService = registrationService;
     app.locals.authenticationChallengeService = authenticationChallengeService;
     app.locals.authenticationService = authenticationService;
-    app.use(['/api/auth', '/api/passkeys'], createSessionMiddleware(sessionStore));
+    app.use(['/api/auth', '/api/passkeys', '/api/appointments'], createSessionMiddleware(sessionStore));
+    app.use('/api/appointments', createAppointmentRouter(database));
     app.use('/api/passkeys', createPasskeyRouter(database, challengeService, managementWebauthn));
     app.use('/api/auth/register', createRegistrationRouter({
       registrationService,

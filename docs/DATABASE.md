@@ -23,6 +23,8 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 ```mermaid
 erDiagram
     USERS ||--o{ PASSKEYS : owns
+    USERS ||--o{ APPOINTMENTS : patient
+    USERS ||--o{ APPOINTMENTS : doctor
     USERS o|--o{ SECURITY_EVENTS : relates_to
 
     USERS {
@@ -31,9 +33,20 @@ erDiagram
         TEXT username UK
         TEXT email UK
         TEXT display_name
+        TEXT role
+        TEXT specialty
         INTEGER created_at
         INTEGER updated_at
         INTEGER last_login_at
+    }
+    APPOINTMENTS {
+        INTEGER id PK
+        INTEGER patient_id FK
+        INTEGER doctor_id FK
+        INTEGER starts_at
+        TEXT status
+        INTEGER created_at
+        INTEGER updated_at
     }
     PASSKEYS {
         INTEGER id PK
@@ -77,6 +90,8 @@ erDiagram
 | `username` | TEXT | Not null, unique, boş olamaz; trim sonrası küçük harf |
 | `email` | TEXT | Not null, unique, boş olamaz; trim sonrası küçük harf |
 | `display_name` | TEXT | İsteğe bağlı görünen ad |
+| `role` | TEXT | patient (varsayılan) veya doctor |
+| `specialty` | TEXT | Yalnızca doktor için 1–80 karakterlik uzmanlık, diğer hesaplarda null |
 | `created_at`, `updated_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
 | `last_login_at` | INTEGER | Null olabilir; başarılı giriş zamanı |
 
@@ -102,6 +117,12 @@ E-posta doğrulaması yapılmadığından e-posta doğrulanmış kabul edilmez v
 Public key SQLite'a `Buffer` BLOB olarak yazılır ve okuma sırasında `Uint8Array` yapılır; SimpleWebAuthn v14.2.0 `WebAuthnCredential.publicKey` alanı `Uint8Array` bekler. `device_type` kurulu `CredentialDeviceType` türüyle uyumludur. `backed_up=null` bilinmeyen durumu korur. Credential kaydı fiziksel cihaz kimliğini kanıtlamaz; private key, Touch ID/Face ID verisi, parmak izi veya cihaz PIN'i saklanmaz.
 
 Credential kimliği için unique kısıtı tüm kullanıcılar arasında tekrar kullanımı önler. Kullanıcıya gösterilen `findPasskeysByUserId()` özeti public key, credential ID, transports ve AAGUID içermez. Authentication için `findPasskeyByCredentialId()` ayrı teknik kaydı döndürür.
+
+### `appointments`
+
+004 migration’ı mevcut doktorlara Genel Tıp uzmanlığını atar. Randevu tablosu boş başlar. `id` birincil anahtardır. `patient_id` ve `doctor_id` farklı kullanıcıları gösteren zorunlu dış anahtarlardır. Randevusu olan hesaplar silinemez. `starts_at`, `created_at` ve `updated_at` UTC Unix milisaniye olarak tutulur. Randevu başlangıcı yarım saat sınırında olmalıdır.
+
+`status` başlangıçta `scheduled` olur. Yalnızca `completed` veya `cancelled` durumuna geçilebilir. Güncelleme sorgusu kayıt numarası, sahip, zaman ve mevcut durumu birlikte denetler. `appointments_active_slot` kısmi benzersiz indeksi aynı doktor ve saat için ikinci planlanmış kaydı engeller. IMMEDIATE transaction içinde çakışan INSERT kayıt döndürmez ve API 409 yanıtı verir. İki ek indeks hasta ve doktor listelerini başlangıç zamanına göre destekler.
 
 ### `security_events`
 

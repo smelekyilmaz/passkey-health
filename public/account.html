@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/css/account.css">
   <script defer src="/js/vendor/simplewebauthn-browser.js"></script>
   <script defer src="/js/passkeys.js"></script>
+  <link rel="stylesheet" href="/css/appointments.css">
+  <script defer src="/js/appointments.js"></script>
   <script defer src="/js/account.js"></script>
 </head>
 <body>
@@ -18,6 +20,26 @@
       <h1>Hesabım</h1>
       <p id="status" role="status">Oturum kontrol ediliyor…</p>
       <button id="logout" disabled>Güvenli çıkış</button>
+    </section>
+    <section id="clinic" aria-labelledby="panel-title" hidden>
+      <div class="clinic-heading">
+        <h2 id="panel-title"></h2>
+        <button id="refresh" type="button">Yenile</button>
+      </div>
+      <p class="clinic-note">Saatler Türkiye saatine göredir. Demo için yalnızca örnek hesap kullanın.</p>
+      <form id="booking" hidden>
+        <h3>Yeni randevu</h3>
+        <div class="booking-fields">
+          <label>Uzmanlık alanı<select id="specialty" required></select></label>
+          <label>Doktor<select id="doctor" required></select></label>
+          <label>Tarih<input type="date" id="day" required></label>
+          <label>Uygun saat<select id="slot" required></select></label>
+        </div>
+        <p id="availability" role="status"></p>
+        <button id="book" disabled>Randevu oluştur</button>
+      </form>
+      <p id="clinic-message" role="status" tabindex="-1"></p>
+      <div id="visits"></div>
     </section>
     <section id="management" aria-labelledby="keys-title" hidden>
       <h2 id="keys-title">Geçiş Anahtarlarım</h2>

@@ -66,3 +66,10 @@ Bu dosya aşama bazında tamamlanan değişiklikleri kaydeder.
 - 003 migration’ı eski olayları koruyarak PASSKEY_FAILED olayını ekler.
 - 93/93 otomatik test ve iki sanal doğrulayıcılı CDP testi geçti. npm audit açık bildirmedi.
 - Bitwarden, aynı hesap için mevcut bir geçiş anahtarı bulunduğundan ikinci anahtarın oluşturulmasına izin vermedi. Farklı bir sağlayıcıyla manuel ekleme testi yapılmadı.
+
+## Aşama 6 - Hasta ve doktor panelleri
+
+- Hesabım sayfasında role göre randevu oluşturma, günlük ve yaklaşan kayıtları inceleme, geçmiş, iptal ve tamamlama eklendi.
+- 004 migration’ı doktor uzmanlığını, randevuları ve aynı doktorun aynı saate iki planlı kayıt almasını engelleyen indeksi ekler.
+- Oturum, rol, sahiplik, origin, CSRF, zaman ve durum kontrolleri sunucuda uygulanır. Yerel doktor komutu isteğe bağlı uzmanlık alır.
+- 108/108 otomatik test geçti. npm audit açık bildirmedi. İzole Chromium CDP testlerinde sanal doğrulayıcılarla iki rolün randevu akışı ve iki Passkey yönetimi doğrulandı. Gerçek sağlayıcıyla Aşama 6 manuel testi yapılmadı.

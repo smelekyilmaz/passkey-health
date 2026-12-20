@@ -19,7 +19,8 @@ WebAuthn akışlarını anlaşılır, test edilebilir ve sunulabilir bir uygulam
 - **Geliştirildi:** Kayıt formu, tarayıcı WebAuthn desteği ve platform authenticator durum ekranı.
 - **Tamamlandı:** Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı ve sunucu doğrulaması.
 - **Tamamlandı:** MacBook Chrome + Bitwarden üzerinde gerçek discoverable Passkey giriş ve authenticated session.
-- **Planlandı:** Kullanıcı paneli ve güvenlik geçmişi.
+- **Tamamlandı:** Hasta ve doktor panelleri, randevu oluşturma, iptal ve tamamlama.
+- **Planlandı:** Güvenlik geçmişi.
 
 Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar gerçek authenticator veya gerçek WebAuthn attestation testi değildir.
 
@@ -150,11 +151,12 @@ Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E d
 - [x] Aşama 3: Passkey ile giriş (Bitwarden gerçek discoverable giriş tamamlandı)
 - [x] Aşama 4: Oturum ve yetkilendirme
 - [x] Aşama 5: Passkey yönetimi
-- [ ] Aşama 6-12: Panel, güvenlik geçmişi, tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
+- [x] Aşama 6: Hasta ve doktor panelleri, randevu yönetimi
+- [ ] Aşama 7-12: Güvenlik geçmişi, tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
 
 ## 17. Mevcut geliştirme durumu
 
-Kayıt ve discoverable authentication akışları, DB transaction'ı, temel authenticated session, başlangıç/kayıt/giriş UI'leri tamamlandı. Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş doğrulandı. Android gerçek kayıt testi ayrı tutulur. Hesap sayfası ve rol kontrolleri hazır. Geçiş anahtarları Hesabım sayfasından yönetilebilir. Paneller Aşama 6 kapsamındadır.
+Kayıt ve discoverable authentication akışları, DB transaction'ı, temel authenticated session, başlangıç/kayıt/giriş UI'leri tamamlandı. Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş doğrulandı. Android gerçek kayıt testi ayrı tutulur. Hesap sayfası ve rol kontrolleri hazır. Geçiş anahtarları Hesabım sayfasından yönetilebilir. Randevu paneli giriş yapan kullanıcının rolüne göre açılır.
 
 ## 18. Dokümantasyon
 
@@ -180,7 +182,7 @@ Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca ko
 002 migration'ı mevcut hesaplara patient rolü verir. Yeni kayıtlar da patient olur. Ayrı bir demo hesabı kaydedin, Passkey ile girişini doğrulayıp çıkın ve sunucuyu durdurun. Yalnızca kendi doğruladığınız demo hesabınız için aynı yerel DB ile aşağıdaki komutu çalıştırın. Örnek değerleri değiştirin.
 
 ```sh
-node scripts/demo-doctor.js demo.doctor doctor@example.test
+node scripts/demo-doctor.js demo.doctor doctor@example.test "Kardiyoloji"
 npm start
 ```
 
@@ -214,3 +216,26 @@ Yönetim challenge’ları iki dakika geçerlidir. Bir oturumda yalnızca en son
 
 - **Manuel deneme** — Bitwarden, aynı hesap için mevcut bir geçiş anahtarı bulunduğundan ikinci anahtarın oluşturulmasına izin vermedi. Farklı bir sağlayıcıyla manuel ekleme testi yapılmadı.
 - **Otomatik doğrulama** — 93/93 test geçti. İzole bellek veritabanında iki ayrı sanal doğrulayıcıyla CDP testi geçti. İkinci anahtar eklendi (201), yeniden adlandırıldı (204) ve girişte kullanıldı (200). Kaldırma sonrasında (204) silinen anahtarla giriş reddedildi (400). İlk anahtarla giriş başarılı oldu (200).
+
+## Aşama 6 — Hasta ve doktor panelleri
+
+Yalnızca kurgusal demo hesapları kullanın. Uygulama başlangıcında 004 migration’ı otomatik uygulanır. Genel kayıt hasta hesabı açar. Doktor listesi boşsa yukarıdaki **Yerel doktor demosu** adımlarını ayrı bir hesapla uygulayın. Komuttaki son argüman uzmanlıktır. Belirtilmezse Genel Tıp kullanılır.
+
+- Hasta, Hesabım sayfasında kullanıcı adını ve rolünü görür. Uzmanlık, doktor, tarih ve saat seçerek randevu oluşturur. Yaklaşan ve geçmiş kayıtlarını görür. Başlamamış planlı randevusunu iptal edebilir.
+- Doktor bugünkü, sonraki günlerdeki ve geçmiş randevularını görür. Başlangıç saati gelmiş planlı kayıtlarını tamamlayabilir. İki panelde de **Yenile** düğmesi güncel durumu getirir.
+- Demo takvimi her gün Türkiye saatiyle 09.00–17.00 arasında 30 dakikalık aralıklar sunar. Son başlangıç 16.30’dur. İptal edilen saat tekrar açılır. Hasta veya doktor adına başka bir kullanıcı işlem yapamaz.
+
+### Randevu API’si
+
+Tüm uçlar doğrulanmış oturum gerektirir. Yazma istekleri aynı origin üzerinden JSON ve profil yanıtındaki CSRF değerini taşıyan `X-CSRF-Token` başlığıyla gönderilir. Kimlik oturumdan ve rol güncel kullanıcı kaydından alınır.
+
+| Yöntem ve yol | Rol | İşlem |
+| --- | --- | --- |
+| GET /api/appointments | Hasta, doktor | Kendi kayıtları ve sunucu zamanı |
+| GET /api/appointments/doctors | Hasta | Doktor adı, ID, uzmanlık ve klinik tarihi |
+| GET /api/appointments/availability | Hasta | `doctorId` ve `date=YYYY-MM-DD` için boş saatler |
+| POST /api/appointments | Hasta | Sayısal `doctorId` ve listeden seçilen UTC milisaniye `startsAt` ile kayıt |
+| PATCH /api/appointments/:id/cancel | Hasta | Boş JSON nesnesiyle iptal |
+| PATCH /api/appointments/:id/complete | Doktor | Boş JSON nesnesiyle tamamlama |
+
+Oturumsuz erişim 401, yetersiz rol veya güvenlik doğrulaması 403, bulunamayan ya da başka hesaba ait kayıt 404, geçersiz girdi 400, çakışma veya geçersiz durum geçişi 409 döndürür.

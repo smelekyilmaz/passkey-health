@@ -53,6 +53,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - `deviceType` yalnızca `singleDevice`/`multiDevice`, bilinmeyen backup durumu `null` olmalıdır. Passkey credential'ını fiziksel cihazın kesin kimliği gibi gösterme.
 - Güvenli Passkey listesi public key, credential ID veya gereksiz teknik alan döndürmez. Yeniden adlandırma/kaldırma sorguları kullanıcı kimliğini de sınırlar.
 - Ekleme ve kaldırmada oturuma, kullanıcıya, işleme ve hedefe bağlı tek kullanımlık WebAuthn onayı gerekir. Son anahtarı koruyan sayım ve silme aynı IMMEDIATE transaction içinde kalır.
+- Randevu sahibi oturumdan, rol DB'den alınır. Doktor ve başlangıç saati için planlanmış kayıt tekilliğini SQLite indeksi korur. Hasta yalnızca başlamamış kendi randevusunu iptal eder, doktor yalnızca başlamış kendi randevusunu tamamlar. Gerçek hasta verisi kullanma.
 - Migration'ları transaction içinde çalıştır; uygulanan sürümü koru, tabloları açılışta silme.
 - SQLite dosyaları, WAL yan dosyaları ve `.env` Git dışında kalır; veritabanı `public/` içinde olamaz.
 
@@ -64,7 +65,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [x] Aşama 3: Passkey giriş sistemi (Bitwarden gerçek discoverable giriş tamamlandı)
 - [x] Aşama 4: Oturum ve yetkilendirme yönetimi
 - [x] Aşama 5: Cihaz ve Passkey yönetimi
-- [ ] Aşama 6: Kullanıcı paneli
+- [x] Aşama 6: Hasta ve doktor panelleri, randevu yönetimi
 - [ ] Aşama 7: Güvenlik geçmişi
 - [ ] Aşama 8: Profesyonel arayüz tasarımı
 - [ ] Aşama 9: Güvenlik kontrolleri
@@ -72,7 +73,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [ ] Aşama 11: Teknik dokümantasyon
 - [ ] Aşama 12: Sunum ve teslim hazırlığı
 
-Sonraki aşama: Aşama 6 yalnızca kullanıcı onayından sonra.
+Sonraki aşama: Aşama 7 yalnızca kullanıcı onayından sonra.
 
 ## Klasör yapısı
 

@@ -73,12 +73,23 @@ Bitwarden, aynı hesap için mevcut bir geçiş anahtarı bulunduğundan ikinci 
 
 http://localhost:3000/login.html üzerinden Bitwarden ile giriş yap. Geçiş Anahtarlarım bölümünde mevcut kaydı koru. Bitwarden ile yeniden doğrula ve yeni anahtarı farklı bir sağlayıcıya veya güvenlik anahtarına kaydet. İkinci anahtarı yeniden adlandır, çıkış yapıp onunla giriş yap. Yalnızca yeni test kaydını kaldır. Sağlayıcıdaki kopyanın kalabildiğini, bu kopyayla yeni giriş yapılamadığını ve ilk Bitwarden anahtarının çalıştığını kontrol et. Gizli yanıtları ve token’ları kaydetme.
 
+## Aşama 6 — Klinik randevuları
+
+108/108 test geçti. Önceki 93 teste 14 HTTP testi ve bir migration testi eklendi. HTTP testleri bellek DB, kontrollü saat ve giriş imza doğrulayıcısı için stub kullanır. Eski doktor ve hasta rollerinin korunması, uzmanlık, geçmiş ve mesai dışı saatler, liste izolasyonu, başka hesaba erişim, rol ve kimlik sahteciliği, SQL girdileri, oturum, CSRF, origin ve durum geçişleri denetlenir. İki farklı hastanın aynı doktor ve saate eş zamanlı isteklerinde bir 201, bir 409 ve tek kayıt beklenir. İptal saati yeniden açar.
+
+### İzole Chromium CDP — geçti
+
+1. Bellek DB ve ayrı tarayıcı oturumlarında iki kurgusal hesabı sanal CTAP2 doğrulayıcılarla kaydet. Doktor hesabının ilk girişini doğrulayıp çıkış yap. İzole DB üzerinde yerel olarak doctor rolünü ve Kardiyoloji uzmanlığını ata.
+2. Test saatini 10 Haziran 2030 Türkiye saatiyle 08.59 olarak ayarla. Hasta Passkey ile giriş yapar, uzmanlık, doktor ve 09.00 saatini seçer. Oluşturma 201 döner ve kartta Planlandı görünür.
+3. Doktor Passkey ile giriş yapar ve günlük listesinde hastanın kaydını görür. Başlamadan önce tamamlama düğmesi bulunmaz. Test saatini 09.01’e ilerlet, listeyi yenile ve tamamlamayı onayla. Sunucu 204 döner.
+4. Hasta listesini yenilediğinde Tamamlandı görünür. Hasta görünümü 375 pikselde, doktor görünümü 1280 pikselde yatay taşma açısından denetlendi. SQLite bütünlük ve dış anahtar kontrolleri geçti.
+5. Ayrı bellek DB ile iki anahtarlı Aşama 5 CDP akışı yeniden geçti. Aşama 6 için fiziksel cihaz veya Bitwarden ile manuel test yapılmadı.
+
 ## Sonraki aşamalarda eklenecek senaryolar
 
 - Ortam ayarlarının eksik/hatalı değerlerde açık hata vermesi.
 - Ek migration'lar ve şema değişikliği geriye uyumluluk testleri.
 - Kullanıcı adı/e-posta doğrulaması, tekrar kayıt ve parametreli sorgular.
-- Tam yetkilendirme, rol ve korumalı panel erişim kontrolleri.
 - Sağlık, güvenlik olayları ve oturum yönetimi arayüzlerinin API entegrasyonu.
 - Gerçek WebAuthn kayıt/giriş senaryoları, desteklenen tarayıcı ve authenticator ile manuel uçtan uca doğrulama.
 

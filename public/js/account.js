@@ -10,6 +10,7 @@ async function loadAccount() {
     const { user, csrfToken } = await response.json();
     message.textContent = user.username + ' · ' + (user.role === 'doctor' ? 'Doktor' : 'Hasta');
     loadPasskeys(csrfToken);
+    loadAppointments(user.role, csrfToken);
     logout.onclick = async () => {
       logout.disabled = true;
       try {

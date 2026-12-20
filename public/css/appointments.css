@@ -1,0 +1,33 @@
+#clinic { padding: 16px 0 28px; border-bottom: 1px solid var(--color-line); }
+.clinic-heading, .visit { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#clinic button { margin: 0; min-height: 44px; }
+#refresh { color: var(--color-green); background: var(--color-green-soft); }
+.clinic-note, #availability, .empty { color: #465f58; line-height: 1.5; margin-top: 0; }
+#booking, .visit {
+  background: var(--color-paper); border: 1px solid var(--color-line);
+  border-radius: 14px; padding: 20px; box-shadow: var(--shadow-panel);
+}
+#booking h3 { margin-top: 0; }
+.booking-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.booking-fields label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
+.booking-fields select, .booking-fields input {
+  width: 100%; min-width: 0; height: 46px; background: white; color: var(--color-ink);
+  padding: 8px; border: 1px solid #77918a; border-radius: 6px; font: inherit; font-weight: 400;
+}
+#clinic :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 3px; }
+#availability { margin: 12px 0; }
+#clinic-message { color: var(--color-green); font-weight: 600; }
+#clinic-message.error { color: var(--color-red); }
+#visits ul { list-style: none; padding: 0; }
+.visit { margin: 10px 0; flex-wrap: wrap; }
+.visit div { flex: 1 1 220px; min-width: 0; }
+.visit time { display: block; margin-top: 6px; color: #465f58; }
+.visit span { font-size: 14px; font-weight: 600; border-radius: 20px; padding: 6px 12px; }
+.scheduled { color: var(--color-blue); background: var(--color-blue-soft); }
+.completed { color: var(--color-green); background: var(--color-green-soft); }
+.cancelled { color: var(--color-red); background: var(--color-red-soft); }
+@media (max-width: 560px) {
+  .booking-fields { grid-template-columns: minmax(0, 1fr); }
+  .visit button, #book { width: 100%; }
+  .visit div { flex-basis: 100%; }
+}
