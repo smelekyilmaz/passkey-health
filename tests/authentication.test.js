@@ -1,3 +1,5 @@
+import { createHash, generateKeyPairSync, sign } from 'node:crypto';
+import { isoCBOR } from '@simplewebauthn/server/helpers';
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import request from 'supertest';
@@ -119,6 +121,53 @@ afterEach(() => {
     closeDatabase(context.database);
   }
   contexts.clear();
+});
+
+describe('İmzalı sentetik WebAuthn giriş yanıtları', () => {
+  const cases = [
+    ['geçerli yanıt kabul edilir', {}],
+    ['yanlış challenge reddedilir', { challenge: 'd3Jvbmc' }],
+    ['yanlış istemci origin değeri reddedilir', { origin: 'https://example.test' }],
+    ['yanlış RP ID özeti reddedilir', { rpId: 'example.test' }],
+    ['UV bayrağı olmayan yanıt reddedilir', { flags: 0x01 }],
+    ['bozuk imza reddedilir', { invalidSignature: true }],
+  ];
+  const digest = (value) => createHash('sha256').update(value).digest();
+
+  for (const [name, changes] of cases) {
+    it(name, async () => {
+      const context = createContext();
+      const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+      const { x, y } = publicKey.export({ format: 'jwk' });
+      // COSE EC2, ES256, P-256
+      const coseKey = isoCBOR.encode(new Map([
+        [1, 2], [3, -7], [-1, 1], [-2, Buffer.from(x, 'base64url')], [-3, Buffer.from(y, 'base64url')],
+      ]));
+      context.database.prepare('UPDATE passkeys SET public_key = ? WHERE credential_id = ?')
+        .run(coseKey, credentialId);
+      const { body } = await beginAuthentication(context).expect(200);
+      const client = Buffer.from(JSON.stringify({
+        type: 'webauthn.get', origin: changes.origin ?? origin,
+        challenge: changes.challenge ?? body.options.challenge,
+      }));
+      // UP + UV ve 1 değerli dört baytlık sayaç
+      const authData = Buffer.concat([
+        digest(changes.rpId ?? 'localhost'), Buffer.from([changes.flags ?? 0x05, 0, 0, 0, 1]),
+      ]);
+      const signature = sign('sha256', Buffer.concat([authData, digest(client)]), privateKey);
+      if (changes.invalidSignature) signature[signature.length - 1] ^= 1;
+      const valid = Object.keys(changes).length === 0;
+      await verifyAuthentication(context, body, {
+        id: credentialId, rawId: credentialId, type: 'public-key', clientExtensionResults: {},
+        response: {
+          userHandle: webAuthnUserId, clientDataJSON: client.toString('base64url'),
+          authenticatorData: authData.toString('base64url'), signature: signature.toString('base64url'),
+        },
+      }).expect(valid ? 200 : 400);
+      assert.equal((await sessionStatus(context)).body.authenticated, valid);
+      assert.equal(context.passkeyRepository.findPasskeyByCredentialId(credentialId).counter, valid ? 1 : 0);
+    });
+  }
 });
 
 describe('Passkey authentication HTTP akışı', () => {

@@ -68,13 +68,13 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [x] Aşama 5: Cihaz ve Passkey yönetimi
 - [x] Aşama 6: Hasta ve doktor panelleri, randevu yönetimi
 - [x] Aşama 7: Erişilebilir e-sağlık arayüzü ve güvenlik geçmişi
-- [ ] Aşama 8: Profesyonel arayüz tasarımı
+- [x] Aşama 8: Nihai güvenlik ve entegrasyon testleri
 - [ ] Aşama 9: Güvenlik kontrolleri
 - [ ] Aşama 10: Entegrasyon ve fonksiyon testleri
 - [ ] Aşama 11: Teknik dokümantasyon
 - [ ] Aşama 12: Sunum ve teslim hazırlığı
 
-Sonraki aşama: Aşama 8 yalnızca kullanıcı onayından sonra.
+Sonraki aşama: Aşama 9 yalnızca kullanıcı onayından sonra.
 
 ## Klasör yapısı
 

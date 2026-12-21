@@ -153,7 +153,8 @@ Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E d
 - [x] Aşama 5: Passkey yönetimi
 - [x] Aşama 6: Hasta ve doktor panelleri, randevu yönetimi
 - [x] Aşama 7: E-sağlık arayüzü ve güvenlik geçmişi
-- [ ] Aşama 8-12: Tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
+- [x] Aşama 8: [Nihai güvenlik ve entegrasyon testleri](docs/FINAL_SECURITY_REVIEW.md) — 119/119 geçti. Üretim sınırlamaları sürüyor.
+- [ ] Aşama 9-12: Güvenlik, entegrasyon testleri, rapor ve sunum
 
 ## 17. Mevcut geliştirme durumu
 

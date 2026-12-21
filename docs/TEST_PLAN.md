@@ -115,3 +115,7 @@ Her aşamada o aşamanın testleri ve önceki aşamaların regresyon testleri ç
 112/112 test geçti. npm audit açık bildirmedi. Chromium üzerinde 7 ekran × 320, 375, 768, 1024 ve 1440 px için sayfa taşması sıfırdı. axe-core WCAG A/AA etiketli taramalarda ihlal bildirmedi. Marka bağlantısından Tab ile sonraki odağın görünürlüğü kontrol edildi. Doktor düğmesinin 320 px genişlikte satırı kapladığı, hasta iptal düğmesinin 1024 px genişlikte sağa hizalandığı ölçüldü.
 
 Bellek içi SQLite ve sanal CTAP2 ile kayıt, giriş, randevu oluşturma, tamamlama, hasta tarafında sonucu görme ve anahtar adı değişikliği geçti. Birleşik koşuda giriş sınırı 429 verdi. Ayrı sunucuda ikinci anahtar ekleme, yeniden adlandırma, giriş, kaldırma, silinen anahtarın reddi ve ilk anahtarla giriş geçti. Fiziksel cihaz, Bitwarden ve ekran okuyucu bu turda denenmedi.
+
+## Aşama 8 — Nihai doğrulama
+
+112 mevcut test, 6 imzalı sentetik giriş senaryosu ve 1 hata gizliliği testi geçti. Üretim cookie testi ayrıca çalıştırıldı. İki bağımsız CDP koşusu ve SQLite sonuçları [nihai incelemede](FINAL_SECURITY_REVIEW.md) yer alır. Gerçek cihaz, Bitwarden ve ekran okuyucu bu turda denenmedi.

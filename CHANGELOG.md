@@ -84,3 +84,7 @@ Bu dosya aşama bazında tamamlanan değişiklikleri kaydeder.
 ## Aşama 7B — 21 Aralık 2026
 
 Başarı bildirimleri birleştirildi. Son anahtar uyarısı kaldırma düğmesinin altına taşındı. Anahtar tarihleri hizalandı. Randevu eylemlerinin yerleşimi, Türkçe tarih açıklaması ve hesap oluşturma simgesi güncellendi.
+
+## Aşama 8 — 21 Aralık 2026
+
+500 hatalarında ham hata nesnesinin günlüğe yazılması önlendi. İmzalı WebAuthn giriş senaryoları ve hata gizliliği testiyle 119/119 test geçti. İzole klinik ve iki anahtarlı CDP akışları ile üretim sınırlamaları belgelendi.

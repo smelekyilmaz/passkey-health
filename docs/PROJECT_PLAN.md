@@ -12,10 +12,10 @@ Passkey Health, klinik randevu yönetimi senaryosunda gerçek WebAuthn Passkey k
 - [x] **Aşama 5 - Cihaz ve Passkey yönetimi:** Credential listeleme, adlandırma, kaldırma ve yeniden doğrulama.
 - [x] **Aşama 6 - Kullanıcı paneli:** Hasta ve doktor panelleri ile klinik randevu yönetimi.
 - [x] **Aşama 7 - Güvenlik geçmişi:** Kayıtlı hesap olaylarının gösterimi ve erişilebilir, responsive e-sağlık arayüzü.
-- [ ] **Aşama 8 - Profesyonel arayüz tasarımı:** Son responsive görsel tasarım.
+- [x] **Aşama 8 - Nihai güvenlik ve entegrasyon testleri** — [Sonuçlar ve sınırlamalar](FINAL_SECURITY_REVIEW.md).
 - [ ] **Aşama 9 - Güvenlik kontrolleri:** Güvenlik gereksinimlerinin gözden geçirilmesi ve testleri.
 - [ ] **Aşama 10 - Entegrasyon ve fonksiyon testleri:** Akışlar arası regresyon ve kabul testleri.
 - [ ] **Aşama 11 - Teknik dokümantasyon:** Proje raporu ve UML diyagramları.
 - [ ] **Aşama 12 - Sunum ve teslim hazırlığı:** 10–15 dakikalık sunum ve canlı demonstrasyon.
 
-Aşama 8 henüz başlamadı. Android gerçek kayıt testi ayrı manuel doğrulama olarak tutulur.
+Aşama 9 henüz başlamadı. Android gerçek kayıt testi ayrı manuel doğrulama olarak tutulur.

@@ -29,7 +29,7 @@ export function errorHandler(error, req, res, next) {
         : 'Sunucu isteği işlerken beklenmeyen bir hata oluştu.';
 
   if (statusCode === 500) {
-    console.error(error);
+    console.error('INTERNAL_SERVER_ERROR');
   }
 
   return res.status(statusCode).json({
