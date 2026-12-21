@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hesabım | Passkey Health</title>
   <link rel="stylesheet" href="/css/variables.css">
-  <link rel="stylesheet" href="/css/register.css">
   <link rel="stylesheet" href="/css/account.css">
   <script defer src="/js/vendor/simplewebauthn-browser.js"></script>
   <script defer src="/js/passkeys.js"></script>
@@ -14,48 +13,76 @@
   <script defer src="/js/account.js"></script>
 </head>
 <body>
-  <main class="register-shell">
-    <section class="account-header">
-      <p class="eyebrow">Passkey Health</p>
-      <h1>Hesabım</h1>
-      <p id="status" role="status">Oturum kontrol ediliyor…</p>
-      <button id="logout" disabled>Güvenli çıkış</button>
-    </section>
+  <a class="skip" href="#workspace">İçeriğe geç</a>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
+    <nav aria-label="Hesabım">
+      <a href="#panel"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span>Randevular</span></a>
+      <a href="#passkeys"><svg aria-hidden="true"><use href="/images/icons.svg#key"/></svg><span>Geçiş anahtarları</span></a>
+      <a href="#history"><svg aria-hidden="true"><use href="/images/icons.svg#shield"/></svg><span>Güvenlik geçmişi</span></a>
+    </nav>
+    <div class="aside-info">
+      <img src="/images/protection.svg" alt="">
+      <strong>Parolasız erişim</strong>
+      <p>Geçiş anahtarlarınızı yalnızca güvendiğiniz sağlayıcılara kaydedin.</p>
+    </div>
+  </aside>
+  <main id="workspace" tabindex="-1">
+    <header class="account-header">
+      <div class="identity"><svg aria-hidden="true"><use href="/images/icons.svg#user"/></svg><p id="status" role="status">Oturum kontrol ediliyor…</p></div>
+      <button id="logout" class="secondary" disabled><svg aria-hidden="true"><use href="/images/icons.svg#logout"/></svg> Çıkış yap</button>
+    </header>
+    <div id="panel" hidden>
     <section id="clinic" aria-labelledby="panel-title" hidden>
       <div class="clinic-heading">
-        <h2 id="panel-title"></h2>
-        <button id="refresh" type="button">Yenile</button>
+        <h1 id="panel-title" tabindex="-1"></h1>
+        <button id="refresh" class="secondary" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
       </div>
-      <p class="clinic-note">Saatler Türkiye saatine göredir. Demo için yalnızca örnek hesap kullanın.</p>
+      <p class="clinic-note">Saatler Türkiye saatine göredir.</p>
+      <div id="summary"></div>
+      <p id="clinic-message" role="status" aria-atomic="true" tabindex="-1"></p>
+      <div class="schedule">
       <form id="booking" hidden>
-        <h3>Yeni randevu</h3>
+        <h2><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg> Yeni randevu</h2>
         <div class="booking-fields">
           <label>Uzmanlık alanı<select id="specialty" required></select></label>
           <label>Doktor<select id="doctor" required></select></label>
-          <label>Tarih<input type="date" id="day" required></label>
+          <label>Tarih<input type="date" id="day" required aria-describedby="selected-day"><small id="selected-day"></small></label>
           <label>Uygun saat<select id="slot" required></select></label>
         </div>
         <p id="availability" role="status"></p>
         <button id="book" disabled>Randevu oluştur</button>
       </form>
-      <p id="clinic-message" role="status" tabindex="-1"></p>
       <div id="visits"></div>
+      </div>
     </section>
+    </div>
+    <div id="passkeys" hidden>
     <section id="management" aria-labelledby="keys-title" hidden>
-      <h2 id="keys-title">Geçiş Anahtarlarım</h2>
-      <p>Senkronize edilebilen bir anahtar birden fazla cihazda kullanılabilir. Her satır bir anahtar kaydını gösterir.</p>
+      <h1 id="keys-title" tabindex="-1">Geçiş anahtarlarım</h1>
+      <p>Senkronize edilebilen bir anahtar birden fazla cihazda kullanılabilir.</p>
       <form id="add">
         <label for="new-name">Yeni geçiş anahtarının adı</label>
         <div class="actions">
           <input id="new-name" required maxlength="80" placeholder="Örn. Yedek anahtar">
-          <button>Yeni Passkey ekle</button>
+          <button><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg> Yeni Passkey ekle</button>
         </div>
       </form>
-      <p id="feedback" role="status" tabindex="-1"></p>
+      <p id="feedback" role="status" aria-atomic="true" tabindex="-1"></p>
       <ul id="keys" aria-label="Kayıtlı geçiş anahtarları"></ul>
       <p>Kaldırma yalnızca sunucudaki kaydı siler. Bitwarden veya telefonunuzdaki kopya otomatik silinmez.</p>
     </section>
-    <dialog id="confirm" aria-labelledby="question">
+    </div>
+    <section id="history" aria-labelledby="history-title" hidden>
+      <div class="clinic-heading">
+        <h1 id="history-title" tabindex="-1">Güvenlik geçmişi</h1>
+        <button class="secondary" id="reload-events"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
+      </div>
+      <p>Hesabınıza ait son 50 işlem Türkiye saatiyle gösterilir.</p>
+      <p id="history-status" role="status"></p>
+      <ol id="events"></ol>
+    </section>
+    <dialog id="confirm" aria-labelledby="question" aria-describedby="detail">
       <form method="dialog">
         <h2 id="question"></h2>
         <p id="detail"></p>

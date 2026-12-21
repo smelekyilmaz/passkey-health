@@ -20,7 +20,7 @@ WebAuthn akışlarını anlaşılır, test edilebilir ve sunulabilir bir uygulam
 - **Tamamlandı:** Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı ve sunucu doğrulaması.
 - **Tamamlandı:** MacBook Chrome + Bitwarden üzerinde gerçek discoverable Passkey giriş ve authenticated session.
 - **Tamamlandı:** Hasta ve doktor panelleri, randevu oluşturma, iptal ve tamamlama.
-- **Planlandı:** Güvenlik geçmişi.
+- **Tamamlandı:** Kullanıcının kendi güvenlik geçmişi ve mobil uyumlu hesap menüsü.
 
 Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar gerçek authenticator veya gerçek WebAuthn attestation testi değildir.
 
@@ -152,7 +152,8 @@ Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E d
 - [x] Aşama 4: Oturum ve yetkilendirme
 - [x] Aşama 5: Passkey yönetimi
 - [x] Aşama 6: Hasta ve doktor panelleri, randevu yönetimi
-- [ ] Aşama 7-12: Güvenlik geçmişi, tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
+- [x] Aşama 7: E-sağlık arayüzü ve güvenlik geçmişi
+- [ ] Aşama 8-12: Tasarım, güvenlik, entegrasyon testleri, rapor ve sunum
 
 ## 17. Mevcut geliştirme durumu
 
@@ -190,7 +191,7 @@ Komut yalnızca localhost geliştirme ortamında eşleşen, daha önce giriş ya
 
 ## Aşama 5 — Geçiş Anahtarlarım
 
-Girişten sonra **Hesabım → Geçiş Anahtarlarım** bölümünde ad, oluşturma ve son kullanım tarihi, cihaz türü ve yedekleme durumu görünür. Senkronize edilebilir bir anahtar birden fazla fiziksel cihazda kullanılabilir. Bilinmeyen durumlar ayrıca belirtilir.
+Girişten sonra **Hesabım → Geçiş anahtarları** bölümünde ad, oluşturma ve son kullanım tarihi, cihaz türü ve yedekleme durumu görünür. Senkronize edilebilir bir anahtar birden fazla fiziksel cihazda kullanılabilir. Bilinmeyen durumlar ayrıca belirtilir.
 
 1. Yeni Passkey eklemek için ad girin ve mevcut anahtarınızla doğrulayın. 60 saniye içinde kayda devam edip farklı bir sağlayıcı veya güvenlik anahtarı seçin. Yeni kayıt mevcut hesabın WebAuthn kullanıcı kimliğini kullanır.
 2. Adı düzenleyip **İsim değiştir** düğmesine basın. Bu ad yalnızca uygulamadaki kaydı değiştirir.
@@ -239,3 +240,16 @@ Tüm uçlar doğrulanmış oturum gerektirir. Yazma istekleri aynı origin üzer
 | PATCH /api/appointments/:id/complete | Doktor | Boş JSON nesnesiyle tamamlama |
 
 Oturumsuz erişim 401, yetersiz rol veya güvenlik doğrulaması 403, bulunamayan ya da başka hesaba ait kayıt 404, geçersiz girdi 400, çakışma veya geçersiz durum geçişi 409 döndürür.
+
+## Aşama 7 — Hesap menüsü ve güvenlik geçmişi
+
+Girişten sonra Randevular, Geçiş anahtarları ve Güvenlik geçmişi bağlantılarıyla bölümler arasında geçebilirsiniz. Hasta panelinde sıradaki randevu ve yaklaşan kayıt sayısı, doktor panelinde günün toplamı ve tamamlanan kayıt sayısı görünür. Görseller ve ikonlar yerel SVG dosyalarıdır.
+
+`GET /api/auth/security-events` yalnızca geçerli oturuma bağlı hesaba ait en yeni 50 kaydı döndürür. Yanıtın `events` dizisinde her kayıt yalnızca `eventType` ve UTC milisaniye cinsinden `createdAt` içerir. İstemci bu değerleri Türkçe açıklama ve Türkiye saatiyle gösterir. Kullanıcı seçimi sorgu parametrelerinden alınmaz. Yanıt önbelleğe alınmaz.
+
+Görünüm yalnızca veritabanında hesaba bağlanan kayıtları gösterir. Anonim denemeler ve kaydedilmemiş çıkışlar listelenmez. Geçmiş açıldığında ve Yenile düğmesi kullanıldığında liste yeniden alınır. Bu aşamada yeni migration veya çalışma zamanı bağımlılığı yoktur.
+
+
+## Aşama 7B — Görsel iyileştirmeler
+
+Randevu ve Passkey işlemleri ortak başarı bildirimi kullanır. Tarih alanının altında Türkçe seçim görünür. [35 görünümün değerlendirmesi](docs/UI_7B.md) ve [doğrulama kapsamı](docs/TEST_PLAN.md) belgelenmiştir.

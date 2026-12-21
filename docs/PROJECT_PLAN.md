@@ -8,14 +8,14 @@ Passkey Health, klinik randevu yönetimi senaryosunda gerçek WebAuthn Passkey k
 - [x] **Aşama 1 - Veritabanı mimarisi:** SQLite şeması, migration runner, repository'ler ve izole testler.
 - [x] **Aşama 2 - Passkey kayıt sistemi:** Kullanıcı kaydı, WebAuthn registration challenge/doğrulama, credential saklama ve Android gerçek authenticator doğrulaması.
 - [x] **Aşama 3 - Passkey giriş sistemi:** Kod, CDP E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş tamamlandı.
-- [ ] **Aşama 4 - Oturum ve yetkilendirme yönetimi:** Güvenli oturum, çıkış, CSRF ve erişim kontrolleri.
-- [ ] **Aşama 5 - Cihaz ve Passkey yönetimi:** Credential listeleme, adlandırma, kaldırma ve yeniden doğrulama.
-- [ ] **Aşama 6 - Kullanıcı paneli:** Profil ve temel kullanıcı ekranı.
-- [ ] **Aşama 7 - Güvenlik geçmişi:** Giriş ve güvenlik olaylarının kaydı/gösterimi.
+- [x] **Aşama 4 - Oturum ve yetkilendirme yönetimi:** Güvenli oturum, çıkış, CSRF ve erişim kontrolleri.
+- [x] **Aşama 5 - Cihaz ve Passkey yönetimi:** Credential listeleme, adlandırma, kaldırma ve yeniden doğrulama.
+- [x] **Aşama 6 - Kullanıcı paneli:** Hasta ve doktor panelleri ile klinik randevu yönetimi.
+- [x] **Aşama 7 - Güvenlik geçmişi:** Kayıtlı hesap olaylarının gösterimi ve erişilebilir, responsive e-sağlık arayüzü.
 - [ ] **Aşama 8 - Profesyonel arayüz tasarımı:** Son responsive görsel tasarım.
 - [ ] **Aşama 9 - Güvenlik kontrolleri:** Güvenlik gereksinimlerinin gözden geçirilmesi ve testleri.
 - [ ] **Aşama 10 - Entegrasyon ve fonksiyon testleri:** Akışlar arası regresyon ve kabul testleri.
 - [ ] **Aşama 11 - Teknik dokümantasyon:** Proje raporu ve UML diyagramları.
 - [ ] **Aşama 12 - Sunum ve teslim hazırlığı:** 10–15 dakikalık sunum ve canlı demonstrasyon.
 
-Sonraki aşama Aşama 4'tür. Android gerçek kayıt testi ayrı manuel doğrulama olarak tutulur.
+Aşama 8 henüz başlamadı. Android gerçek kayıt testi ayrı manuel doğrulama olarak tutulur.

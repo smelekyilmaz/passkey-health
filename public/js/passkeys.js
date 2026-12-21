@@ -40,21 +40,30 @@ function keyRow(key, last, rename, remove) {
     rename(key.id, input.value);
   };
   form.append(input, save, erase);
-  row.append(form);
+  const heading = document.createElement('h2');
+  heading.append(uiIcon('key'), key.name);
+  row.append(heading, form);
   const type = { singleDevice: 'Tek cihazlı', multiDevice: 'Senkronize edilebilir' };
   const backup = key.backedUp === null ? 'Bilinmiyor' : key.backedUp ? 'Yedeklendi' : 'Yedeklenmedi';
-  const date = (value) => value === null ? 'Henüz kullanılmadı' : new Date(value).toLocaleString('tr-TR');
-  for (const text of [
-    (type[key.deviceType] || 'Tür bilinmiyor') + ' · Yedekleme: ' + backup,
-    'Oluşturulma: ' + date(key.createdAt),
-    'Son kullanım: ' + date(key.lastUsedAt),
-    last && 'Hesabınızdaki son anahtarı kaldıramazsınız.',
-  ]) {
-    if (!text) continue;
-    const line = document.createElement('p');
-    line.textContent = text;
-    row.append(line);
+  if (last) {
+    const warning = document.createElement('p');
+    warning.id = 'last-key-warning';
+    warning.className = 'warning';
+    warning.textContent = 'Bu son geçiş anahtarınız. Kaldırmak için önce başka bir anahtar ekleyin.';
+    erase.setAttribute('aria-describedby', warning.id);
+    row.append(warning);
   }
+  const info = document.createElement('p');
+  info.textContent = (type[key.deviceType] || 'Tür bilinmiyor') + ' · Yedekleme: ' + backup;
+  const dates = document.createElement('dl');
+  for (const [label, value] of [['Oluşturulma', key.createdAt], ['Son kullanım', key.lastUsedAt]]) {
+    const term = document.createElement('dt');
+    const detail = document.createElement('dd');
+    term.textContent = label;
+    detail.textContent = value === null ? 'Henüz kullanılmadı' : dateLabel.format(value);
+    dates.append(term, detail);
+  }
+  row.append(info, dates);
   return row;
 }
 
@@ -81,7 +90,8 @@ function loadPasskeys(csrfToken) {
       const notice = await operation();
       const { passkeys } = await api('');
       list.replaceChildren(...passkeys.map((key) => keyRow(key, passkeys.length === 1, rename, remove)));
-      feedback.textContent = notice || '';
+      if (notice) showSuccess(feedback, notice);
+      else feedback.textContent = '';
     } catch (error) {
       feedback.className = 'error';
       feedback.textContent = error.name === 'Error'

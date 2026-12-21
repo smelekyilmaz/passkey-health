@@ -3,40 +3,33 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f4f7f5">
+    <meta name="theme-color" content="#effbf9">
     <meta name="description" content="Passkey Health başlangıç ve sistem durumu sayfası.">
     <title>Passkey Health</title>
     <link rel="stylesheet" href="/css/variables.css">
+    <link rel="stylesheet" href="/css/register.css">
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/app.js" defer></script>
   </head>
   <body>
-    <main class="page-shell">
-      <header class="topbar">
-        <a class="brand" href="/" aria-label="Passkey Health ana sayfa">
-          <span class="brand-mark" aria-hidden="true">P</span>
-          <span>Passkey Health</span>
-        </a>
-        <span class="phase-label">Aşama 3 · Passkey ile giriş</span>
-      </header>
-
-      <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">Modern kimlik doğrulama</p>
-        <h1 id="page-title">Passkey Health</h1>
-        <p class="intro-subtitle">Parolasız Kimlik Doğrulama Sistemi</p>
-        <p class="intro-copy">WebAuthn teknolojisi ile güvenli ve modern kimlik doğrulama deneyimi.</p>
-      </section>
-
-      <section class="status-section" aria-labelledby="status-heading">
-        <div class="section-heading">
-          <div>
-            <p class="eyebrow">Sistem özeti</p>
-            <h2 id="status-heading">Başlangıç kontrolleri</h2>
-          </div>
-          <span class="status-caption">Canlı kontrol</span>
+    <main class="auth-shell">
+      <div class="identity">
+        <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
+        <img class="art" src="/images/protection.svg" alt="">
+        <div>
+          <h2>Sağlığınız için güvenli erişim.</h2>
+          <p>Parola gerekmez. Parmak izi ve yüz tanıma bilgileriniz cihazınızda kalır.</p>
         </div>
-
-        <dl class="status-list">
+      </div>
+      <div class="auth-content">
+        <p class="eyebrow">Klinik randevu sistemi</p>
+        <h1>Randevularınız tek yerde.</h1>
+        <p>Doktorunuzu seçin, uygun bir saat bulun ve randevularınızı takip edin.</p>
+        <a class="button" href="/login.html">Passkey ile giriş yap</a>
+        <a class="button secondary" href="/register.html">Yeni hesap oluştur</a>
+        <details class="support-panel">
+          <summary>Sistem durumu</summary>
+          <dl class="status-list">
           <div class="status-row">
             <dt>Sunucu bağlantısı</dt>
             <dd id="server-status" class="status-value" data-state="pending" aria-live="polite">Kontrol ediliyor</dd>
@@ -54,14 +47,8 @@
             <dd id="version-status" class="status-value">Yükleniyor</dd>
           </div>
         </dl>
-      </section>
-
-      <p class="stage-note">Passkey ile kayıt ve parola kullanmadan giriş kullanılabilir.</p>
-      <div class="action-links">
-        <a class="register-link" href="/login.html">Passkey ile giriş yap</a>
-        <a class="register-link" href="/register.html">Yeni Passkey kaydet</a>
+        </details>
       </div>
-      <footer class="page-footer">Passkey Health <span aria-hidden="true">·</span> Üniversite dönem projesi</footer>
     </main>
   </body>
 </html>

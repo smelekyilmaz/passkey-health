@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f4f7f5">
+    <meta name="theme-color" content="#effbf9">
     <meta name="description" content="Passkey Health'e WebAuthn Passkey ile parola kullanmadan giriş yapın.">
     <title>Passkey ile Giriş · Passkey Health</title>
     <link rel="stylesheet" href="/css/variables.css">
@@ -12,40 +12,33 @@
     <script src="/js/login.js" defer></script>
   </head>
   <body>
-    <main class="register-shell">
-      <header class="register-topbar">
-        <a class="brand" href="/" aria-label="Passkey Health ana sayfa">
-          <span class="brand-mark" aria-hidden="true">P</span>
-          <span>Passkey Health</span>
-        </a>
-        <nav class="topbar-links" aria-label="Sayfa bağlantıları">
-          <a class="back-link" href="/register.html">Yeni hesap oluştur</a>
-          <a class="back-link" href="/">Ana sayfaya dön</a>
-        </nav>
-      </header>
-
-      <section class="register-content" aria-labelledby="login-title">
+    <main class="auth-shell">
+      <div class="identity">
+        <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
+        <img class="art" src="/images/protection.svg" alt="">
+        <div>
+          <h2>Sağlığınız için güvenli erişim.</h2>
+          <p>Parola gerekmez. Parmak izi ve yüz tanıma bilgileriniz cihazınızda kalır.</p>
+        </div>
+      </div>
+      <div class="auth-content">
         <p class="eyebrow">Parolasız giriş</p>
-        <h1 id="login-title">Passkey ile giriş yap</h1>
-        <p class="register-description">Kullanıcı adı veya parola girmenize gerek yok. Kayıtlı Passkey'inizi seçerek güvenli biçimde giriş yapın.</p>
-
-        <div class="privacy-note" role="note">
-          <span class="privacy-mark" aria-hidden="true">●</span>
-          <p>Passkey doğrulaması cihazınızda tamamlanır.</p>
-        </div>
-
-        <div class="support-panel" aria-label="Tarayıcı uyumluluğu">
-          <p id="webauthn-status" class="support-message" role="status" aria-live="polite">WebAuthn API desteği kontrol ediliyor.</p>
-          <p id="platform-status" class="support-message">Authenticator durumu kontrol ediliyor.</p>
-        </div>
-
+        <h1 id="login-title">Tekrar hoş geldiniz</h1>
+        <p>Hesabınıza erişmek için kayıtlı geçiş anahtarınızı seçin ve cihazınızda doğrulayın.</p>
         <button id="login-button" type="button" disabled>
-          <span class="button-label">Passkey ile giriş yap</span>
+          <svg aria-hidden="true"><use href="/images/icons.svg#key"/></svg>
+            <span class="button-label">Passkey ile giriş yap</span>
           <span class="button-spinner" aria-hidden="true"></span>
         </button>
 
         <p id="login-message" class="registration-message" role="status" aria-live="polite" hidden></p>
-      </section>
+        <p class="switch">Hesabınız yok mu? <a href="/register.html">Kayıt olun</a></p>
+        <details class="support-panel">
+          <summary>Tarayıcı uyumluluğu</summary>
+          <p id="webauthn-status" role="status">Tarayıcı desteği kontrol ediliyor.</p>
+          <p id="platform-status"></p>
+        </details>
+      </div>
     </main>
   </body>
 </html>

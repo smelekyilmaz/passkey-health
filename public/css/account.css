@@ -1,25 +1,86 @@
-main.register-shell { max-width: 760px; padding-block: 32px 60px; overflow-wrap: anywhere; }
-.account-header { display: grid; grid-template-columns: 1fr auto; align-items: center; border-bottom: 1px solid var(--color-line); padding-bottom: 20px; }
-.account-header > * { margin: 4px 0; }
-#logout { grid-column: 2; grid-row: 1 / 4; background: var(--color-blue); }
-#management { line-height: 1.55; }
-#keys { padding: 0; list-style: none; }
-#keys li, #add, dialog {
-  background: white; color: var(--color-ink); padding: 20px;
-  border: 1px solid var(--color-line); border-radius: 14px; box-shadow: var(--shadow-panel);
+body { display: grid; grid-template-columns: 242px minmax(0,1fr); }
+.skip { position: fixed; left: 12px; top: -100px; padding: 10px; background: white; z-index: 5; }
+.skip:focus { top: 12px; }
+.sidebar {
+  position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: 42px;
+  padding: 28px 16px; border-right: 1px solid var(--line); background: white; overflow: auto;
 }
-#keys li { margin-block: 16px; }
-#keys p { margin: 5px 0; }
-.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-block: 10px; }
-.actions input { flex: 1 1 200px; min-width: 0; }
-.actions button, .actions input { margin: 0; min-height: 46px; }
-button.danger { background: var(--color-red); }
-#feedback { color: var(--color-green); font-weight: bold; }
-#feedback.error { color: var(--color-red); }
-dialog { width: min(440px, 94vw); }
-dialog::backdrop { background: rgb(10 32 28 / 55%); }
-@media (max-width: 560px) {
-  .actions > * { width: 100%; }
+.sidebar .brand { margin-left: 10px; }
+.sidebar nav { display: grid; gap: 7px; }
+.sidebar nav a {
+  display: flex; gap: 12px; align-items: center; color: var(--muted); padding: 14px;
+  text-decoration: none; border-radius: 12px; font-size: 15px;
+}
+.sidebar nav a:hover { background: var(--canvas); }
+.sidebar nav [aria-current=page] { background: var(--mint); color: #006361; }
+.aside-info { background: linear-gradient(160deg,#d7f5ef,#ecf5ff); border-radius: 18px; padding: 18px; margin-top: auto; }
+.aside-info img { width: 100%; }
+.aside-info p { margin-top: 6px; font-size: 13px; color: #395269; }
+#workspace { width: min(100%,1320px); padding: 0 clamp(22px,3vw,52px) 64px; margin-inline: auto; min-width: 0; }
+.account-header, .identity, .clinic-heading, .actions, #keys h2 { display: flex; align-items: center; gap: 12px; }
+.account-header, .clinic-heading { justify-content: space-between; }
+.account-header { padding: 22px 0; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
+.identity svg, #keys svg, #events svg { border-radius: 12px; background: var(--mint); color: var(--teal); width: 42px; height: 42px; padding: 10px; }
+.identity p { color: var(--ink); font-weight: 600; }
+.clinic-heading { flex-wrap: wrap; }
+h1 + p, .clinic-heading + p { margin-top: 8px; }
+#management, #history { max-width: 920px; }
+#keys, #events { padding: 0; list-style: none; }
+#keys li, #add, #events, dialog, #booking, #visits section {
+  border: 1px solid var(--line); background: white; border-radius: 19px; padding: 24px; box-shadow: var(--shadow);
+}
+#add, #events { margin-top: 26px; }
+#keys li { margin: 18px 0; }
+#keys h2 { font-size: 19px; }
+#keys p, #management > p, #history p { font-size: 15px; }
+#keys p { margin-top: 5px; }
+#keys .warning { background: #fff6dd; color: #784916; padding: 12px; border-radius: 9px; margin: 0 0 14px; }
+.actions { margin-top: 12px; flex-wrap: wrap; }
+.actions input { flex: 1 1 180px; }
+#keys .actions { margin-block: 18px 8px; }
+#keys dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 12px 0 0; font-size: 15px; }
+#keys dt { font-weight: 600; }
+#keys dd { margin: 0; }
+.success-alert { display: flex; align-items: center; gap: 10px; background: var(--mint); padding: 12px 16px; border-radius: 12px; }
+.success-alert svg { flex: none; }
+#management #feedback, #clinic-message { font-weight: 600; color: var(--teal); }
+#management #feedback.error, #clinic-message.error { color: var(--red); }
+#feedback:not(:empty), #clinic-message:not(:empty), #history-status:not(:empty) { margin-block: 14px; }
+dialog { width: min(460px,94vw); color: var(--ink); }
+dialog p { margin-block: 16px; }
+dialog::backdrop { background: #112a46a8; }
+#events { padding-block: 4px; }
+#events:empty { display: none; }
+#events li { display: grid; grid-template-columns: auto 1fr auto; gap: 14px; align-items: center; padding-block: 19px; }
+#events li + li { border-top: 1px solid var(--line); }
+#events .key svg { color: var(--blue); background: #e7f1ff; }
+#events .alert svg { color: var(--red); background: #ffedf2; }
+time { font-size: 14px; color: var(--muted); }
+@media (max-width: 1060px) {
+  body { grid-template-columns: 200px minmax(0,1fr); }
+  .sidebar { padding-inline: 10px; }
+  .sidebar .brand { font-size: 18px; margin-left: 6px; }
+  .sidebar nav a { font-size: 14px; gap: 8px; padding-inline: 9px; }
+}
+@media (max-width: 880px) {
+  body { display: block; }
+  .sidebar { position: static; height: auto; gap: 16px; padding: 18px 4% 12px; border-bottom: 1px solid var(--line); }
+  .sidebar .brand { margin-left: 0; }
+  .aside-info { display: none; }
+  .sidebar nav { grid-template-columns: repeat(3,1fr); gap: 4px; }
+  .sidebar nav a { justify-content: center; text-align: center; }
+  #workspace { padding-inline: 4%; }
+  .account-header { padding: 13px 0; margin-bottom: 20px; }
+}
+@media (max-width: 600px) {
+  .sidebar nav a { flex-direction: column; font-size: 13px; padding: 9px 3px; line-height: 1.25; }
+  .account-header, .identity { gap: 6px; font-size: 14px; }
+  .identity svg { display: none; }
+  .account-header button, #refresh, #reload-events { padding: 9px; font-size: 14px; flex-shrink: 0; }
+  .actions > * { flex-basis: 100%; }
   .actions input { flex-basis: 100%; }
-  .account-header { display: block; }
+  #keys li, #add, #events, dialog, #booking, #visits section { padding: 16px; }
+  #events li { grid-template-columns: auto 1fr; gap: 4px 10px; }
+  #events svg { grid-row: span 2; }
+  #events { padding-block: 0; }
 }

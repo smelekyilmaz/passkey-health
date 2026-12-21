@@ -1,33 +1,63 @@
-#clinic { padding: 16px 0 28px; border-bottom: 1px solid var(--color-line); }
-.clinic-heading, .visit { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#clinic button { margin: 0; min-height: 44px; }
-#refresh { color: var(--color-green); background: var(--color-green-soft); }
-.clinic-note, #availability, .empty { color: #465f58; line-height: 1.5; margin-top: 0; }
-#booking, .visit {
-  background: var(--color-paper); border: 1px solid var(--color-line);
-  border-radius: 14px; padding: 20px; box-shadow: var(--shadow-panel);
+#summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; margin-block: 26px; }
+#summary div { padding: 21px; border-radius: 18px; background: #e4efff; color: #164c84; }
+#summary div:first-child { color: white; background: linear-gradient(118deg,#006c72,#007b77); }
+#summary div:last-child { background: #d9f4ed; color: #075c53; }
+#summary svg { float: right; width: 38px; height: 38px; padding: 8px; border-radius: 12px; background: #ffffff80; }
+#summary div:first-child svg { background: #ffffff26; }
+#summary p { color: inherit; font-size: 15px; font-weight: 550; }
+#summary strong { display: inline-block; margin-top: 12px; font-size: 32px; line-height: 1.15; letter-spacing: -.04em; }
+#summary small { display: inline-block; margin-left: 10px; }
+.schedule { display: grid; align-items: start; gap: 22px; }
+.schedule:has(#booking:not([hidden])) { grid-template-columns: minmax(0,1.7fr) minmax(300px,1fr); }
+#booking { grid-column: 2; grid-row: 1; min-width: 0; }
+#booking h2, #visits h2 { display: flex; gap: 10px; align-items: center; font-size: 19px; }
+#booking svg { background: var(--mint); color: var(--teal); padding: 5px; border-radius: 10px; width: 30px; height: 30px; }
+.booking-fields { display: grid; gap: 15px; margin-top: 20px; grid-template-columns: minmax(0,1fr); }
+.booking-fields label { display: grid; align-content: start; grid-template-columns: minmax(0,1fr); gap: 6px; }
+#availability { font-size: 14px; margin-block: 14px; }
+#book { width: 100%; }
+#visits { min-width: 0; display: grid; gap: 18px; }
+#visits h2 span { font-size: 13px; background: #e5eff7; color: #37536e; border-radius: 8px; padding: 4px 9px; }
+#visits ul { padding: 0; list-style: none; }
+.empty { display: flex; align-items: center; gap: 10px; margin-top: 20px; font-size: 15px; }
+.visit { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 18px; }
+.visit + .visit { border-top: 1px solid var(--line); margin-top: 18px; }
+.visit div:not(.date-badge) { flex: 1 1 170px; }
+.date-badge { text-align: center; background: #edf4fb; color: #275483; border-radius: 12px; padding: 8px 13px; }
+.date-badge strong { display: block; font-size: 20px; line-height: 1.2; }
+.visit p { font-size: 14px; }
+.visit span { font-size: 13px; font-weight: 600; border-radius: 20px; padding: 6px 11px; }
+.visit span::before { content: ''; display: inline-block; margin-right: 6px; vertical-align: 2px; background: currentColor; width: 6px; height: 6px; border-radius: 50%; }
+.scheduled { color: var(--blue); background: #e7f1ff; }
+.completed { color: #076350; background: var(--mint); }
+.cancelled { color: var(--red); background: #ffedf2; }
+.visit button { margin-left: auto; padding-inline: 12px; font-size: 14px; }
+@media (max-width: 1140px) {
+  #summary { gap: 10px; }
+  #summary div { padding: 15px; }
+  #summary svg { float: none; }
+  #summary small { display: block; margin-left: 0; }
 }
-#booking h3 { margin-top: 0; }
-.booking-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.booking-fields label { display: grid; gap: 6px; min-width: 0; font-weight: 600; }
-.booking-fields select, .booking-fields input {
-  width: 100%; min-width: 0; height: 46px; background: white; color: var(--color-ink);
-  padding: 8px; border: 1px solid #77918a; border-radius: 6px; font: inherit; font-weight: 400;
+@media (max-width: 990px) {
+  .schedule:has(#booking:not([hidden])) { grid-template-columns: minmax(0,1fr); }
+  #booking { grid-column: 1; }
+  .booking-fields { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
-#clinic :focus-visible { outline: 3px solid var(--color-blue); outline-offset: 3px; }
-#availability { margin: 12px 0; }
-#clinic-message { color: var(--color-green); font-weight: 600; }
-#clinic-message.error { color: var(--color-red); }
-#visits ul { list-style: none; padding: 0; }
-.visit { margin: 10px 0; flex-wrap: wrap; }
-.visit div { flex: 1 1 220px; min-width: 0; }
-.visit time { display: block; margin-top: 6px; color: #465f58; }
-.visit span { font-size: 14px; font-weight: 600; border-radius: 20px; padding: 6px 12px; }
-.scheduled { color: var(--color-blue); background: var(--color-blue-soft); }
-.completed { color: var(--color-green); background: var(--color-green-soft); }
-.cancelled { color: var(--color-red); background: var(--color-red-soft); }
-@media (max-width: 560px) {
-  .booking-fields { grid-template-columns: minmax(0, 1fr); }
-  .visit button, #book { width: 100%; }
-  .visit div { flex-basis: 100%; }
+@media (max-width: 600px) {
+  #summary { gap: 6px; margin-block: 16px; }
+  #summary div { padding: 12px 8px; border-radius: 12px; }
+  #summary svg { width: 29px; height: 29px; padding: 5px; }
+  #summary p { font-size: 13px; min-height: 40px; }
+  #summary strong { font-size: 22px; margin-top: 4px; }
+  #summary small { font-size: 12px; }
+  .booking-fields { grid-template-columns: minmax(0,1fr); }
+  .visit { gap: 10px; }
+
+}
+@media (max-width: 365px) {
+  .visit button:not(.danger) { width: 100%; }
+  #summary { grid-template-columns: 1fr; }
+  #summary div { display: flex; align-items: center; gap: 6px; }
+  #summary p { min-height: 0; flex: 1; }
+  #summary strong { font-size: 19px; margin: 0; }
 }

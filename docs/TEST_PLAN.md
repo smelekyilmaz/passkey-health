@@ -85,12 +85,21 @@ http://localhost:3000/login.html üzerinden Bitwarden ile giriş yap. Geçiş An
 4. Hasta listesini yenilediğinde Tamamlandı görünür. Hasta görünümü 375 pikselde, doktor görünümü 1280 pikselde yatay taşma açısından denetlendi. SQLite bütünlük ve dış anahtar kontrolleri geçti.
 5. Ayrı bellek DB ile iki anahtarlı Aşama 5 CDP akışı yeniden geçti. Aşama 6 için fiziksel cihaz veya Bitwarden ile manuel test yapılmadı.
 
+## Aşama 7 — Erişilebilir arayüz ve güvenlik geçmişi
+
+112/112 otomatik test geçti. Yeni dört test oturumsuz ve çıkış sonrası erişimi, başka hesap ve anonim olayların dışlanmasını, yanıt alanlarını, sıralamayı, 50 kayıt sınırını, boş geçmişi ve POST reddini kapsar.
+
+- İzole SQLite ile Chromium CDP üzerinde hasta ve doktor için ayrı sanal CTAP2 anahtarları kullanıldı. Kayıt, giriş, randevu oluşturma, doktorun tamamlaması ve hastanın güncel durumu görmesi doğrulandı. İki anahtarlı ekleme, yeniden adlandırma, silme ve silinen anahtarla girişin reddi tekrar sınandı.
+- Anahtar adına HTML içeren bir deneme metni kaydedildi. Tarayıcı metni olduğu gibi gösterdi ve ek bir img öğesi oluşturmadı. Mevcut CSRF, origin ve sahiplik testleri geçti.
+- Ana sayfa, giriş, kayıt, hasta, doktor, anahtarlar ve geçmiş için 320, 375, 768, 1024 ve 1440 piksel genişlikler kontrol edildi. Sayfa genişliği, Tab ile görünür odak ve axe-core otomatik WCAG taramasında ihlal saptanmadı. Test araçları proje dışındaki geçici dizinde çalıştırıldı.
+- Gerçek ekran okuyucu, fiziksel cihaz ve gerçek Passkey sağlayıcısıyla bu aşamada manuel test yapılmadı. Otomatik kontroller tam erişilebilirlik uygunluğu garantisi vermez.
+
 ## Sonraki aşamalarda eklenecek senaryolar
 
 - Ortam ayarlarının eksik/hatalı değerlerde açık hata vermesi.
 - Ek migration'lar ve şema değişikliği geriye uyumluluk testleri.
 - Kullanıcı adı/e-posta doğrulaması, tekrar kayıt ve parametreli sorgular.
-- Sağlık, güvenlik olayları ve oturum yönetimi arayüzlerinin API entegrasyonu.
+- Gerçek ekran okuyucuyla form hataları, menü odak sırası ve iletişim kutularının okunması.
 - Gerçek WebAuthn kayıt/giriş senaryoları, desteklenen tarayıcı ve authenticator ile manuel uçtan uca doğrulama.
 
 ## Çalıştırma
@@ -100,3 +109,9 @@ npm test
 ```
 
 Her aşamada o aşamanın testleri ve önceki aşamaların regresyon testleri çalıştırılmalıdır. Gerçek authenticator gerektiren testler otomatik birim testlerinin başarılı olmasından ayrı raporlanmalıdır.
+
+## Aşama 7B — 21 Aralık 2026
+
+112/112 test geçti. npm audit açık bildirmedi. Chromium üzerinde 7 ekran × 320, 375, 768, 1024 ve 1440 px için sayfa taşması sıfırdı. axe-core WCAG A/AA etiketli taramalarda ihlal bildirmedi. Marka bağlantısından Tab ile sonraki odağın görünürlüğü kontrol edildi. Doktor düğmesinin 320 px genişlikte satırı kapladığı, hasta iptal düğmesinin 1024 px genişlikte sağa hizalandığı ölçüldü.
+
+Bellek içi SQLite ve sanal CTAP2 ile kayıt, giriş, randevu oluşturma, tamamlama, hasta tarafında sonucu görme ve anahtar adı değişikliği geçti. Birleşik koşuda giriş sınırı 429 verdi. Ayrı sunucuda ikinci anahtar ekleme, yeniden adlandırma, giriş, kaldırma, silinen anahtarın reddi ve ilk anahtarla giriş geçti. Fiziksel cihaz, Bitwarden ve ekran okuyucu bu turda denenmedi.

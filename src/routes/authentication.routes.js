@@ -1,3 +1,4 @@
+import { SecurityEventRepository } from '../database/repositories/securityEvent.repository.js';
 import { cookieName, cookieOptions, requireAuth, requireRole, resolveUser } from '../middleware/authorization.js';
 import { Router } from 'express';
 import { requestOrigin } from '../middleware/requestOrigin.js';
@@ -31,7 +32,12 @@ export function createAuthenticationRouter({ authenticationService, challengeSer
 
 export function createSessionRouter(database) {
   const router = Router();
+  const events = new SecurityEventRepository(database);
   router.use(resolveUser(database));
+  router.get('/security-events', requireAuth, (req, res) => {
+    const history = events.findSecurityEventsByUserId(req.session.authenticatedUserId);
+    res.json({ events: history.map(({ eventType, createdAt }) => ({ eventType, createdAt })) });
+  });
   router.get('/session', (req, res) => {
     res.json({ success: true, authenticated: Boolean(req.user) });
   });

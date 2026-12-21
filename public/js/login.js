@@ -45,27 +45,27 @@ async function checkBrowserSupport() {
     window.loginSupported = false;
     loginButton.disabled = true;
     supportMessage.dataset.state = 'error';
-    supportMessage.textContent = 'WebAuthn giriş API\'si kullanılamıyor. PublicKeyCredential ve credential.get desteğini kontrol edin.';
-    platformMessage.dataset.state = 'warning';
+    supportMessage.closest('details').open = true;
+    supportMessage.textContent = 'Bu tarayıcıda geçiş anahtarı kullanılamıyor.';
     platformMessage.textContent = secureContext
-      ? 'Authenticator uygunluğu kontrol edilmedi.'
-      : 'Güvenli bağlam yok. Uygulamayı HTTPS veya localhost üzerinden açın.';
+      ? 'Güncel bir tarayıcıyla yeniden deneyin.'
+      : 'Uygulamayı HTTPS veya localhost üzerinden açın.';
     return;
   }
 
   window.loginSupported = true;
   loginButton.disabled = false;
   supportMessage.dataset.state = 'ok';
-  supportMessage.textContent = 'WebAuthn API destekleniyor. Kayıtlı Passkey seçimi cihazınızın sağlayıcısına bağlıdır.';
+  supportMessage.textContent = 'Tarayıcınız geçiş anahtarlarını destekliyor.';
   try {
     const platformAvailable = await browserApi.platformAuthenticatorIsAvailable();
     platformMessage.dataset.state = platformAvailable ? 'ok' : 'warning';
     platformMessage.textContent = platformAvailable
-      ? 'Yerleşik platform authenticator kullanılabilir.'
-      : 'Yerleşik authenticator bulunamadı. Güvenlik anahtarı veya senkronize Passkey sağlayıcısı kullanılabilir.';
+      ? 'Cihazınızın yerleşik doğrulama yöntemi kullanılabilir.'
+      : 'Bir güvenlik anahtarı veya uyumlu bir Passkey sağlayıcısı kullanabilirsiniz.';
   } catch {
     platformMessage.dataset.state = 'warning';
-    platformMessage.textContent = 'Yerleşik authenticator durumu belirlenemedi; desteklenen Passkey sağlayıcısı kullanılabilir.';
+    platformMessage.textContent = 'Cihaz desteği belirlenemedi. Başka bir doğrulama yöntemi deneyebilirsiniz.';
   }
 }
 

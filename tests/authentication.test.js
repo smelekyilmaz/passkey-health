@@ -384,3 +384,55 @@ for (const active of [false, true]) {
     await profile().expect(401);
   });
 }
+
+describe('Hesaba bağlı güvenlik geçmişi', () => {
+  const path = '/api/auth/security-events';
+
+  it('oturumsuz erişimi ve çıkış sonrası eski cookie kullanımını reddeder', async () => {
+    const { app, agent, cookie } = await signedIn();
+    await request(app).get(path).expect(401);
+    const { body } = await agent.get('/api/auth/profile').expect(200);
+    await agent.post('/api/auth/logout').set('Origin', origin)
+      .set('X-CSRF-Token', body.csrfToken).expect(204);
+    await request(app).get(path).set('Cookie', cookie.split(';')[0]).expect(401);
+  });
+
+  it('yalnızca oturum sahibinin olay türünü ve zamanını verir', async () => {
+    const { agent, user, userRepository, securityEventRepository: events } = await signedIn();
+    const other = userRepository.createUser({ username: 'other', email: 'other@example.test' });
+    events.createSecurityEvent({ userId: other.id, eventType: 'PASSKEY_REMOVED', success: true });
+    events.createSecurityEvent({ userId: null, eventType: 'LOGIN_FAILED', success: false });
+    events.createSecurityEvent({ userId: user.id, eventType: 'PASSKEY_RENAMED', success: true });
+    const result = await agent.get(path).query({ userId: other.id, role: 'doctor' })
+      .expect('Cache-Control', 'no-store').expect(200);
+    const expected = events.findSecurityEventsByUserId(user.id)
+      .map(({ eventType, createdAt }) => ({ eventType, createdAt }));
+    assert.deepEqual(result.body, { events: expected });
+    assert.deepEqual(expected.map((entry) => entry.eventType), ['PASSKEY_RENAMED', 'LOGIN_SUCCESS']);
+  });
+
+  it('her iki rol için en yeni 50 kaydı sıralar, okuma yeni olay üretmez', async () => {
+    const { agent, user, database, securityEventRepository: events } = await signedIn();
+    const now = Date.now();
+    for (let index = 0; index < 52; index++) {
+      events.createSecurityEvent({
+        userId: user.id, eventType: 'PASSKEY_FAILED', success: false, createdAt: now + index,
+      });
+    }
+    const first = await agent.get(path).expect(200);
+    database.prepare('UPDATE users SET role = ? WHERE id = ?').run('doctor', user.id);
+    const second = await agent.get(path).expect(200);
+    assert.deepEqual(first.body, second.body);
+    assert.equal(first.body.events.length, 50);
+    assert.equal(first.body.events[0].createdAt, now + 51);
+    assert.equal(first.body.events.at(-1).createdAt, now + 2);
+    assert.equal(events.findSecurityEventsByUserId(user.id, { limit: 100 }).length, 53);
+  });
+
+  it('kayıt yoksa geçmiş üretmez ve POST ile yazmaya izin vermez', async () => {
+    const { agent, user, database } = await signedIn();
+    database.prepare('DELETE FROM security_events WHERE user_id = ?').run(user.id);
+    await agent.post(path).set('Origin', origin).send({ eventType: 'LOGIN_SUCCESS' }).expect(404);
+    await agent.get(path).expect(200, { events: [] });
+  });
+});

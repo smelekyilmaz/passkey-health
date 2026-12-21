@@ -33,10 +33,34 @@ function showVisits({ appointments, now }, isDoctor, change) {
     else past.push(item);
   }
 
+  const completed = (isDoctor ? today : appointments).filter((item) => item.status === 'completed');
+  const data = [
+    ['calendar', isDoctor ? 'Bugünkü randevular' : 'Yaklaşan randevular', isDoctor ? today.length : upcoming.length],
+    ['clock', isDoctor ? 'Sonraki günler' : 'Sıradaki randevu',
+      isDoctor ? upcoming.length : upcoming.length ? timeLabel.format(upcoming[0].startsAt) : 'Yok'],
+    ['check', isDoctor ? 'Bugün tamamlanan' : 'Tamamlanan', completed.length],
+  ];
+  const summary = document.querySelector('#summary');
+  summary.replaceChildren();
+  for (const [icon, title, value] of data) {
+    const card = document.createElement('div');
+    card.append(uiIcon(icon), element('p', title), element('strong', value));
+    if (!isDoctor && icon === 'clock' && upcoming.length) {
+      card.append(element('small', dayLabel.format(upcoming[0].startsAt)));
+    }
+    summary.append(card);
+  }
+
   function group(title, records) {
-    visits.append(element('h3', title + ' (' + records.length + ')'));
+    const section = document.createElement('section');
+    const heading = element('h2', title);
+    heading.append(element('span', records.length));
+    section.append(heading);
+    visits.append(section);
     if (!records.length) {
-      visits.append(element('p', 'Bu bölümde randevu yok.', 'empty'));
+      const empty = element('p', 'Bu bölümde randevu yok.', 'empty');
+      empty.prepend(uiIcon('calendar'));
+      section.append(empty);
       return;
     }
     const rows = document.createElement('ul');
@@ -46,7 +70,11 @@ function showVisits({ appointments, now }, isDoctor, change) {
       const name = isDoctor ? item.patient : item.doctor;
       const time = element('time', dateLabel.format(item.startsAt));
       time.dateTime = new Date(item.startsAt).toISOString();
-      detail.append(element('strong', name + ' · ' + item.specialty), time);
+      detail.append(element('strong', name), element('p', item.specialty), time);
+      const badge = element('div', '', 'date-badge');
+      badge.append(element('strong', new Intl.DateTimeFormat('tr-TR', { day: '2-digit', timeZone: zone }).format(item.startsAt)),
+        element('small', new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: zone }).format(item.startsAt)));
+      row.append(badge);
       row.append(detail, element('span', labels[item.status], item.status));
       if (item.status === 'scheduled' && (isDoctor ? item.startsAt <= now : item.startsAt > now)) {
         const button = element('button', isDoctor ? 'Tamamlandı olarak işaretle' : 'İptal et', isDoctor ? '' : 'danger');
@@ -56,7 +84,7 @@ function showVisits({ appointments, now }, isDoctor, change) {
       }
       rows.append(row);
     }
-    visits.append(rows);
+    section.append(rows);
   }
 
   if (isDoctor) group('Bugün', today);
@@ -89,6 +117,10 @@ function loadAppointments(role, csrfToken) {
   }
 
   async function updateSlots() {
+    const selectedDay = document.querySelector('#selected-day');
+    selectedDay.textContent = day.value && day.validity.valid
+      ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeZone: 'UTC' }).format(day.valueAsDate)
+      : '';
     const current = ++revision;
     book.disabled = true;
     slot.disabled = true;
@@ -148,7 +180,8 @@ function loadAppointments(role, csrfToken) {
       if (signal.aborted) return;
       showVisits(data, isDoctor, change);
       if (!isDoctor) await (operation ? updateSlots() : loadDoctors());
-      notice.textContent = result;
+      if (result && !notice.classList.contains('error')) showSuccess(notice, result);
+      else notice.textContent = result;
     } catch {
       if (!signal.aborted) {
         notice.className = 'error';
@@ -193,5 +226,6 @@ window.addEventListener('pagehide', () => {
   clinic.inert = false;
   booking.hidden = true;
   visits.replaceChildren();
+  document.querySelector('#summary').replaceChildren();
   booking.reset();
 });

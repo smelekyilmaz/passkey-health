@@ -73,3 +73,14 @@ Bu dosya aşama bazında tamamlanan değişiklikleri kaydeder.
 - 004 migration’ı doktor uzmanlığını, randevuları ve aynı doktorun aynı saate iki planlı kayıt almasını engelleyen indeksi ekler.
 - Oturum, rol, sahiplik, origin, CSRF, zaman ve durum kontrolleri sunucuda uygulanır. Yerel doktor komutu isteğe bağlı uzmanlık alır.
 - 108/108 otomatik test geçti. npm audit açık bildirmedi. İzole Chromium CDP testlerinde sanal doğrulayıcılarla iki rolün randevu akışı ve iki Passkey yönetimi doğrulandı. Gerçek sağlayıcıyla Aşama 6 manuel testi yapılmadı.
+
+## Aşama 7 - E-sağlık arayüzü ve güvenlik geçmişi
+
+- Ana sayfa, giriş, kayıt ve hesap ekranları ortak tipografi, yerel SVG ikonları ve duyarlı düzenle yenilendi. Hasta ve doktor özetleri, anahtar uyarıları ve klavye odağı iyileştirildi.
+- GET /api/auth/security-events oturum sahibinin son 50 kayıtlı olayını tür ve zaman alanlarıyla sunar.
+- 112/112 test geçti. npm audit proje bağımlılıklarında açık bildirmedi. İki CDP akışı ve beş genişlikte 35 görünüm kontrol edildi.
+
+
+## Aşama 7B — 21 Aralık 2026
+
+Başarı bildirimleri birleştirildi. Son anahtar uyarısı kaldırma düğmesinin altına taşındı. Anahtar tarihleri hizalandı. Randevu eylemlerinin yerleşimi, Türkçe tarih açıklaması ve hesap oluşturma simgesi güncellendi.
