@@ -56,8 +56,15 @@ export function createSessionRouter(database) {
     if (!req.session.logoutToken || req.get('x-csrf-token') !== req.session.logoutToken) {
       return res.status(403).json({ success: false });
     }
+    const userId = req.session.authenticatedUserId;
     return req.session.destroy((error) => {
       if (error) return next(error);
+      try {
+        events.createSecurityEvent({ userId, eventType: 'LOGOUT', success: true });
+      } catch {
+        // Olay yazılamasa da oturum kapanmıştır, kullanıcı çıkışı tamamlayabilmelidir.
+        console.error('Çıkış olayı kaydedilemedi.');
+      }
       return res.clearCookie(cookieName, cookieOptions).sendStatus(204);
     });
   });

@@ -104,3 +104,7 @@ Giriş başlatma ve doğrulama istekleri ayrı sayılır. IP başına 15 dakikad
 ## Hasta randevu çakışması düzeltmesi — 25 Aralık 2026
 
 Hasta aynı başlangıç zamanında yalnızca bir planlanmış randevu alabilir. Kural serviste ve migration 006 ile veritabanında uygulanır. Çakışmada 409 ve Türkçe mesaj döner. İptal edilen randevunun saati yeniden alınabilir. Testler eklendi, 135/135 test geçti.
+
+## Çıkış olayı düzeltmesi — 25 Aralık 2026
+
+Başarılı çıkış, oturum sahibinin güvenlik geçmişine "Çıkış yapıldı" olarak kaydedilir. Oturumsuz veya reddedilen istek olay üretmez. Olay yazılamazsa oturum yine kapanır ve sunucu ayrıntısız bir hata iletisi loglar. Yeni migration gerekmedi. Üç test eklendi, 138/138 test geçti.

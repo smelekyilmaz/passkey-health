@@ -460,6 +460,55 @@ it('çıkış origin ve CSRF kontrolünden sonra eski oturumu iptal eder', async
   assert.equal((await agent.get('/api/auth/session')).body.authenticated, false);
 });
 
+async function logout({ agent }) {
+  const { body } = await agent.get('/api/auth/profile').expect(200);
+  return agent.post('/api/auth/logout').set('Origin', origin).set('X-CSRF-Token', body.csrfToken).expect(204);
+}
+
+it('çıkış, oturum sahibine tek olay yazar ve yeniden girişte geçmişte görünür', async () => {
+  const context = await signedIn();
+  const { database, user, userRepository } = context;
+  userRepository.createUser({ username: 'other', email: 'other@example.test' });
+  // Reddedilen çıkış isteği olay üretmez.
+  await context.agent.post('/api/auth/logout').set('Origin', origin).expect(403);
+  assert.equal(countEvents(database, 'LOGOUT'), 0);
+
+  await logout(context);
+  assert.deepEqual(database.prepare(
+    "SELECT user_id, success FROM security_events WHERE event_type = 'LOGOUT'",
+  ).all(), [{ user_id: user.id, success: 1 }]);
+
+  context.authenticationService.webauthn.verifyAuthentication = async () => verifiedAuthentication(2);
+  const options = await beginAuthentication(context).expect(200);
+  await verifyAuthentication(context, options.body).expect(200);
+  const { body } = await context.agent.get('/api/auth/security-events').expect(200);
+  assert.deepEqual(body.events.map((event) => event.eventType), ['LOGIN_SUCCESS', 'LOGOUT', 'LOGIN_SUCCESS']);
+});
+
+it('oturumsuz veya oturumu kapanmış çıkış isteği olay yazmaz', async () => {
+  const context = await signedIn();
+  await request(context.app).post('/api/auth/logout').set('Origin', origin).expect(401);
+  assert.equal(countEvents(context.database, 'LOGOUT'), 0);
+  await logout(context);
+  await request(context.app).post('/api/auth/logout').set('Origin', origin)
+    .set('Cookie', context.cookie.split(';')[0]).expect(401);
+  assert.equal(countEvents(context.database, 'LOGOUT'), 1);
+});
+
+it('çıkış olayı yazılamasa da oturum kapanır ve hata ayrıntısız loglanır', async (t) => {
+  const context = await signedIn();
+  context.database.exec(`
+    CREATE TRIGGER fail_logout BEFORE INSERT ON security_events WHEN NEW.event_type = 'LOGOUT'
+    BEGIN SELECT RAISE(ABORT, 'synthetic-private-marker'); END
+  `);
+  const log = t.mock.method(console, 'error', () => {});
+  const result = await logout(context);
+  assert.ok(result.headers['set-cookie'][0].includes('Expires=Thu, 01 Jan 1970'));
+  await request(context.app).get('/api/auth/profile').set('Cookie', context.cookie.split(';')[0]).expect(401);
+  assert.equal(countEvents(context.database, 'LOGOUT'), 0);
+  assert.deepEqual(log.mock.calls.map((call) => call.arguments), [['Çıkış olayı kaydedilemedi.']]);
+});
+
 for (const active of [false, true]) {
   it(active ? 'etkin oturum sekiz saatte biter' : 'otuz dakika hareketsizlik oturumu bitirir', async (t) => {
     const start = Date.now();
