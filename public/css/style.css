@@ -12,6 +12,8 @@ main { display: grid; gap: 52px; padding-bottom: 44px; }
 .hero .button { margin-top: 24px; min-height: 52px; padding-inline: 26px; font-size: 17px; }
 .hero .hint { font-size: 14px; margin-top: 12px; }
 h2 + p { margin-top: 10px; max-width: 720px; }
+#departments { display: grid; grid-template-columns: repeat(auto-fill,minmax(min(100%,240px),1fr)); gap: 12px; padding: 0; margin: 20px 0 0; list-style: none; }
+#departments li { padding: 15px 18px; font-weight: 600; background: white; border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 12px; }
 .steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; padding: 0; margin: 20px 0 0; list-style: none; }
 .steps li { padding: 24px; background: white; border: 1px solid var(--line); border-radius: 19px; box-shadow: var(--shadow); }
 .steps svg, .login-note svg { width: 42px; height: 42px; padding: 10px; border-radius: 12px; background: var(--mint); color: var(--teal); }
@@ -30,6 +32,8 @@ footer summary { width: fit-content; color: var(--muted); font-size: 14px; curso
   .hero { grid-template-columns: 1fr; gap: 12px; padding-block: 32px; border-radius: 20px; }
   .hero img { max-width: 300px; margin-inline: auto; }
   .steps { grid-template-columns: 1fr; gap: 12px; }
+  #departments { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  #departments li { padding: 12px; font-size: 14px; }
 }
 @media (max-width: 480px) {
   .site-header { flex-wrap: wrap; }

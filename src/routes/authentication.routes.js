@@ -36,6 +36,10 @@ export function createAuthenticationRouter({ authenticationService, challengeSer
 export function createSessionRouter(database) {
   const router = Router();
   const events = new SecurityEventRepository(database);
+  const profile = database.prepare(`
+    SELECT display_name AS displayName, COALESCE(specialty, 'Genel Tıp') AS specialty
+    FROM users WHERE id = ?
+  `);
   router.use(resolveUser(database));
   router.get('/security-events', requireAuth, (req, res) => {
     const history = events.findSecurityEventsByUserId(req.session.authenticatedUserId);
@@ -45,7 +49,10 @@ export function createSessionRouter(database) {
     res.json({ success: true, authenticated: Boolean(req.user) });
   });
   router.get('/profile', requireAuth, (req, res) => {
-    res.json({ success: true, user: req.user, csrfToken: req.session.logoutToken });
+    const { displayName, specialty } = profile.get(req.session.authenticatedUserId);
+    const user = { ...req.user, displayName };
+    if (user.role === 'doctor') user.specialty = specialty;
+    res.json({ success: true, user, csrfToken: req.session.logoutToken });
   });
   for (const role of ['patient', 'doctor']) {
     router.get('/' + role, requireAuth, requireRole(role), (req, res) => {

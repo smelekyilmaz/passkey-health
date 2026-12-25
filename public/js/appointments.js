@@ -1,11 +1,5 @@
 const clinic = document.querySelector('#clinic');
 const booking = document.querySelector('#booking');
-const specialty = document.querySelector('#specialty');
-const doctor = document.querySelector('#doctor');
-const day = document.querySelector('#day');
-const slot = document.querySelector('#slot');
-const book = document.querySelector('#book');
-const availability = document.querySelector('#availability');
 const visits = document.querySelector('#visits');
 const notice = document.querySelector('#clinic-message');
 const zone = 'Europe/Istanbul';
@@ -166,8 +160,6 @@ function loadAppointments(role, csrfToken) {
   clinicRequests = new AbortController();
   const { signal } = clinicRequests;
   const isDoctor = role === 'doctor';
-  let doctors = [];
-  let revision = 0;
   let lists;
   clinic.hidden = false;
   clinicLoaded = false;
@@ -193,52 +185,19 @@ function loadAppointments(role, csrfToken) {
     return data;
   }
 
-  async function updateSlots() {
-    const selectedDay = document.querySelector('#selected-day');
-    selectedDay.textContent = day.value && day.validity.valid
-      ? new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeZone: 'UTC' }).format(day.valueAsDate)
-      : '';
-    const current = ++revision;
-    book.disabled = true;
-    slot.disabled = true;
-    slot.replaceChildren(new Option('Saat seçin', ''));
-    availability.textContent = doctors.length ? 'Doktor ve tarih seçin.' : 'Henüz kayıtlı doktor yok.';
-    if (!doctor.value || !day.value || !day.validity.valid) return;
-    availability.textContent = 'Uygun saatler yükleniyor…';
-    try {
-      const params = new URLSearchParams({ doctorId: doctor.value, date: day.value });
-      const { slots } = await api('/availability?' + params);
-      if (current !== revision || signal.aborted) return;
-      for (const time of slots) slot.add(new Option(timeLabel.format(time), String(time)));
-      slot.disabled = !slots.length;
-      availability.textContent = slots.length ? 'Randevu süresi 30 dakikadır.' : 'Uygun saat yok. Başka bir gün seçin.';
-    } catch {
-      if (current === revision && !signal.aborted) availability.textContent = 'Saatler alınamadı. Tarihi kontrol edip yenileyin.';
-    }
-  }
-
-  function updateDoctors() {
-    doctor.replaceChildren(new Option('Doktor seçin', ''));
-    for (const entry of doctors.filter((d) => d.specialty === specialty.value)) {
-      doctor.add(new Option(entry.name, String(entry.id)));
-    }
-    doctor.disabled = !specialty.value;
-    updateSlots();
-  }
-
-  async function loadDoctors() {
-    const data = await api('/doctors');
-    if (signal.aborted) return;
-    doctors = data.doctors;
-    booking.hidden = false;
-    day.min = data.today;
-    day.value = data.today;
-    specialty.replaceChildren(new Option('Uzmanlık seçin', ''));
-    for (const field of new Set(doctors.map((d) => d.specialty))) specialty.add(new Option(field, field));
-    specialty.disabled = !doctors.length;
-    updateDoctors();
-    day.disabled = !doctors.length;
-  }
+  const wizard = isDoctor ? null : createBooking({
+    api,
+    signal,
+    submit: (data) => refresh(async () => {
+      await api('', 'POST', data);
+      selectedTab = 'upcoming';
+      wizard.reset();
+      history.pushState(null, '', '#randevular');
+      showPanel(false);
+      return 'Randevu oluşturuldu.';
+    }),
+  });
+  wizard?.reset();
 
   async function refresh(operation) {
     if (clinic.inert) return;
@@ -258,10 +217,7 @@ function loadAppointments(role, csrfToken) {
       lists = sortVisits(data, isDoctor);
       showSummary(data, lists, isDoctor);
       showVisits(lists, isDoctor, change);
-      if (isDoctor && data.appointments.length && profile.childElementCount === 4) {
-        addProfileField('Uzmanlık', data.appointments[0].specialty);
-      }
-      if (!isDoctor) await (operation ? updateSlots() : loadDoctors());
+      await wizard?.load(data.appointments);
       if (result && !notice.classList.contains('error')) showSuccess(notice, result);
       else notice.textContent = result;
       clinicLoaded = true;
@@ -289,20 +245,6 @@ function loadAppointments(role, csrfToken) {
     });
   }
 
-  specialty.onchange = updateDoctors;
-  doctor.onchange = day.onchange = updateSlots;
-  slot.onchange = () => { book.disabled = !slot.value; };
-  booking.onsubmit = (event) => {
-    event.preventDefault();
-    if (book.disabled) return;
-    refresh(async () => {
-      await api('', 'POST', { doctorId: Number(doctor.value), startsAt: Number(slot.value) });
-      selectedTab = 'upcoming';
-      history.pushState(null, '', '#randevular');
-      showPanel(false);
-      return 'Randevu oluşturuldu.';
-    });
-  };
   function selectTab(tab) {
     if (!lists) return;
     selectedTab = tab.id.slice(4);
@@ -335,5 +277,5 @@ window.addEventListener('pagehide', () => {
   booking.hidden = true;
   visits.replaceChildren();
   document.querySelector('#summary').replaceChildren();
-  booking.reset();
+  clearBooking();
 });

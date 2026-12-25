@@ -47,6 +47,7 @@ Tarayıcı aynı kaynaktaki Express API'siyle konuşur. Rotalar Origin, CSRF, h�
 ```text
 public/                         HTML, CSS, JS, görseller ve WebAuthn tarayıcı paketi
 scripts/demo-doctor.js          Doktor davet kodu üretir
+scripts/demo-seed.js            Kurgusal demo doktorlarını ekler
 server.js                       Başlatma, migration ve kapanış
 src/config/                     Ortam ve WebAuthn yapılandırması
 src/controllers/                Kayıt ve giriş kontrolcüleri
@@ -124,7 +125,7 @@ npm test
 npm audit
 ```
 
-Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 138/138 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
+Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 147/147 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
 
 ## 13. WebAuthn kayıt akışı
 
@@ -192,6 +193,17 @@ Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca ko
 - `GET /api/auth/patient` ve `GET /api/auth/doctor` yalnızca ilgili role açıktır. Oturum yoksa 401, rol uyuşmazsa 403 döner.
 - `POST /api/auth/logout` aynı origin ve `X-CSRF-Token` gerektirir. Başarıda sunucu oturumu ve cookie silinir, güvenlik geçmişine çıkış olayı yazılır ve 204 döner.
 
+## Kurgusal demo doktorları
+
+`npm run demo:seed` komutu 12 bölümde 36 doktor ekler. Doktorların tamamı kurgusaldır, gerçek kişi veya kurumları temsil etmez. Sunucu bu veriyi kendiliğinden eklemez.
+
+- Komut yalnızca yerel geliştirme ortamında çalışır, üretim ortamında yazmadan durur.
+- Kayıtlar tek transaction içinde eklenir. Komut yeniden çalışınca kopya oluşmaz, mevcut kullanıcı, Passkey ve randevular değişmez.
+- Bu hesapların Passkey'i ve parolası yoktur. Bu hesaplarla giriş yapılamaz.
+- Veritabanı yoksa önce `npm run db:migrate` çalıştırın.
+
+Komuttan önce `data/passkey.sqlite` dosyasının yedeğini alın.
+
 ## Doktor davet kodu
 
 1. Proje kökünde sunucuyu `npm start` ile çalıştırın. Açık bir hasta oturumunuz varsa çıkış yapın.
@@ -236,7 +248,7 @@ Yönetim challenge’ları iki dakika geçerlidir. Bir oturumda yalnızca en son
 
 Yalnızca kurgusal demo hesapları kullanın. Genel kayıt hasta hesabı açar. Doktor listesi boşsa [doktor davet kodu](#doktor-davet-kodu) adımlarını uygulayın. Uzmanlık doktor kayıt formunda girilir.
 
-- Hasta, **Randevu al** ekranında uzmanlık, doktor, tarih ve saat seçerek randevu oluşturur. **Randevularım** ekranında yaklaşan ve geçmiş kayıtlarını ayrı sekmelerde görür, geçmişi duruma göre süzer. Başlamamış planlı randevusunu iptal edebilir.
+- Hasta, **Randevu al** ekranında bölüm, doktor, gün ve saat seçer, özeti kontrol edip randevuyu oluşturur. Bölüm ve doktor adıyla arama yapabilir. Doktor kartında en yakın uygun saat görünür. **Randevularım** ekranında yaklaşan ve geçmiş kayıtlarını ayrı sekmelerde görür, geçmişi duruma göre süzer. Başlamamış planlı randevusunu iptal edebilir.
 - Doktor, **Randevular** ekranında tamamlanmayı bekleyen, bugünkü, sonraki günlerdeki ve geçmiş randevularını görür. Başlangıç saati gelmiş planlı kayıtlarını tamamlayabilir. İki rolde de **Yenile** düğmesi güncel durumu getirir.
 - Demo takvimi her gün Türkiye saatiyle 09.00–17.00 arasında 30 dakikalık aralıklar sunar. Son başlangıç 16.30’dur. İptal edilen saat tekrar açılır. Hasta aynı başlangıç saatinde yalnızca bir planlanmış randevu alabilir. Hasta veya doktor adına başka bir kullanıcı işlem yapamaz.
 
@@ -247,13 +259,15 @@ Tüm uçlar doğrulanmış oturum gerektirir. Yazma istekleri aynı origin üzer
 | Yöntem ve yol | Rol | İşlem |
 | --- | --- | --- |
 | GET /api/appointments | Hasta, doktor | Kendi kayıtları ve sunucu zamanı |
-| GET /api/appointments/doctors | Hasta | Doktor adı, ID, uzmanlık ve klinik tarihi |
-| GET /api/appointments/availability | Hasta | `doctorId` ve `date=YYYY-MM-DD` için boş saatler |
+| GET /api/appointments/doctors | Hasta | Doktor adı, ID, uzmanlık, en yakın uygun saat (`nextSlot`) ve klinik tarihi |
+| GET /api/appointments/availability | Hasta | `doctorId` ve `date=YYYY-MM-DD` için boş saatler (`slots`) ve günün bütün saatleri (`allSlots`) |
 | POST /api/appointments | Hasta | Sayısal `doctorId` ve listeden seçilen UTC milisaniye `startsAt` ile kayıt |
 | PATCH /api/appointments/:id/cancel | Hasta | Boş JSON nesnesiyle iptal |
 | PATCH /api/appointments/:id/complete | Doktor | Boş JSON nesnesiyle tamamlama |
 
-Oturumsuz erişim 401, yetersiz rol veya güvenlik doğrulaması 403, bulunamayan ya da başka hesaba ait kayıt 404, geçersiz girdi 400, çakışma veya geçersiz durum geçişi 409 döndürür.
+`GET /api/departments` giriş gerektirmez ve yalnızca bölüm adlarını döndürür. Ana sayfa bu ucu kullanır.
+
+Bu tablodaki uçlarda oturumsuz erişim 401, yetersiz rol veya güvenlik doğrulaması 403, bulunamayan ya da başka hesaba ait kayıt 404, geçersiz girdi 400, çakışma veya geçersiz durum geçişi 409 döndürür.
 
 ## Hesap menüsü ve güvenlik geçmişi
 

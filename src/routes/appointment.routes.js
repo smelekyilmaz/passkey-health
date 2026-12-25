@@ -30,7 +30,7 @@ export function createAppointmentRouter(database) {
   });
   router.get('/doctors', patient, (req, res) => res.json(service.doctors()));
   router.get('/availability', patient, (req, res) => {
-    res.json({ slots: service.availability(parseId(req.query.doctorId), req.query.date) });
+    res.json(service.availability(parseId(req.query.doctorId), req.query.date));
   });
   router.post('/', patient, write, (req, res) => {
     const { doctorId, startsAt } = req.body;

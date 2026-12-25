@@ -116,3 +116,7 @@ README ve teknik belgeler güncel kodla karşılaştırıldı. Mimari belgesi ye
 ## Yeni menü ve ayarlar — 25 Aralık 2026
 
 Hasta menüsü Randevu al, Randevularım ve Ayarlar, doktor menüsü Randevular ve Ayarlar olarak düzenlendi. Randevular Yaklaşan ve Geçmiş sekmelerine ayrıldı, geçmişe durum filtresi eklendi. Geçiş anahtarları ve güvenlik geçmişi Ayarlar altına taşındı, eski bağlantılar yeni bölümlere yönlenir. Ana sayfa randevu almayı öne çıkarır. Giriş ve kayıt metinleri kısaltıldı. Sunucu, WebAuthn akışı ve veritabanı değişmedi. 138/138 test geçti.
+
+## Bölümler, doktorlar ve profil — 25 Aralık 2026
+
+`npm run demo:seed` komutu 12 bölümde 36 kurgusal doktor ekler. Doktorlar gerçek kişi değildir, Passkey'leri yoktur ve giriş yapamazlar. Randevu al ekranı bölüm, doktor, gün ve saat, onay adımlarına ayrıldı, bölüm ve doktor araması eklendi. Doktor kartı en yakın uygun saati gösterir. Profilde ad ve doktor uzmanlığı görünür. Ana sayfa bölüm adlarını girişsiz `/api/departments` ucundan alır. Yeni migration gerekmedi. Dokuz test eklendi, 147/147 test geçti.

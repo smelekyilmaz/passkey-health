@@ -6,7 +6,7 @@
 npm test
 ```
 
-25 Aralık 2026'da **138/138** test geçti. `.env` içinde en az 32 baytlık `SESSION_SECRET` bulunmalıdır. Testler bellek veya geçici dosya veritabanı kullanır.
+25 Aralık 2026'da **147/147** test geçti. `.env` içinde en az 32 baytlık `SESSION_SECRET` bulunmalıdır. Testler bellek veya geçici dosya veritabanı kullanır.
 
 Aşağıdaki aşama bölümlerindeki test sayıları ve manuel denemeler o günkü sürüme aittir. Güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç deneme yapılmadı.
 

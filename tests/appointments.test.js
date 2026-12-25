@@ -9,6 +9,8 @@ import { PasskeyRepository } from '../src/database/repositories/passkey.reposito
 import { SecurityEventRepository } from '../src/database/repositories/securityEvent.repository.js';
 import { config } from '../src/config/env.js';
 import { AuthenticationService } from '../src/services/authentication.service.js';
+import { AppointmentService } from '../src/services/appointment.service.js';
+import { seedDemoDoctors } from '../src/database/demoDoctors.js';
 import { ChallengeService } from '../src/services/challenge.service.js';
 
 const base = '/api/appointments';
@@ -78,7 +80,7 @@ it('oturumsuz isteklerde liste, müsaitlik, kayıt ve durum değişimi kapalıd�
 it('doktor ve uzmanlık listesi yalnızca gerekli alanları döndürür', async (t) => {
   const { patient, doctor } = await setup(t);
   const { body } = await patient.get('/doctors').expect('Cache-Control', 'no-store').expect(200);
-  assert.deepEqual(body, { today: date, doctors: [{ id: doctor.id, name: 'doctor', specialty: 'Göz' }] });
+  assert.deepEqual(body, { today: date, doctors: [{ id: doctor.id, name: 'doctor', specialty: 'Göz', nextSlot: startsAt }] });
 });
 
 it('hasta randevu oluşturur, istemci kimliği, rol ve durum yok sayılır', async (t) => {
@@ -253,4 +255,69 @@ it('CSRF ve origin doğrulaması bütün değişiklikleri korur', async (t) => {
   await doctor.change(1, 'complete').unset('X-CSRF-Token').expect(403);
   await doctor.change(1, 'complete').set('Sec-Fetch-Site', 'cross-site').expect(403);
   assert.equal((await patient.get()).body.appointments[0].status, 'scheduled');
+});
+
+it('en yakın uygun saat dolu saatleri, iptali, gün sonunu ve diğer doktorları hesaba katar', async (t) => {
+  const { patient, doctor, login, database } = await setup(t);
+  const second = await login('second', 'doctor');
+  const next = async () => {
+    const { doctors } = (await patient.get('/doctors').expect(200)).body;
+    const slot = (id) => doctors.find((entry) => entry.id === id).nextSlot;
+    return [slot(doctor.id), slot(second.id)];
+  };
+  const halfHour = 30 * 60 * 1000;
+  const nextDay = startsAt + 24 * 60 * 60 * 1000;
+  assert.deepEqual(await next(), [startsAt, startsAt]);
+
+  await patient.book().expect(201);
+  assert.deepEqual(await next(), [startsAt + halfHour, startsAt]);
+  await patient.change(1, 'cancel').expect(204);
+  assert.deepEqual(await next(), [startsAt, startsAt]);
+
+  for (let index = 0; index < 16; index++) await patient.book({ startsAt: startsAt + index * halfHour }).expect(201);
+  assert.deepEqual(await next(), [nextDay, startsAt]);
+  await patient.book({ startsAt: nextDay }).expect(201);
+  assert.deepEqual(await next(), [nextDay + halfHour, startsAt]);
+
+  const { body } = await patient.get('/availability?doctorId=' + doctor.id + '&date=2030-06-11').expect(200);
+  assert.equal(body.slots[0], nextDay + halfHour);
+  assert.equal(body.allSlots.length, 16);
+  assert.equal(body.allSlots[0], nextDay);
+
+  // Oturum süresi dolduğu için gün sonu servis üzerinden denetlenir.
+  t.mock.timers.setTime(startsAt + 15 * halfHour);
+  assert.deepEqual(new AppointmentService(database).doctors().doctors.map((entry) => entry.nextSlot),
+    [nextDay + halfHour, nextDay]);
+  assert.equal(database.prepare("SELECT count(*) AS n FROM appointments WHERE status = 'scheduled'").get().n, 17);
+});
+
+it('en yakın saat hesabı doktor sayısından bağımsız sayıda sorgu yapar', async (t) => {
+  const { patient, database } = await setup(t);
+  const service = new AppointmentService(database);
+  let calls = 0;
+  for (const name of ['doctors', 'allBusy', 'busy', 'doctor']) {
+    const { all, get } = service.repo[name];
+    const statement = service.repo[name];
+    service.repo[name] = {
+      all: (...values) => { calls += 1; return all.apply(statement, values); },
+      get: (...values) => { calls += 1; return get.apply(statement, values); },
+    };
+  }
+  service.doctors();
+  const before = calls;
+  assert.equal(before, 2);
+  seedDemoDoctors(database);
+  assert.equal(service.doctors().doctors.length, 37);
+  assert.equal(calls - before, before);
+  assert.equal((await patient.get('/doctors').expect(200)).body.doctors.length, 37);
+});
+
+it('bölüm ucu girişsiz çalışır, yalnızca tekrarsız bölüm adlarını döndürür', async (t) => {
+  const { app, login, database } = await setup(t);
+  await login('second', 'doctor');
+  const { body, headers } = await request(app).get('/api/departments').expect(200);
+  assert.deepEqual(body, { departments: ['Göz'] });
+  assert.equal(headers['set-cookie'], undefined);
+  database.prepare("UPDATE users SET specialty = 'Çocuk Sağlığı' WHERE username = 'second'").run();
+  assert.deepEqual((await request(app).get('/api/departments')).body, { departments: ['Çocuk Sağlığı', 'Göz'] });
 });

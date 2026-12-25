@@ -429,6 +429,22 @@ it('anonim profili, rol uçlarını ve çıkışı reddeder', async () => {
   await agent.post('/api/auth/logout').expect(401);
 });
 
+it('profil yalnızca oturum sahibinin adını ve doktorda uzmanlığını döndürür', async () => {
+  const { agent, database, user, userRepository } = await signedIn();
+  const other = userRepository.createUser({
+    username: 'baska', email: 'baska@example.test', displayName: 'Başka Kişi',
+  });
+  database.prepare("UPDATE users SET role = 'doctor', specialty = 'Nöroloji' WHERE id = ?").run(other.id);
+  database.prepare('UPDATE users SET display_name = ? WHERE id = ?').run('Oturum Sahibi', user.id);
+  const read = async () => (await agent.get('/api/auth/profile?id=' + other.id + '&username=baska').expect(200)).body.user;
+
+  assert.deepEqual(await read(), { username: user.username, role: 'patient', displayName: 'Oturum Sahibi' });
+  database.prepare("UPDATE users SET role = 'doctor', specialty = 'Dahiliye' WHERE id = ?").run(user.id);
+  assert.deepEqual(await read(), {
+    username: user.username, role: 'doctor', displayName: 'Oturum Sahibi', specialty: 'Dahiliye',
+  });
+});
+
 it('rolü ve hesap varlığını her istekte yeniden okur', async () => {
   const { agent, database, user } = await signedIn();
   await agent.get('/api/auth/doctor?role=doctor').expect(403);

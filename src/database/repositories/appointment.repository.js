@@ -11,6 +11,13 @@ export class AppointmentRepository {
       SELECT starts_at FROM appointments
       WHERE doctor_id = ? AND status = 'scheduled' AND starts_at BETWEEN ? AND ?
     `).pluck();
+    this.allBusy = database.prepare(`
+      SELECT doctor_id AS doctorId, starts_at AS startsAt FROM appointments
+      WHERE status = 'scheduled' AND starts_at > ?
+    `);
+    this.departments = database.prepare(`
+      SELECT DISTINCT COALESCE(specialty, 'Genel Tıp') FROM users WHERE role = 'doctor'
+    `).pluck();
     this.patientBusy = database.prepare(`
       SELECT 1 FROM appointments WHERE patient_id = ? AND starts_at = ? AND status = 'scheduled'
     `);

@@ -15,8 +15,10 @@ async function loadAccount() {
     document.querySelector('#appointments-label').textContent = isDoctor ? 'Randevular' : 'Randevularım';
     menu.hidden = false;
     profile.replaceChildren();
+    addProfileField('Ad', user.displayName || 'Belirtilmemiş');
     addProfileField('Kullanıcı adı', user.username);
     addProfileField('Rol', isDoctor ? 'Doktor' : 'Hasta');
+    if (isDoctor) addProfileField('Uzmanlık', user.specialty);
     loadPasskeys(csrfToken);
     loadAppointments(accountRole, csrfToken);
     window.onhashchange = () => showPanel(true);

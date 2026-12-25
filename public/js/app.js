@@ -51,6 +51,26 @@ async function checkServer() {
   }
 }
 
+async function loadDepartments() {
+  const status = document.querySelector('#departments-status');
+  try {
+    const response = await fetch('/api/departments');
+    if (!response.ok) throw new Error('Bölüm isteği başarısız oldu.');
+    const { departments } = await response.json();
+    document.querySelector('#departments').replaceChildren(...departments.map((name) => {
+      const item = document.createElement('li');
+      item.textContent = name;
+      return item;
+    }));
+    status.textContent = departments.length
+      ? 'Giriş yaptıktan sonra bu bölümlerin doktorlarını ve uygun saatlerini görebilirsiniz.'
+      : 'Henüz kayıtlı bölüm yok.';
+  } catch {
+    status.textContent = 'Bölümler yüklenemedi. Sayfayı yenileyip tekrar deneyin.';
+  }
+}
+
 checkWebAuthnSupport();
 checkSecureContext();
 checkServer();
+loadDepartments();

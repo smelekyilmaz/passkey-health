@@ -34,7 +34,7 @@ Kullanıcı adı, e-posta veya parola istemeden keşfedilebilir (discoverable) W
 
 ### Oturum gerektiren uçlar
 
-- `GET /api/auth/profile`: kullanıcı adı, güncel rol ve CSRF token'ı.
+- `GET /api/auth/profile`: oturum sahibinin adı, kullanıcı adı, güncel rolü, doktorda uzmanlığı ve CSRF token'ı.
 - `GET /api/auth/patient` ve `GET /api/auth/doctor`: yalnızca ilgili role açıktır.
 - `GET /api/auth/security-events`: hesabın son 50 olayı.
 - `POST /api/auth/logout`: aynı origin ve `X-CSRF-Token` ister. Oturumu siler, `LOGOUT` olayını yazar ve 204 döner. Olay yazılamazsa çıkış yine tamamlanır.

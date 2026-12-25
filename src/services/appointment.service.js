@@ -22,6 +22,18 @@ function slots(date) {
   return Array.from({ length: 16 }, (_, index) => start + index * halfHour);
 }
 
+function freeSlots(times, busy, now) {
+  return times.filter((time) => time > now && !busy.has(time));
+}
+
+function nextFreeSlot(busy, now) {
+  for (let day = now; day <= lastClinicYear; day += 24 * 60 * 60 * 1000) {
+    const [first] = freeSlots(slots(clinicDate(day)), busy, now);
+    if (first) return first;
+  }
+  return null;
+}
+
 export class AppointmentService {
   constructor(database) {
     this.database = database;
@@ -34,7 +46,22 @@ export class AppointmentService {
   }
 
   doctors() {
-    return { today: clinicDate(Date.now()), doctors: this.repo.doctors.all() };
+    const now = Date.now();
+    // Dolu saatler tek sorguda okunur, doktor sayısı sorgu sayısını artırmaz.
+    const busy = new Map();
+    for (const { doctorId, startsAt } of this.repo.allBusy.all(now)) {
+      if (!busy.has(doctorId)) busy.set(doctorId, new Set());
+      busy.get(doctorId).add(startsAt);
+    }
+    const none = new Set();
+    const doctors = this.repo.doctors.all().map((doctor) => ({
+      ...doctor, nextSlot: nextFreeSlot(busy.get(doctor.id) ?? none, now),
+    }));
+    return { today: clinicDate(now), doctors };
+  }
+
+  departments() {
+    return this.repo.departments.all().sort((left, right) => left.localeCompare(right, 'tr'));
   }
 
   checkDoctor(id) {
@@ -51,7 +78,7 @@ export class AppointmentService {
       throw new AppointmentError(400, 'Bugün veya ileri bir tarih seçin.');
     }
     const busy = new Set(this.repo.busy.all(doctorId, times[0], times.at(-1)));
-    return times.filter((time) => time > now && !busy.has(time));
+    return { slots: freeSlots(times, busy, now), allSlots: times };
   }
 
   book(patientId, doctorId, startsAt) {

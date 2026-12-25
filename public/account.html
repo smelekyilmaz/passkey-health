@@ -10,6 +10,7 @@
   <script defer src="/js/passkeys.js"></script>
   <link rel="stylesheet" href="/css/appointments.css">
   <script defer src="/js/appointments.js"></script>
+  <script defer src="/js/booking.js"></script>
   <script defer src="/js/account.js"></script>
 </head>
 <body>
@@ -33,17 +34,48 @@
           <h1 id="booking-title" tabindex="-1">Randevu al</h1>
           <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
         </div>
-        <p>Uzmanlık alanını ve doktoru seçin, size uyan günü ve saati belirleyin. Saatler Türkiye saatine göredir.</p>
-        <form id="booking" hidden>
-          <div class="booking-fields">
-            <label>Uzmanlık alanı<select id="specialty" required></select></label>
-            <label>Doktor<select id="doctor" required></select></label>
-            <label>Tarih<input type="date" id="day" required aria-describedby="selected-day"><small id="selected-day"></small></label>
-            <label>Uygun saat<select id="slot" required></select></label>
-          </div>
-          <p id="availability" role="status"></p>
-          <button id="book" disabled>Randevu oluştur</button>
-        </form>
+        <p>Saatler Türkiye saatine göredir.</p>
+        <div id="booking" hidden>
+          <ol id="booking-steps" aria-label="Randevu adımları">
+            <li><button type="button">Bölüm</button></li>
+            <li><button type="button">Doktor</button></li>
+            <li><button type="button">Saat</button></li>
+            <li><button type="button">Onay</button></li>
+          </ol>
+          <section class="booking-step" aria-labelledby="department-step-title">
+            <h2 id="department-step-title" tabindex="-1">Bölüm seçin</h2>
+            <label for="booking-search">Bölüm veya doktor ara</label>
+            <input type="search" id="booking-search" autocomplete="off" maxlength="80" placeholder="Örn. Kardiyoloji">
+            <p id="search-status" role="status"></p>
+            <h3 id="departments-heading" hidden>Bölümler</h3>
+            <ul id="department-list" class="choices"></ul>
+            <h3 id="doctors-heading" hidden>Doktorlar</h3>
+            <ul id="doctor-results" class="choices"></ul>
+          </section>
+          <section class="booking-step" aria-labelledby="doctor-step-title" hidden>
+            <h2 id="doctor-step-title" tabindex="-1">Doktor seçin</h2>
+            <ul id="doctor-list" class="choices"></ul>
+            <button type="button" class="secondary step-back">Geri</button>
+          </section>
+          <section class="booking-step" aria-labelledby="time-step-title" hidden>
+            <h2 id="time-step-title" tabindex="-1">Gün ve saat seçin</h2>
+            <p id="time-doctor"></p>
+            <div id="days" role="group" aria-label="Yakın günler"></div>
+            <label id="other-day-field">Başka bir tarih<input type="date" id="other-day"></label>
+            <h3 id="slots-title"></h3>
+            <p id="availability" role="status"></p>
+            <div id="slots" role="group" aria-labelledby="slots-title"></div>
+            <button type="button" class="secondary step-back">Geri</button>
+          </section>
+          <section class="booking-step" aria-labelledby="confirm-step-title" hidden>
+            <h2 id="confirm-step-title" tabindex="-1">Randevunuzu kontrol edin</h2>
+            <dl id="booking-summary"></dl>
+            <div class="actions">
+              <button type="button" class="secondary step-back">Geri</button>
+              <button type="button" id="book">Randevuyu oluştur</button>
+            </div>
+          </section>
+        </div>
       </section>
       <section id="appointments-view" aria-labelledby="appointments-title" hidden>
         <div class="view-heading">
