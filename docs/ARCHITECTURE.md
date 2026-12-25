@@ -37,7 +37,7 @@ flowchart TD
 
 **Passkey yönetimi.** Ekleme ve kaldırma mevcut bir Passkey ile yeniden doğrulama ister. Doğrulama, işleme ve hedefe bağlı 60 saniyelik tek kullanımlık yetki verir. Son Passkey kaldırılamaz.
 
-**Randevu.** Hasta kimliği oturumdan, rol veritabanından alınır. Aynı doktor ve saat ile aynı hasta ve saat için yalnızca bir bekleyen veya planlanmış randevu olabilir. İki kural da benzersiz indeksle korunur. Doktor talebi onaylar veya reddeder, kurgusal demo doktorları otomatik onaylar. Her durum geçişi, koşulu UPDATE içinde olan tek bir IMMEDIATE transaction’dır.
+**Randevu.** Hasta kimliği oturumdan, rol veritabanından alınır. Aynı doktor ve saat ile aynı hasta ve saat için yalnızca bir bekleyen veya planlanmış randevu olabilir. İki kural da benzersiz indeksle korunur. Doktor talebi onaylar veya reddeder, kurgusal demo doktorları otomatik onaylar. Her durum geçişi, koşulu UPDATE içinde olan tek bir IMMEDIATE transaction’dır. Hafta sonu, sabit resmî tatil ve 60 gün kuralları `src/services/clinicCalendar.js` içindedir. Randevu alma, onaylama, taşıma ve en yakın saat hesabı aynı kuralları kullanır. Doktorun kapattığı saatler `doctor_blocks` tablosundadır ve randevuyla aynı transaction düzeninde denetlenir.
 
 **Çıkış.** Oturum silinir ve sahibinin güvenlik geçmişine çıkış olayı yazılır. Olay yazılamazsa çıkış yine tamamlanır.
 

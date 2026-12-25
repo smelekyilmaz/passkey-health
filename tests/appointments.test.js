@@ -121,6 +121,7 @@ it('hasta ve doktor yalnızca kendi randevularını görür, filtreyle sahiplik 
   assert.deepEqual(await list(second), []);
   const common = {
     id: 1, startsAt, status: 'scheduled', specialty: 'Göz', previousStartsAt: null, closedBy: null, reason: null,
+    visitReason: null,
   };
   assert.deepEqual(await list(patient), [{ ...common, doctor: 'doctor' }]);
   assert.deepEqual(await list(doctor), [{ ...common, patient: 'patient' }]);
@@ -231,7 +232,7 @@ it('en yakın saat hesabı doktor sayısından bağımsız sayıda sorgu yapar',
   const { patient, database } = await setup(t);
   const service = new AppointmentService(database);
   let calls = 0;
-  for (const name of ['doctors', 'allBusy', 'busy', 'doctor']) {
+  for (const name of ['doctors', 'allBusy', 'allBlocks', 'busy', 'blocks', 'doctor']) {
     const { all, get } = service.repo[name];
     const statement = service.repo[name];
     service.repo[name] = {
@@ -241,7 +242,7 @@ it('en yakın saat hesabı doktor sayısından bağımsız sayıda sorgu yapar',
   }
   service.doctors();
   const before = calls;
-  assert.equal(before, 2);
+  assert.equal(before, 3);
   seedDemoDoctors(database);
   assert.equal(service.doctors().doctors.length, 37);
   assert.equal(calls - before, before);

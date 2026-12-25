@@ -124,3 +124,7 @@ Hasta menüsü Randevu al, Randevularım ve Ayarlar, doktor menüsü Randevular 
 ## Randevu talebi ve onayı — 25 Aralık 2026
 
 Randevular talep olarak başlar, doktor onaylar veya reddeder. Doktor başlamamış randevuyu iptal edebilir veya boş bir saate taşıyabilir, hasta bekleyen talebini geri çekebilir. Neden ve eski saat hastaya gösterilir. Bekleyen talepler saati dolu tutar, saati geçen talep "Süresi doldu" görünür. Kurgusal demo doktorları otomatik onaylar. Migration 007 randevu tablosunu eski kayıtları koruyarak yeniler, ardından `npm run demo:seed` yeniden çalıştırılmalıdır. 166/166 test geçti.
+
+## Doktor takvimi ve klinik kuralları — 25 Aralık 2026
+
+Doktor menüsüne günlük ve haftalık Takvim eklendi. Doktor boş saatini veya gününü kapatıp açabilir, randevu işlemlerini takvimden yapabilir. Klinik hafta sonu ve yedi sabit resmî tatilde kapalıdır, randevu en fazla 60 gün sonrasına alınır. Kapalı günler nedeniyle görünür ve seçilemez. Hasta isteğe bağlı randevu nedeni yazabilir. Kurallar sunucuda uygulanır, eski randevular korunur. Dinî bayramlar takvimde yoktur. Migration 008 kapalı saatler tablosunu ve randevu nedeni sütununu ekler. 19 test eklendi, 185/185 test geçti.

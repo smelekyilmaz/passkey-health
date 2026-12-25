@@ -22,19 +22,16 @@ function askVisit({ title, detail, action, danger = false, withReason = false, m
   moveSlots.replaceChildren();
   moveStatus.textContent = '';
 
-  async function showSlots() {
+  async function showSlots(day) {
     const current = ++revision;
     startsAt = null;
     visitProceed.disabled = true;
     moveSlots.replaceChildren();
-    if (!moveDay.value || !moveDay.validity.valid) {
-      moveStatus.textContent = 'Bugün veya ileri bir tarih seçin.';
-      return;
-    }
     moveStatus.textContent = 'Saatler yükleniyor…';
     try {
-      const { slots, allSlots } = await move.load(moveDay.value);
+      const { slots, allSlots, closedSlots, closed, days } = await move.load(day);
       if (current !== revision) return;
+      fillDays(moveDay, days, day);
       const free = new Set(slots);
       moveSlots.replaceChildren(...allSlots.map((time) => {
         const button = document.createElement('button');
@@ -42,7 +39,8 @@ function askVisit({ title, detail, action, danger = false, withReason = false, m
         button.className = 'slot';
         button.disabled = !free.has(time);
         button.setAttribute('aria-pressed', 'false');
-        const state = free.has(time) ? 'Boş' : time === move.from ? 'Şu anki' : time <= Date.now() ? 'Geçti' : 'Dolu';
+        const state = free.has(time) ? 'Boş' : time === move.from ? 'Şu anki'
+          : time <= Date.now() ? 'Geçti' : closedSlots.includes(time) ? 'Kapalı' : 'Dolu';
         button.append(element('strong', timeLabel.format(time)), ' ', element('small', state));
         button.onclick = () => {
           startsAt = time;
@@ -52,7 +50,8 @@ function askVisit({ title, detail, action, danger = false, withReason = false, m
         };
         return button;
       }));
-      moveStatus.textContent = slots.length ? 'Boş bir saat seçin.' : 'Bu gün uygun saat yok. Başka bir gün seçin.';
+      if (closed) moveStatus.textContent = closed.reason + '. Başka bir gün seçin.';
+      else moveStatus.textContent = slots.length ? 'Boş bir saat seçin.' : 'Bu gün uygun saat yok. Başka bir gün seçin.';
     } catch (error) {
       if (current === revision) {
         moveStatus.textContent = error.name === 'Error' ? error.message : 'Saatler alınamadı. Yeniden deneyin.';
@@ -61,10 +60,9 @@ function askVisit({ title, detail, action, danger = false, withReason = false, m
   }
 
   if (move) {
-    moveDay.min = isoDay.format(move.now);
-    moveDay.value = isoDay.format(move.from);
-    moveDay.onchange = showSlots;
-    showSlots();
+    moveDay.replaceChildren();
+    moveDay.onchange = () => showSlots(moveDay.value);
+    showSlots(isoDay.format(move.from));
   }
   visitDialog.returnValue = '';
   return new Promise((resolve) => {

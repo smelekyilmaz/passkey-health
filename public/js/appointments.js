@@ -86,7 +86,8 @@ function visitNotes(item, isDoctor) {
     const own = item.closedBy === (isDoctor ? 'doctor' : 'patient');
     notes.push(own ? 'Siz iptal ettiniz.' : item.closedBy === 'doctor' ? 'Doktor iptal etti.' : 'Hasta iptal etti.');
   }
-  if (item.reason) notes.push('Neden: ' + item.reason);
+  if (item.visitReason) notes.push('Randevu nedeni: ' + item.visitReason);
+  if (item.reason) notes.push((item.state === 'rejected' ? 'Ret nedeni: ' : 'İptal nedeni: ') + item.reason);
   if (item.state === 'expired') notes.push('Talep, saati gelmeden onaylanmadı.');
   return notes.map((note) => element('p', note, 'visit-note'));
 }
@@ -206,7 +207,6 @@ function loadAppointments(role, csrfToken) {
   const { signal } = clinicRequests;
   const isDoctor = role === 'doctor';
   let lists;
-  let serverNow = 0;
   clinic.hidden = false;
   clinicLoaded = false;
   selectedTab = 'upcoming';
@@ -246,6 +246,7 @@ function loadAppointments(role, csrfToken) {
     }),
   });
   wizard?.reset();
+  const calendar = isDoctor ? createCalendar({ api, signal, refresh, change }) : null;
 
   async function refresh(operation) {
     if (clinic.inert) return;
@@ -262,11 +263,11 @@ function loadAppointments(role, csrfToken) {
     try {
       const data = await api('');
       if (signal.aborted) return;
-      serverNow = data.now;
       lists = sortVisits(data, isDoctor);
       showSummary(data, lists, isDoctor);
       showVisits(lists, isDoctor, change);
       await wizard?.load(data.appointments);
+      await calendar?.load(data);
       if (result && !notice.classList.contains('error')) showSuccess(notice, result);
       else notice.textContent = result;
       clinicLoaded = true;
@@ -309,7 +310,6 @@ function loadAppointments(role, csrfToken) {
         detail: description,
         move: action === 'reschedule' && {
           from: item.startsAt,
-          now: serverNow,
           load: (value) => api(path + '/availability?' + new URLSearchParams({ date: value })),
         },
       });
@@ -357,4 +357,5 @@ window.addEventListener('pagehide', () => {
   visits.replaceChildren();
   document.querySelector('#summary').replaceChildren();
   clearBooking();
+  clearCalendar();
 });

@@ -6,7 +6,7 @@
 npm test
 ```
 
-25 Aralık 2026'da **166/166** test geçti. `.env` içinde en az 32 baytlık `SESSION_SECRET` bulunmalıdır. Testler bellek veya geçici dosya veritabanı kullanır.
+25 Aralık 2026'da **185/185** test geçti. `.env` içinde en az 32 baytlık `SESSION_SECRET` bulunmalıdır. Testler bellek veya geçici dosya veritabanı kullanır.
 
 Aşağıdaki aşama bölümlerindeki test sayıları ve manuel denemeler o günkü sürüme aittir. Güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç deneme yapılmadı.
 
@@ -17,6 +17,8 @@ Aşama 8C'den sonra şunlar eklendi:
 - Hasta aynı saate ikinci randevu alamaz. Eş zamanlı istek, iptal, 005 şemasından yükseltme ve çakışan eski kayıt sınanır.
 - Randevu durumlarının 70 geçiş birleşimi, sahiplik ve rol sınırları, dolu, geçmiş ve mesai dışı saate taşıma, eş zamanlı onay, geri çekme ve taşıma sınanır.
 - 007 migration’ı temiz kurulumda ve örnek verili 006 şemasından yükseltmede sınanır.
+- Hafta sonu, tatil ve 60 gün sınırı, kapalı saat ve gün, dolu saati ve başka doktorun saatini kapatma reddi, randevu nedeninin gizliliği, eş zamanlı kapatma, randevu ve taşıma sınanır. Tarihler sabit bir saate bağlıdır, sonuç testin çalıştığı güne göre değişmez.
+- 008 migration’ı temiz kurulumda ve örnek verili 007 şemasından yükseltmede sınanır.
 - Çıkış yalnızca oturum sahibine tek olay yazar. Olay yazılamazsa oturum yine kapanır.
 - Bu değişiklikler Chromium'da sanal doğrulayıcı ve geçici veritabanıyla da denendi. Sayfaların yüklenmesi ayrıca WebKit motorunda kontrol edildi.
 

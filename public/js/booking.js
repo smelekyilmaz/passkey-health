@@ -11,12 +11,27 @@ const slotList = document.querySelector('#slots');
 const availability = document.querySelector('#availability');
 const bookingSummary = document.querySelector('#booking-summary');
 const book = document.querySelector('#book');
+const visitReason = document.querySelector('#visit-reason');
 const dayMs = 24 * 60 * 60 * 1000;
 const isoDay = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: zone });
 const longDay = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'full', timeZone: 'UTC' });
 const slotLabel = new Intl.DateTimeFormat('tr-TR', {
   day: 'numeric', month: 'long', weekday: 'short', hour: '2-digit', minute: '2-digit', timeZone: zone,
 });
+
+const closedDayLabels = {
+  weekend: 'Hafta sonu', holiday: 'Resmî tatil', doctor: 'Doktor kapalı', ended: 'Saat bitti', limit: 'Seçilemez',
+};
+
+// Kapalı günler listede nedeniyle görünür ama seçilemez.
+function fillDays(select, calendar, value) {
+  select.replaceChildren(...calendar.map(({ date, closed }) => {
+    const option = new Option(longDay.format(Date.parse(date)) + (closed ? ' · ' + closed.reason : ''), date);
+    option.disabled = Boolean(closed);
+    return option;
+  }));
+  select.value = value;
+}
 
 // Türkçe harf kullanılmadan yazılan aramalar da eşleşir.
 function searchText(text) {
@@ -38,8 +53,8 @@ function choiceCard(icon, title, details, onChoose) {
 
 function clearBooking() {
   search.value = '';
-  otherDay.value = '';
-  for (const node of [departmentList, doctorResults, doctorList, days, slotList, bookingSummary]) node.replaceChildren();
+  visitReason.value = '';
+  for (const node of [otherDay, departmentList, doctorResults, doctorList, days, slotList, bookingSummary]) node.replaceChildren();
 }
 
 function createBooking({ api, signal, submit }) {
@@ -49,6 +64,7 @@ function createBooking({ api, signal, submit }) {
   let department = '';
   let doctor = null;
   let day = '';
+  let calendar = [];
   let slot = null;
   let step = 0;
   let revision = 0;
@@ -74,6 +90,7 @@ function createBooking({ api, signal, submit }) {
     return choiceCard('user', entry.name, [entry.specialty, nextText(entry)], () => {
       department = entry.specialty;
       doctor = entry;
+      calendar = [];
       showDoctors();
       showStep(2);
       chooseDay(entry.nextSlot ? isoDay.format(entry.nextSlot) : today);
@@ -108,30 +125,31 @@ function createBooking({ api, signal, submit }) {
   }
 
   function showDays() {
-    const first = Date.parse(today);
-    days.replaceChildren(...Array.from({ length: 14 }, (_, index) => {
-      const time = first + index * dayMs;
-      const value = new Date(time).toISOString().slice(0, 10);
+    const focused = [...days.children].indexOf(document.activeElement);
+    days.replaceChildren(...calendar.slice(0, 14).map(({ date: value, closed }, index) => {
+      const time = Date.parse(value);
       const button = document.createElement('button');
       button.type = 'button';
       button.className = 'day';
       button.setAttribute('aria-pressed', String(value === day));
+      button.disabled = Boolean(closed);
       for (const options of [{ weekday: 'short' }, { day: 'numeric' }, { month: 'short' }]) {
         button.append(element('span', new Intl.DateTimeFormat('tr-TR', { ...options, timeZone: 'UTC' }).format(time)), ' ');
       }
+      if (closed) button.append(element('small', closedDayLabels[closed.type]));
       button.onclick = () => {
         chooseDay(value);
         days.children[index].focus();
       };
       return button;
     }));
+    if (focused >= 0) days.children[focused]?.focus();
+    fillDays(otherDay, calendar, day);
   }
 
   async function chooseDay(value) {
     day = value;
     slot = null;
-    otherDay.min = today;
-    otherDay.value = value;
     document.querySelector('#time-doctor').textContent = doctor.name + ' · ' + doctor.specialty;
     document.querySelector('#slots-title').textContent = longDay.format(Date.parse(day));
     showDays();
@@ -139,11 +157,16 @@ function createBooking({ api, signal, submit }) {
     availability.textContent = 'Saatler yükleniyor…';
     const current = ++revision;
     try {
-      const { slots, allSlots } = await api('/availability?' + new URLSearchParams({ doctorId: doctor.id, date: day }));
+      const data = await api('/availability?' + new URLSearchParams({ doctorId: doctor.id, date: day }));
       if (current !== revision || signal.aborted) return;
+      const { slots, allSlots, closed } = data;
+      const closedSlots = new Set(data.closedSlots);
+      calendar = data.days;
+      showDays();
       const free = new Set(slots);
-      slotList.replaceChildren(...allSlots.map((time) => slotButton(time, free.has(time))));
-      availability.textContent = slots.length
+      slotList.replaceChildren(...allSlots.map((time) => slotButton(time, free.has(time), closedSlots.has(time))));
+      if (closed) availability.textContent = closed.reason + '. Başka bir gün seçin.';
+      else availability.textContent = slots.length
         ? 'Randevu süresi 30 dakikadır. Boş bir saat seçin.'
         : 'Bu gün uygun saat yok. Başka bir gün seçin.';
     } catch {
@@ -153,12 +176,12 @@ function createBooking({ api, signal, submit }) {
     }
   }
 
-  function slotButton(time, free) {
+  function slotButton(time, free, closed) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'slot';
     const own = ownTimes.has(time);
-    const state = own ? 'Randevunuz var' : free ? 'Boş' : time <= Date.now() ? 'Geçti' : 'Dolu';
+    const state = own ? 'Randevunuz var' : free ? 'Boş' : time <= Date.now() ? 'Geçti' : closed ? 'Kapalı' : 'Dolu';
     button.disabled = !free || own;
     button.append(element('strong', timeLabel.format(time)), element('small', state));
     button.onclick = () => {
@@ -178,12 +201,10 @@ function createBooking({ api, signal, submit }) {
   }
 
   search.oninput = showDepartments;
-  otherDay.onchange = () => {
-    if (otherDay.value && otherDay.validity.valid) chooseDay(otherDay.value);
-  };
+  otherDay.onchange = () => chooseDay(otherDay.value);
   for (const [index, button] of stepButtons.entries()) button.onclick = () => showStep(index);
   for (const button of document.querySelectorAll('.step-back')) button.onclick = () => showStep(step - 1);
-  book.onclick = () => submit({ doctorId: doctor.id, startsAt: slot });
+  book.onclick = () => submit({ doctorId: doctor.id, startsAt: slot, visitReason: visitReason.value });
 
   return {
     reset() {

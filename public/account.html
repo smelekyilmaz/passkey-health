@@ -12,6 +12,7 @@
   <script defer src="/js/appointments.js"></script>
   <script defer src="/js/booking.js"></script>
   <script defer src="/js/visit-dialog.js"></script>
+  <script defer src="/js/calendar.js"></script>
   <script defer src="/js/account.js"></script>
 </head>
 <body>
@@ -21,6 +22,7 @@
     <nav id="menu" aria-label="Ana menü" hidden>
       <a href="#randevu-al" id="booking-link"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg><span>Randevu al</span></a>
       <a href="#randevular"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span id="appointments-label">Randevular</span></a>
+      <a href="#takvim" id="calendar-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg><span>Takvim</span></a>
       <a href="#ayarlar"><svg aria-hidden="true"><use href="/images/icons.svg#settings"/></svg><span>Ayarlar</span></a>
     </nav>
   </aside>
@@ -62,7 +64,7 @@
             <h2 id="time-step-title" tabindex="-1">Gün ve saat seçin</h2>
             <p id="time-doctor"></p>
             <div id="days" role="group" aria-label="Yakın günler"></div>
-            <label id="other-day-field">Başka bir tarih<input type="date" id="other-day"></label>
+            <label id="other-day-field">Bütün günler<select id="other-day"></select></label>
             <h3 id="slots-title"></h3>
             <p id="availability" role="status"></p>
             <div id="slots" class="slot-grid" role="group" aria-labelledby="slots-title"></div>
@@ -71,6 +73,9 @@
           <section class="booking-step" aria-labelledby="confirm-step-title" hidden>
             <h2 id="confirm-step-title" tabindex="-1">Randevunuzu kontrol edin</h2>
             <dl id="booking-summary"></dl>
+            <label id="visit-reason-field" for="visit-reason">Randevu nedeni (isteğe bağlı)</label>
+            <input id="visit-reason" maxlength="200" autocomplete="off" aria-describedby="visit-reason-note">
+            <small id="visit-reason-note">Bu bir demodur, gerçek sağlık bilgisi yazmayın. Metni yalnızca siz ve doktorunuz görür. En fazla 200 karakter.</small>
             <p class="booking-note">Doktorunuz talepleri kendisi onaylıyorsa randevunuz onaylanana kadar bekler.</p>
             <div class="actions">
               <button type="button" class="secondary step-back">Geri</button>
@@ -98,6 +103,27 @@
           <label id="status-field" hidden>Durum<select id="status-filter"></select></label>
         </div>
         <div id="visits" role="tabpanel" tabindex="0"></div>
+      </section>
+      <section id="calendar-view" aria-labelledby="calendar-title" hidden>
+        <div class="view-heading">
+          <h1 id="calendar-title" tabindex="-1">Takvim</h1>
+          <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
+        </div>
+        <p>Saatler Türkiye saatine göredir. Ayrıntı için randevuya, kapatmak veya açmak için saate tıklayın.</p>
+        <div class="calendar-tools">
+          <div class="actions">
+            <button type="button" class="secondary" id="calendar-previous">Önceki</button>
+            <button type="button" class="secondary" id="calendar-today">Bugün</button>
+            <button type="button" class="secondary" id="calendar-next">Sonraki</button>
+          </div>
+          <div id="calendar-modes" role="group" aria-label="Takvim görünümü">
+            <button type="button" value="day">Gün</button>
+            <button type="button" value="week">Hafta</button>
+          </div>
+        </div>
+        <h2 id="calendar-range" aria-live="polite"></h2>
+        <p id="calendar-status" role="status"></p>
+        <table id="calendar-table" aria-labelledby="calendar-range"></table>
       </section>
     </div>
     <div id="settings-view" hidden>
@@ -142,7 +168,7 @@
         <h2 id="visit-question"></h2>
         <p id="visit-detail"></p>
         <div id="move-fields" hidden>
-          <label>Yeni tarih<input type="date" id="move-day"></label>
+          <label>Yeni tarih<select id="move-day"></select></label>
           <p id="move-status" role="status"></p>
           <div id="move-slots" class="slot-grid" role="group" aria-label="Boş saatler"></div>
         </div>
@@ -150,6 +176,17 @@
         <div class="actions">
           <button type="button" id="visit-back" class="secondary">Vazgeç</button>
           <button value="ok" id="visit-proceed"></button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="slot-dialog" aria-labelledby="slot-title" aria-describedby="slot-detail">
+      <form method="dialog">
+        <h2 id="slot-title"></h2>
+        <p id="slot-detail"></p>
+        <dl id="slot-fields"></dl>
+        <div class="actions">
+          <button id="slot-back" class="secondary"></button>
+          <div id="slot-actions" class="actions"></div>
         </div>
       </form>
     </dialog>

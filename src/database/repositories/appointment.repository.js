@@ -16,6 +16,18 @@ export class AppointmentRepository {
       SELECT doctor_id AS doctorId, starts_at AS startsAt FROM appointments
       WHERE status IN ('pending', 'scheduled') AND starts_at > ?
     `);
+    this.allBlocks = database.prepare(`
+      SELECT doctor_id AS doctorId, starts_at AS startsAt FROM doctor_blocks WHERE starts_at > ?
+    `);
+    this.blocks = database.prepare(`
+      SELECT starts_at FROM doctor_blocks WHERE doctor_id = ? AND starts_at BETWEEN ? AND ? ORDER BY starts_at
+    `).pluck();
+    this.addBlock = database.prepare(`
+      INSERT INTO doctor_blocks (doctor_id, starts_at, created_at) VALUES (?, ?, ?) ON CONFLICT DO NOTHING
+    `);
+    this.removeBlocks = database.prepare(`
+      DELETE FROM doctor_blocks WHERE doctor_id = ? AND starts_at BETWEEN ? AND ? AND starts_at > ?
+    `);
     this.departments = database.prepare(`
       SELECT DISTINCT COALESCE(specialty, 'Genel Tıp') FROM users WHERE role = 'doctor'
     `).pluck();
@@ -28,7 +40,7 @@ export class AppointmentRepository {
     `).pluck();
     const summary = `
       SELECT a.id, a.starts_at AS startsAt, a.status, a.previous_starts_at AS previousStartsAt,
-             a.closed_by AS closedBy, a.reason,
+             a.closed_by AS closedBy, a.reason, a.visit_reason AS visitReason,
              COALESCE(d.specialty, 'Genel Tıp') AS specialty
     `;
     this.patientList = database.prepare(summary + `,
@@ -42,8 +54,8 @@ export class AppointmentRepository {
       WHERE a.doctor_id = ? ORDER BY a.starts_at, a.id
     `);
     this.insert = database.prepare(`
-      INSERT INTO appointments (patient_id, doctor_id, starts_at, status, created_at, updated_at)
-      VALUES (@patientId, @doctorId, @startsAt, @status, @now, @now)
+      INSERT INTO appointments (patient_id, doctor_id, starts_at, status, visit_reason, created_at, updated_at)
+      VALUES (@patientId, @doctorId, @startsAt, @status, @visitReason, @now, @now)
       ON CONFLICT(doctor_id, starts_at) WHERE status IN ('pending', 'scheduled') DO NOTHING
       RETURNING id, starts_at AS startsAt, status
     `);

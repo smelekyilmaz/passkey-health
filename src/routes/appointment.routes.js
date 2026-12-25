@@ -34,9 +34,22 @@ export function createAppointmentRouter(database) {
     res.json(service.availability(parseId(req.query.doctorId), req.query.date));
   });
   router.post('/', patient, write, (req, res) => {
-    const { doctorId, startsAt } = req.body;
-    res.status(201).json(service.book(req.session.authenticatedUserId, doctorId, startsAt));
+    const { doctorId, startsAt, visitReason } = req.body;
+    res.status(201).json(service.book(req.session.authenticatedUserId, doctorId, startsAt, visitReason));
   });
+  router.get('/calendar', doctor, (req, res) => {
+    res.json(service.calendar(req.session.authenticatedUserId, req.query.from, Number(req.query.days)));
+  });
+  for (const [action, method] of [['close', 'closeTimes'], ['open', 'openTimes']]) {
+    router.patch('/calendar/' + action, doctor, write, (req, res) => {
+      const { doctorId, startsAt, date } = req.body;
+      if (doctorId !== undefined && doctorId !== req.session.authenticatedUserId) {
+        throw new AppointmentError(403, 'Yalnızca kendi takviminizi değiştirebilirsiniz.');
+      }
+      service[method](req.session.authenticatedUserId, { startsAt, date });
+      res.sendStatus(204);
+    });
+  }
   router.get('/:id/availability', doctor, (req, res) => {
     res.json(service.moveOptions(req.session.authenticatedUserId, parseId(req.params.id), req.query.date));
   });

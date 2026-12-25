@@ -26,8 +26,9 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 - Kayıt sınırı 15 dakikada 10 istektir. Bir kayıt 2 istek harcar; hatalı ve iptal edilen denemeler de sayılır.
 - Hesap kurtarma yoktur. Tek Passkey'ini kaybeden kullanıcı hesabına giremez.
 - E-posta sahipliği ve doktorun mesleki yeterliliği doğrulanmaz.
+- Klinik takvimi yalnızca hafta sonlarını ve yedi sabit resmî tatili kapatır. Tarihi her yıl değişen dinî bayramlar ve arife günleri takvimde yoktur, doktor bu günleri kendisi kapatabilir.
 - Otomatik kayıt testlerinde başarılı doğrulama sonucu taklit edilir. Tarayıcı akışları ayrıca Chromium'da sanal doğrulayıcıyla denendi. Bunlar gerçek cihaz testi değildir.
-- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) yalnızca o günkü sürümlerde elle denendi. Güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
+- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
 
 ## 4. Kullanılan teknolojiler
 
@@ -51,7 +52,7 @@ scripts/demo-seed.js            Kurgusal demo doktorlarını ekler
 server.js                       Başlatma, migration ve kapanış
 src/config/                     Ortam ve WebAuthn yapılandırması
 src/controllers/                Kayıt ve giriş kontrolcüleri
-src/database/migrations/        SQL migration'ları (001–007)
+src/database/migrations/        SQL migration'ları (001–008)
 src/database/repositories/      Parametreli veri erişimi
 src/middleware/                 Origin, yetki, hız sınırı ve hata middleware'leri
 src/routes/                     API rotaları
@@ -106,7 +107,7 @@ Sunum için ayrı veritabanı kullanmak isterseniz `DATABASE_PATH=./data/demo.sq
 npm run db:migrate
 ```
 
-Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "6 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
+Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "8 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
 
 ## 11. Uygulamayı çalıştırma
 
@@ -125,7 +126,7 @@ npm test
 npm audit
 ```
 
-Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 166/166 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
+Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 185/185 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
 
 ## 13. WebAuthn kayıt akışı
 
@@ -250,9 +251,11 @@ Yönetim challenge’ları iki dakika geçerlidir. Bir oturumda yalnızca en son
 
 Yalnızca kurgusal demo hesapları kullanın. Genel kayıt hasta hesabı açar. Doktor listesi boşsa [doktor davet kodu](#doktor-davet-kodu) adımlarını uygulayın. Uzmanlık doktor kayıt formunda girilir.
 
-- Hasta, **Randevu al** ekranında bölüm, doktor, gün ve saat seçer, özeti kontrol edip talebini gönderir. Doktor elle onaylıyorsa talep "Onay bekliyor" durumunda kalır. Bölüm ve doktor adıyla arama yapabilir. Doktor kartında en yakın uygun saat görünür. **Randevularım** ekranında yaklaşan ve geçmiş kayıtlarını ayrı sekmelerde görür, geçmişi duruma göre süzer. Başlamamış planlı randevusunu iptal edebilir.
+- Hasta, **Randevu al** ekranında bölüm, doktor, gün ve saat seçer, özeti kontrol edip talebini gönderir. Doktor elle onaylıyorsa talep "Onay bekliyor" durumunda kalır. Bölüm ve doktor adıyla arama yapabilir. Doktor kartında en yakın uygun saat görünür. **Randevularım** ekranında yaklaşan ve geçmiş kayıtlarını ayrı sekmelerde görür, geçmişi duruma göre süzer. İsterse en fazla 200 karakterlik bir randevu nedeni yazar. Nedeni yalnızca o hasta ve o doktor görür. Demoda gerçek sağlık bilgisi yazmayın. Başlamamış planlı randevusunu iptal edebilir.
 - Doktor, **Randevular** ekranında tamamlanmayı bekleyen, bugünkü, sonraki günlerdeki ve geçmiş randevularını görür. Başlangıç saati gelmiş planlı kayıtlarını tamamlayabilir. En üstteki **Onay bekleyenler** bölümünde talepleri onaylar veya reddeder. Başlamamış randevusunu iptal edebilir veya boş bir saate taşıyabilir. Ret ve iptalde isteğe bağlı kısa bir neden yazabilir, hasta bu nedeni görür. İki rolde de **Yenile** düğmesi güncel durumu getirir.
-- Demo takvimi her gün Türkiye saatiyle 09.00–17.00 arasında 30 dakikalık aralıklar sunar. Son başlangıç 16.30’dur. Bekleyen talep de saati dolu tutar. Ret, iptal ve geri çekmede saat tekrar açılır. Hastanın aynı başlangıç saatinde yalnızca bir bekleyen veya planlanmış randevusu olabilir. Saati geçen bekleyen talep "Süresi doldu" olarak Geçmiş sekmesinde görünür ve onaylanamaz. Kayıtlar silinmez. Hasta veya doktor adına başka bir kullanıcı işlem yapamaz.
+- Doktor, **Takvim** ekranında randevularını günlük veya haftalık görür, mobilde günlük görünüm kullanılır. Randevuya tıklayınca ayrıntı ve o durumda geçerli işlemler açılır. Boş bir saati veya günün kalan saatlerini kapatıp yeniden açabilir. Bekleyen veya planlanan randevusu olan saat ve gün kapatılamaz.
+- Klinik cumartesi, pazar, 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim'de kapalıdır. Randevu en fazla 60 gün sonrasına alınabilir. Bu kurallar randevu alma, onaylama, saat değiştirme ve en yakın saat hesabında sunucuda uygulanır. Kapalı günler nedeniyle birlikte görünür ve seçilemez. Kurallardan önce alınmış randevular silinmez, iptal edilebilir ve tamamlanabilir.
+- Klinik açık günlerde Türkiye saatiyle 09.00–17.00 arasında 30 dakikalık aralıklar sunar. Son başlangıç 16.30’dur. Bekleyen talep de saati dolu tutar. Ret, iptal ve geri çekmede saat tekrar açılır. Hastanın aynı başlangıç saatinde yalnızca bir bekleyen veya planlanmış randevusu olabilir. Saati geçen bekleyen talep "Süresi doldu" olarak Geçmiş sekmesinde görünür ve onaylanamaz. Kayıtlar silinmez. Hasta veya doktor adına başka bir kullanıcı işlem yapamaz.
 
 ### Randevu API’si
 
@@ -262,27 +265,30 @@ Tüm uçlar doğrulanmış oturum gerektirir. Yazma istekleri aynı origin üzer
 | --- | --- | --- |
 | GET /api/appointments | Hasta, doktor | Kendi kayıtları ve sunucu zamanı |
 | GET /api/appointments/doctors | Hasta | Doktor adı, ID, uzmanlık, en yakın uygun saat (`nextSlot`) ve klinik tarihi |
-| GET /api/appointments/availability | Hasta | `doctorId` ve `date=YYYY-MM-DD` için boş saatler (`slots`) ve günün bütün saatleri (`allSlots`) |
-| POST /api/appointments | Hasta | Sayısal `doctorId` ve listeden seçilen UTC milisaniye `startsAt` ile talep. Yanıttaki `status`, `pending` veya `scheduled` olur |
+| GET /api/appointments/availability | Hasta | `doctorId` ve `date=YYYY-MM-DD` için boş saatler (`slots`), günün bütün saatleri (`allSlots`), doktorun kapattığı saatler (`closedSlots`), günün kapalı olma nedeni (`closed`) ve 60 günlük liste (`days`) |
+| POST /api/appointments | Hasta | Sayısal `doctorId` ve listeden seçilen UTC milisaniye `startsAt`, isteğe bağlı `visitReason` ile talep. Yanıttaki `status`, `pending` veya `scheduled` olur |
 | PATCH /api/appointments/:id/withdraw | Hasta | Boş JSON nesnesiyle talebi geri çekme |
 | PATCH /api/appointments/:id/cancel | Hasta, doktor | Planlanmış randevuyu iptal. Doktor isteğe bağlı `reason` gönderebilir |
 | PATCH /api/appointments/:id/approve | Doktor | Boş JSON nesnesiyle onay |
 | PATCH /api/appointments/:id/reject | Doktor | İsteğe bağlı `reason` ile ret |
-| GET /api/appointments/:id/availability | Doktor | `date` için taşınabilecek boş saatler |
+| GET /api/appointments/:id/availability | Doktor | `date` için taşınabilecek saatler, yanıt hasta uygunluğuyla aynı biçimdedir |
 | PATCH /api/appointments/:id/reschedule | Doktor | Mevcut saat `from` ve yeni saat `startsAt` ile taşıma |
 | PATCH /api/appointments/:id/complete | Doktor | Boş JSON nesnesiyle tamamlama |
+| GET /api/appointments/calendar | Doktor | `from=YYYY-MM-DD` ve `days=1` veya `7` için kendi takviminin kapalı gün ve saatleri |
+| PATCH /api/appointments/calendar/close | Doktor | Tek saat için `startsAt`, günün kalan saatleri için `date` ile kapatma |
+| PATCH /api/appointments/calendar/open | Doktor | Aynı alanlarla yeniden açma |
 
-`reason` en fazla 200 karakterlik tek satır metindir.
+`reason` ve `visitReason` en fazla 200 karakterlik tek satır metindir. İkisi de güvenlik geçmişine ve sunucu günlüğüne yazılmaz.
 
 #### Durum geçişleri
 
 | Durum | İşlem | Kim | Koşul | Yeni durum |
 | --- | --- | --- | --- | --- |
-| `pending` | `approve` | Doktor | Saat gelmemiş | `scheduled` |
+| `pending` | `approve` | Doktor | Saat gelmemiş, gün ve saat açık, 60 gün içinde | `scheduled` |
 | `pending` | `reject` | Doktor | Saat gelmemiş | `rejected` |
 | `pending` | `withdraw` | Hasta | Saat gelmemiş | `cancelled` |
 | `scheduled` | `cancel` | Hasta veya doktor | Başlamamış | `cancelled` |
-| `scheduled` | `reschedule` | Doktor | Başlamamış, yeni saat boş | `scheduled` |
+| `scheduled` | `reschedule` | Doktor | Başlamamış, yeni saat boş ve açık | `scheduled` |
 | `scheduled` | `complete` | Doktor | Başlamış | `completed` |
 
 Tablonun dışındaki geçişler 409 döndürür. Eş zamanlı isteklerden yalnızca biri kaydı değiştirir.
@@ -293,7 +299,7 @@ Randevu uçlarında oturumsuz erişim 401, yetersiz rol veya güvenlik doğrulam
 
 ## Hesap menüsü ve güvenlik geçmişi
 
-Hasta menüsünde Randevu al, Randevularım ve Ayarlar, doktor menüsünde Randevular ve Ayarlar bulunur. Ayarlar; Profil, Giriş ve güvenlik ile Hesap hareketleri bölümlerinden oluşur. Güvenlik geçmişi Hesap hareketleri bölümündedir. Eski `#panel`, `#passkeys` ve `#history` bağlantıları ilgili bölüme yönlenir. Görseller ve ikonlar yerel SVG dosyalarıdır.
+Hasta menüsünde Randevu al, Randevularım ve Ayarlar, doktor menüsünde Randevular, Takvim ve Ayarlar bulunur. Ayarlar; Profil, Giriş ve güvenlik ile Hesap hareketleri bölümlerinden oluşur. Güvenlik geçmişi Hesap hareketleri bölümündedir. Eski `#panel`, `#passkeys` ve `#history` bağlantıları ilgili bölüme yönlenir. Görseller ve ikonlar yerel SVG dosyalarıdır.
 
 `GET /api/auth/security-events` yalnızca geçerli oturuma bağlı hesaba ait en yeni 50 kaydı döndürür. Yanıtın `events` dizisinde her kayıt yalnızca `eventType` ve UTC milisaniye cinsinden `createdAt` içerir. İstemci bu değerleri Türkçe açıklama ve Türkiye saatiyle gösterir. Kullanıcı seçimi sorgu parametrelerinden alınmaz. Yanıt önbelleğe alınmaz.
 
