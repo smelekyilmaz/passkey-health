@@ -1,9 +1,14 @@
 import { rateLimit } from 'express-rate-limit';
 
-export function createAuthenticationRateLimit({ limit = 10, windowMs = 15 * 60 * 1000 } = {}) {
+export function createAuthenticationRateLimit({
+  limit = 40,
+  windowMs = 15 * 60 * 1000,
+  skipSuccessfulRequests = false,
+} = {}) {
   return rateLimit({
     windowMs,
     limit,
+    skipSuccessfulRequests,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     handler(req, res) {

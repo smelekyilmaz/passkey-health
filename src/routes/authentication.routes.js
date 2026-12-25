@@ -23,9 +23,12 @@ export function createAuthenticationRouter({ authenticationService, challengeSer
     return next();
   });
   router.use(requestOrigin);
-  router.use(createAuthenticationRateLimit(rateLimitOptions));
-  router.post('/options', controller.options);
-  router.post('/verify', controller.verify);
+  router.post('/options', createAuthenticationRateLimit(rateLimitOptions), controller.options);
+  // Başarılı girişler bu sayaçtan düşülür, yalnızca başarısız doğrulamalar birikir.
+  router.post('/verify', createAuthenticationRateLimit({
+    limit: 10,
+    skipSuccessfulRequests: true,
+  }), controller.verify);
 
   return router;
 }

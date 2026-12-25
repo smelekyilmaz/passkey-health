@@ -319,6 +319,50 @@ describe('Passkey authentication HTTP akışı', () => {
     await beginAuthentication(context).expect(429);
   });
 
+  it('art arda 20 başarılı giriş hız sınırına takılmaz', async () => {
+    const context = createContext({
+      webauthn: { verifyAuthentication: async () => verifiedAuthentication(0) },
+    });
+    for (let i = 0; i < 20; i += 1) {
+      const options = await beginAuthentication(context).expect(200);
+      await verifyAuthentication(context, options.body).expect(200);
+    }
+    assert.equal(countEvents(context.database, 'LOGIN_SUCCESS'), 20);
+  });
+
+  it('10 başarısız doğrulamadan sonra doğru yanıtı da 429 ile reddeder', async () => {
+    let verified = false;
+    const context = createContext({
+      webauthn: { verifyAuthentication: async () => ({ ...verifiedAuthentication(0), verified }) },
+    });
+    const attempt = async (status) => {
+      const options = await beginAuthentication(context).expect(200);
+      return verifyAuthentication(context, options.body).expect(status);
+    };
+    for (let i = 0; i < 5; i += 1) await attempt(400);
+    // Araya giren başarılı giriş önceki başarısız denemeleri silmez.
+    verified = true;
+    await attempt(200);
+    verified = false;
+    for (let i = 0; i < 5; i += 1) await attempt(400);
+
+    verified = true;
+    context.agent = request.agent(context.app);
+    const blocked = await attempt(429);
+    assert.equal(blocked.body.error.code, 'AUTHENTICATION_RATE_LIMITED');
+    assert.match(blocked.body.error.message, /^Çok sayıda giriş isteği gönderildi/);
+    assert.equal((await sessionStatus(context)).body.authenticated, false);
+    assert.equal(countEvents(context.database, 'LOGIN_SUCCESS'), 1);
+    assert.equal(countEvents(context.database, 'LOGIN_FAILED'), 10);
+  });
+
+  it('tamamlanmayan giriş başlatma istekleri 40 istekten sonra 429 alır', async () => {
+    const context = createContext();
+    for (let i = 0; i < 40; i += 1) await beginAuthentication(context).expect(200);
+    const blocked = await beginAuthentication(context).expect(429);
+    assert.equal(blocked.body.error.code, 'AUTHENTICATION_RATE_LIMITED');
+  });
+
   it('başarısız doğrulamada authenticated session oluşturmaz', async () => {
     const context = createContext({
       webauthn: { verifyAuthentication: async () => ({ verified: false }) },

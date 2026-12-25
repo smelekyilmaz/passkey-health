@@ -96,3 +96,7 @@ Hasta ve doktor kayıt seçenekleri ayrıldı. Yerel rol değiştirme betiği 30
 ## Safari yerel çalışma düzeltmesi — 25 Aralık 2026
 
 Yerel HTTP geliştirme ortamında CSP'deki upgrade-insecure-requests yönergesi kaldırıldı. Bu yönerge WebKit'te localhost üzerindeki CSS ve JavaScript dosyalarının yüklenmesini engelliyordu. HTTPS ortamlarında yönerge korunur, diğer güvenlik başlıkları değişmedi. İki test eklendi, 127/127 test geçti. Kontrol WebKit motoruyla yapıldı, Safari uygulamasında denenmedi.
+
+## Giriş hız sınırı düzeltmesi — 25 Aralık 2026
+
+Giriş başlatma ve doğrulama istekleri ayrı sayılır. IP başına 15 dakikada 40 başlatma ve 10 başarısız doğrulama sınırı vardır. Başarılı girişler doğrulama sınırını tüketmez. Önceki ortak sınır yalnızca 5 girişe izin veriyordu. Kayıt sınırı değişmedi. Üç test eklendi, 130/130 test geçti.
