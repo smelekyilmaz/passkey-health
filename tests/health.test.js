@@ -6,6 +6,20 @@ import { createApp } from '../src/app.js';
 
 const app = createApp();
 
+function contentSecurityPolicy(nodeEnv, expectedOrigin) {
+  const { status, stdout, stderr } = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    const { createApp } = await import('./src/app.js');
+    const { default: request } = await import('supertest');
+    const response = await request(createApp()).get('/login.html');
+    console.log('CSP=' + response.headers['content-security-policy']);
+  `], {
+    env: { ...process.env, NODE_ENV: nodeEnv, EXPECTED_ORIGIN: expectedOrigin },
+    encoding: 'utf8',
+  });
+  assert.equal(status, 0, stderr);
+  return stdout.match(/CSP=(.+)/)[1].split(';');
+}
+
 describe('Aşama 0 temel HTTP işlevleri', () => {
   it('health endpoint beklenen uygulama durumunu döndürür', async () => {
     const response = await request(app)
@@ -47,6 +61,19 @@ describe('Aşama 0 temel HTTP işlevleri', () => {
     assert.equal(response.headers['x-content-type-options'], 'nosniff');
     assert.equal(response.headers['x-powered-by'], undefined);
     assert.equal(response.headers['strict-transport-security'], undefined);
+  });
+
+  it('yerel HTTP geliştirmede yalnızca upgrade-insecure-requests yönergesi gönderilmez', () => {
+    const local = contentSecurityPolicy('development', 'http://localhost:3000');
+    const production = contentSecurityPolicy('production', 'https://demo.example.test');
+    assert.ok(!local.includes('upgrade-insecure-requests'));
+    assert.deepEqual(local, production.filter((directive) => directive !== 'upgrade-insecure-requests'));
+  });
+
+  it('HTTPS ortamında upgrade-insecure-requests yönergesi korunur', () => {
+    for (const nodeEnv of ['production', 'development']) {
+      assert.ok(contentSecurityPolicy(nodeEnv, 'https://demo.example.test').includes('upgrade-insecure-requests'));
+    }
   });
 
   it('trust proxy yalnızca açıkça yapılandırılmış tek güvenilen proxy için etkinleşir', () => {

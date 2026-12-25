@@ -57,6 +57,10 @@ export function createApp({
   const helmetOptions = config.nodeEnv === 'production'
     ? {}
     : { strictTransportSecurity: false };
+  // Safari, localhost dosyalarını da HTTPS'e yükselttiği için yerel HTTP'de sayfa yüklenmez.
+  if (config.nodeEnv !== 'production' && new URL(config.expectedOrigin).protocol === 'http:') {
+    helmetOptions.contentSecurityPolicy = { directives: { upgradeInsecureRequests: null } };
+  }
   app.use(helmet(helmetOptions));
   app.use(express.json({ limit: '16kb' }));
   app.use('/api', healthRoutes);

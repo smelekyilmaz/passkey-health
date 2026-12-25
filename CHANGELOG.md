@@ -92,3 +92,7 @@ Başarı bildirimleri birleştirildi. Son anahtar uyarısı kaldırma düğmesin
 ## Aşama 8C — 21 Aralık 2026
 
 Hasta ve doktor kayıt seçenekleri ayrıldı. Yerel rol değiştirme betiği 30 dakikalık tek kullanımlık davet üretir. Migration 005 davet özetlerini saklar. Doktor kaydı WebAuthn doğrulamasıyla birlikte tamamlanır. 125/125 otomatik test ve izole CDP kayıt, giriş ve randevu akışları geçti.
+
+## Safari yerel çalışma düzeltmesi — 25 Aralık 2026
+
+Yerel HTTP geliştirme ortamında CSP'deki upgrade-insecure-requests yönergesi kaldırıldı. Bu yönerge WebKit'te localhost üzerindeki CSS ve JavaScript dosyalarının yüklenmesini engelliyordu. HTTPS ortamlarında yönerge korunur, diğer güvenlik başlıkları değişmedi. İki test eklendi, 127/127 test geçti. Kontrol WebKit motoruyla yapıldı, Safari uygulamasında denenmedi.
