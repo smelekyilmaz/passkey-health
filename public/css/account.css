@@ -13,26 +13,31 @@ body { display: grid; grid-template-columns: 242px minmax(0,1fr); }
 }
 .sidebar nav a:hover { background: var(--canvas); }
 .sidebar nav [aria-current=page] { background: var(--mint); color: #006361; }
-.aside-info { background: linear-gradient(160deg,#d7f5ef,#ecf5ff); border-radius: 18px; padding: 18px; margin-top: auto; }
-.aside-info img { width: 100%; }
-.aside-info p { margin-top: 6px; font-size: 13px; color: #395269; }
 #workspace { width: min(100%,1320px); padding: 0 clamp(22px,3vw,52px) 64px; margin-inline: auto; min-width: 0; }
-.account-header, .identity, .clinic-heading, .actions, #keys h2 { display: flex; align-items: center; gap: 12px; }
-.account-header, .clinic-heading { justify-content: space-between; }
+.account-header, .identity, .view-heading, .actions, #keys h3 { display: flex; align-items: center; gap: 12px; }
+.account-header, .view-heading { justify-content: space-between; }
 .account-header { padding: 22px 0; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
 .identity svg, #keys svg, #events svg { border-radius: 12px; background: var(--mint); color: var(--teal); width: 42px; height: 42px; padding: 10px; }
 .identity p { color: var(--ink); font-weight: 600; }
-.clinic-heading { flex-wrap: wrap; }
-h1 + p, .clinic-heading + p { margin-top: 8px; }
-#management, #history { max-width: 920px; }
+.view-heading { flex-wrap: wrap; }
+h1 + p, h2 + p, .view-heading + p { margin-top: 8px; }
+.heading-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+#settings-menu { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 20px 30px; border-bottom: 1px solid var(--line); }
+#settings-menu a { padding: 11px 14px; color: var(--muted); text-decoration: none; font-size: 15px; border-bottom: 3px solid transparent; margin-bottom: -1px; }
+#settings-menu a:hover { color: var(--ink); }
+#settings-menu [aria-current=page] { color: var(--teal); border-color: var(--teal); }
+#profile { display: grid; grid-template-columns: minmax(110px,auto) 1fr; gap: 14px 24px; margin-top: 20px; }
+#profile dt { color: var(--muted); }
+#profile dd { font-weight: 600; }
+#settings-view, #booking-view { max-width: 920px; }
 #keys, #events { padding: 0; list-style: none; }
-#keys li, #add, #events, dialog, #booking, #visits section {
+#keys li, #add, #events, dialog, #profile, #booking, #visits section {
   border: 1px solid var(--line); background: white; border-radius: 19px; padding: 24px; box-shadow: var(--shadow);
 }
 #add, #events { margin-top: 26px; }
 #keys li { margin: 18px 0; }
-#keys h2 { font-size: 19px; }
-#keys p, #management > p, #history p { font-size: 15px; }
+#keys h3 { font-size: 19px; }
+#keys p, #management > p, #history-section p { font-size: 15px; }
 #keys p { margin-top: 5px; }
 #keys .warning { background: #fff6dd; color: #784916; padding: 12px; border-radius: 9px; margin: 0 0 14px; }
 .actions { margin-top: 12px; flex-wrap: wrap; }
@@ -66,8 +71,7 @@ time { font-size: 14px; color: var(--muted); }
   body { display: block; }
   .sidebar { position: static; height: auto; gap: 16px; padding: 18px 4% 12px; border-bottom: 1px solid var(--line); }
   .sidebar .brand { margin-left: 0; }
-  .aside-info { display: none; }
-  .sidebar nav { grid-template-columns: repeat(3,1fr); gap: 4px; }
+  .sidebar nav { grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
   .sidebar nav a { justify-content: center; text-align: center; }
   #workspace { padding-inline: 4%; }
   .account-header { padding: 13px 0; margin-bottom: 20px; }
@@ -76,10 +80,12 @@ time { font-size: 14px; color: var(--muted); }
   .sidebar nav a { flex-direction: column; font-size: 13px; padding: 9px 3px; line-height: 1.25; }
   .account-header, .identity { gap: 6px; font-size: 14px; }
   .identity svg { display: none; }
-  .account-header button, #refresh, #reload-events { padding: 9px; font-size: 14px; flex-shrink: 0; }
+  #settings-menu { gap: 0; justify-content: space-between; }
+  #settings-menu a { font-size: 14px; padding-inline: 6px; }
+  .account-header button, .refresh, #reload-events { padding: 9px; font-size: 14px; flex-shrink: 0; }
   .actions > * { flex-basis: 100%; }
   .actions input { flex-basis: 100%; }
-  #keys li, #add, #events, dialog, #booking, #visits section { padding: 16px; }
+  #keys li, #add, #events, dialog, #profile, #booking, #visits section { padding: 16px; }
   #events li { grid-template-columns: auto 1fr; gap: 4px 10px; }
   #events svg { grid-row: span 2; }
   #events { padding-block: 0; }

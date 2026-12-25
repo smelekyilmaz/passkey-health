@@ -204,13 +204,13 @@ Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca ko
 3. Terminalde gösterilen tek kullanımlık kodu kopyalayın. Kod 30 dakika geçerlidir. Ekran paylaşımında göstermeyin, sohbete veya loglara yapıştırmayın. Komut yalnızca yerel geliştirme terminalinde çalışır ve mevcut hesapların rolünü değiştirmez.
 4. [Yeni hesap oluştur](http://localhost:3000/register.html) ekranında **Doktor kaydı** seçin. Yeni kullanıcı adı, e-posta, ad soyad, uzmanlık, davet kodu ve Passkey adını girin. Demo için kurgusal bilgiler kullanın.
 5. **Passkey ile kayıt ol** düğmesini seçin. Passkey sağlayıcınızda doktor için ayrı bir kayıt oluşturun, hastanın Passkey'inin üzerine yazmayın. Başarı mesajı sonrasında **Giriş yapın** bağlantısından doktorun Passkey'ini seçin.
-6. Doktor panelini kontrol edin. Çıkış yapıp hasta Passkey'iyle oturum açın. Hasta panelinde **Yenile** ile uzmanlık ve doktor listesini güncelleyin. Uygun bir saatte randevu oluşturun. Doktor hesabıyla randevuyu görüntüleyin. Tamamlama yalnızca başlangıç saatinden itibaren mümkündür.
+6. Doktorun **Randevular** ekranını kontrol edin. Çıkış yapıp hasta Passkey'iyle oturum açın. **Randevu al** ekranında **Yenile** ile uzmanlık ve doktor listesini güncelleyin. Uygun bir saatte randevu oluşturun. Doktor hesabıyla randevuyu görüntüleyin. Tamamlama yalnızca başlangıç saatinden itibaren mümkündür.
 
 Başarısız veya iptal edilen WebAuthn işleminde geçerli kod yeniden girilebilir. Kullanılmış veya süresi dolmuşsa yeni kod üretin. Davet, kodu elinde bulundurana tek doktor kaydı hakkı verir. E-posta sahipliği ve mesleki yeterlilik doğrulanmaz. Bu akış yerel demo içindir.
 
 ## Geçiş anahtarları
 
-Girişten sonra **Hesabım → Geçiş anahtarları** bölümünde ad, oluşturma ve son kullanım tarihi, cihaz türü ve yedekleme durumu görünür. Senkronize edilebilir bir anahtar birden fazla fiziksel cihazda kullanılabilir. Bilinmeyen durumlar ayrıca belirtilir.
+Girişten sonra **Ayarlar → Giriş ve güvenlik** bölümünde ad, oluşturma ve son kullanım tarihi, cihaz türü ve yedekleme durumu görünür. Senkronize edilebilir bir anahtar birden fazla fiziksel cihazda kullanılabilir. Bilinmeyen durumlar ayrıca belirtilir.
 
 1. Yeni Passkey eklemek için ad girin ve mevcut anahtarınızla doğrulayın. 60 saniye içinde kayda devam edip farklı bir sağlayıcı veya güvenlik anahtarı seçin. Yeni kayıt mevcut hesabın WebAuthn kullanıcı kimliğini kullanır.
 2. Adı düzenleyip **İsim değiştir** düğmesine basın. Bu ad yalnızca uygulamadaki kaydı değiştirir.
@@ -236,8 +236,8 @@ Yönetim challenge’ları iki dakika geçerlidir. Bir oturumda yalnızca en son
 
 Yalnızca kurgusal demo hesapları kullanın. Genel kayıt hasta hesabı açar. Doktor listesi boşsa [doktor davet kodu](#doktor-davet-kodu) adımlarını uygulayın. Uzmanlık doktor kayıt formunda girilir.
 
-- Hasta, Hesabım sayfasında kullanıcı adını ve rolünü görür. Uzmanlık, doktor, tarih ve saat seçerek randevu oluşturur. Yaklaşan ve geçmiş kayıtlarını görür. Başlamamış planlı randevusunu iptal edebilir.
-- Doktor bugünkü, sonraki günlerdeki ve geçmiş randevularını görür. Başlangıç saati gelmiş planlı kayıtlarını tamamlayabilir. İki panelde de **Yenile** düğmesi güncel durumu getirir.
+- Hasta, **Randevu al** ekranında uzmanlık, doktor, tarih ve saat seçerek randevu oluşturur. **Randevularım** ekranında yaklaşan ve geçmiş kayıtlarını ayrı sekmelerde görür, geçmişi duruma göre süzer. Başlamamış planlı randevusunu iptal edebilir.
+- Doktor, **Randevular** ekranında tamamlanmayı bekleyen, bugünkü, sonraki günlerdeki ve geçmiş randevularını görür. Başlangıç saati gelmiş planlı kayıtlarını tamamlayabilir. İki rolde de **Yenile** düğmesi güncel durumu getirir.
 - Demo takvimi her gün Türkiye saatiyle 09.00–17.00 arasında 30 dakikalık aralıklar sunar. Son başlangıç 16.30’dur. İptal edilen saat tekrar açılır. Hasta aynı başlangıç saatinde yalnızca bir planlanmış randevu alabilir. Hasta veya doktor adına başka bir kullanıcı işlem yapamaz.
 
 ### Randevu API’si
@@ -257,7 +257,7 @@ Oturumsuz erişim 401, yetersiz rol veya güvenlik doğrulaması 403, bulunamaya
 
 ## Hesap menüsü ve güvenlik geçmişi
 
-Girişten sonra Randevular, Geçiş anahtarları ve Güvenlik geçmişi bağlantılarıyla bölümler arasında geçebilirsiniz. Hasta panelinde sıradaki randevu ve yaklaşan kayıt sayısı, doktor panelinde günün toplamı ve tamamlanan kayıt sayısı görünür. Görseller ve ikonlar yerel SVG dosyalarıdır.
+Hasta menüsünde Randevu al, Randevularım ve Ayarlar, doktor menüsünde Randevular ve Ayarlar bulunur. Ayarlar; Profil, Giriş ve güvenlik ile Hesap hareketleri bölümlerinden oluşur. Güvenlik geçmişi Hesap hareketleri bölümündedir. Eski `#panel`, `#passkeys` ve `#history` bağlantıları ilgili bölüme yönlenir. Görseller ve ikonlar yerel SVG dosyalarıdır.
 
 `GET /api/auth/security-events` yalnızca geçerli oturuma bağlı hesaba ait en yeni 50 kaydı döndürür. Yanıtın `events` dizisinde her kayıt yalnızca `eventType` ve UTC milisaniye cinsinden `createdAt` içerir. İstemci bu değerleri Türkçe açıklama ve Türkiye saatiyle gösterir. Kullanıcı seçimi sorgu parametrelerinden alınmaz. Yanıt önbelleğe alınmaz.
 

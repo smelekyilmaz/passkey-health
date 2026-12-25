@@ -1,3 +1,41 @@
-.auth-content .secondary { margin-top: 12px; }
+.site-header, main, footer { width: min(100% - 40px, 1120px); margin-inline: auto; }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 20px; }
+.site-header nav { display: flex; gap: 8px; }
+main { display: grid; gap: 52px; padding-bottom: 44px; }
+.hero {
+  display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 32px; padding: 44px 6%;
+  border-radius: 28px; background: linear-gradient(148deg,#effbf9,#cef4ef 55%,#d8edf9);
+}
+.hero img { width: 100%; }
+.hero h1 { font-size: clamp(30px, 4.2vw, 50px); margin-block: 12px 14px; }
+.hero p:not(.eyebrow) { color: #36586a; max-width: 440px; }
+.hero .button { margin-top: 24px; min-height: 52px; padding-inline: 26px; font-size: 17px; }
+.hero .hint { font-size: 14px; margin-top: 12px; }
+h2 + p { margin-top: 10px; max-width: 720px; }
+.steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; padding: 0; margin: 20px 0 0; list-style: none; }
+.steps li { padding: 24px; background: white; border: 1px solid var(--line); border-radius: 19px; box-shadow: var(--shadow); }
+.steps svg, .login-note svg { width: 42px; height: 42px; padding: 10px; border-radius: 12px; background: var(--mint); color: var(--teal); }
+.steps h3 { margin-block: 14px 6px; }
+.steps p, .login-note p { font-size: 15px; }
+.login-note { display: flex; gap: 16px; border-top: 1px solid var(--line); padding-top: 28px; }
+.login-note h2 { font-size: 18px; }
+.login-note p { margin-top: 4px; }
+footer { border-top: 1px solid var(--line); padding-block: 20px 36px; }
+footer summary { width: fit-content; color: var(--muted); font-size: 14px; cursor: pointer; }
+.status-list { max-width: 440px; }
 .status-list > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; margin-top: 10px; font-size: 14px; }
 .status-value[data-state=ok] { color: var(--teal); }
+@media (max-width: 800px) {
+  main { gap: 38px; }
+  .hero { grid-template-columns: 1fr; gap: 12px; padding-block: 32px; border-radius: 20px; }
+  .hero img { max-width: 300px; margin-inline: auto; }
+  .steps { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (max-width: 480px) {
+  .site-header { flex-wrap: wrap; }
+  .site-header .brand { font-size: 17px; gap: 7px; }
+  .site-header .brand img { width: 30px; height: 30px; }
+  .site-header nav { gap: 6px; }
+  .site-header .button { padding-inline: 10px; font-size: 14px; }
+  .hero .button { width: 100%; }
+}

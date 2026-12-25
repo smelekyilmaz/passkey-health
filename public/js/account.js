@@ -9,8 +9,16 @@ async function loadAccount() {
     if (!response.ok) throw new Error();
     const { user, csrfToken } = await response.json();
     message.textContent = user.username + ' · ' + (user.role === 'doctor' ? 'Doktor' : 'Hasta');
+    accountRole = user.role;
+    const isDoctor = accountRole === 'doctor';
+    document.querySelector('#booking-link').hidden = isDoctor;
+    document.querySelector('#appointments-label').textContent = isDoctor ? 'Randevular' : 'Randevularım';
+    menu.hidden = false;
+    profile.replaceChildren();
+    addProfileField('Kullanıcı adı', user.username);
+    addProfileField('Rol', isDoctor ? 'Doktor' : 'Hasta');
     loadPasskeys(csrfToken);
-    loadAppointments(user.role, csrfToken);
+    loadAppointments(accountRole, csrfToken);
     window.onhashchange = () => showPanel(true);
     showPanel(false);
     logout.onclick = async () => {
@@ -37,12 +45,27 @@ window.addEventListener('pagehide', () => {
   window.onhashchange = null;
   eventRequest?.abort();
   eventList.replaceChildren();
-  for (const panel of panels) panel.hidden = true;
+  for (const section of [...views, ...settingsSections]) section.hidden = true;
+  menu.hidden = true;
+  profile.replaceChildren();
   message.textContent = '';
   logout.disabled = true;
 });
 
-const panels = ['panel', 'passkeys', 'history'].map((id) => document.getElementById(id));
+const menu = document.querySelector('#menu');
+const profile = document.querySelector('#profile');
+const views = [...document.querySelectorAll('#booking-view, #appointments-view, #settings-view')];
+const settingsSections = [...document.querySelectorAll('#profile-section, #security-section, #history-section')];
+const routes = {
+  '#randevu-al': { view: 'booking-view' },
+  '#randevular': { view: 'appointments-view' },
+  '#ayarlar': { view: 'settings-view', section: 'profile-section', link: '#profil' },
+  '#profil': { view: 'settings-view', section: 'profile-section' },
+  '#guvenlik': { view: 'settings-view', section: 'security-section' },
+  '#hareketler': { view: 'settings-view', section: 'history-section' },
+};
+const oldRoutes = { '#panel': '#randevular', '#passkeys': '#guvenlik', '#history': '#hareketler' };
+let accountRole;
 const eventList = document.querySelector('#events');
 const historyStatus = document.querySelector('#history-status');
 const eventLabels = {
@@ -68,15 +91,33 @@ function uiIcon(name) {
   return svg;
 }
 
-function showPanel(focus) {
-  const active = panels.find((panel) => '#' + panel.id === location.hash) || panels[0];
-  for (const panel of panels) panel.hidden = panel !== active;
-  for (const link of document.querySelectorAll('.sidebar nav a')) {
-    if (link.hash === '#' + active.id) link.setAttribute('aria-current', 'page');
+function addProfileField(label, value) {
+  profile.append(element('dt', label), element('dd', value));
+}
+
+function markCurrent(links, hash) {
+  for (const link of links) {
+    if (link.hash === hash) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
-  if (active.id === 'history') loadEvents();
-  const heading = active.querySelector('h1');
+}
+
+function showPanel(focus) {
+  let hash = oldRoutes[location.hash] || location.hash;
+  if (!Object.hasOwn(routes, hash) || (hash === '#randevu-al' && accountRole === 'doctor')) hash = '#randevular';
+  if (hash !== location.hash) history.replaceState(null, '', hash);
+  const route = routes[hash];
+  for (const view of views) view.hidden = view.id !== route.view;
+  for (const section of settingsSections) section.hidden = section.id !== route.section;
+  markCurrent(menu.querySelectorAll('a'), route.section ? '#ayarlar' : hash);
+  markCurrent(document.querySelectorAll('#settings-menu a'), route.link || hash);
+  if (route.section === 'history-section') loadEvents();
+  clearNotice();
+
+  const view = document.getElementById(route.view);
+  if (!route.section) view.querySelector('.view-heading + p').after(notice);
+  const section = route.section && document.getElementById(route.section);
+  const heading = section && !route.link ? section.querySelector('h2') : view.querySelector('h1');
   document.title = heading.textContent + ' · Passkey Health';
   if (focus) heading.focus({ preventScroll: true });
   window.scrollTo(0, 0);
@@ -122,3 +163,8 @@ async function loadEvents() {
 }
 
 document.querySelector('#reload-events').onclick = loadEvents;
+
+document.querySelector('.skip').onclick = (event) => {
+  event.preventDefault();
+  document.querySelector('#workspace').focus();
+};

@@ -4,51 +4,73 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#effbf9">
-    <meta name="description" content="Passkey Health başlangıç ve sistem durumu sayfası.">
-    <title>Passkey Health</title>
+    <meta name="description" content="Bölüm ve doktor seçin, uygun saati bulun ve klinik randevunuzu çevrim içi alın.">
+    <title>Klinik randevu sistemi · Passkey Health</title>
     <link rel="stylesheet" href="/css/variables.css">
-    <link rel="stylesheet" href="/css/register.css">
     <link rel="stylesheet" href="/css/style.css">
     <script src="/js/app.js" defer></script>
   </head>
   <body>
-    <main class="auth-shell">
-      <div class="identity">
-        <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
-        <img class="art" src="/images/protection.svg" alt="">
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
+      <nav aria-label="Hesap">
+        <a class="button secondary" href="/login.html">Giriş yap</a>
+        <a class="button secondary" href="/register.html">Kayıt ol</a>
+      </nav>
+    </header>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
         <div>
-          <h2>Sağlığınız için güvenli erişim.</h2>
-          <p>Parola gerekmez. Parmak izi ve yüz tanıma bilgileriniz cihazınızda kalır.</p>
+          <p class="eyebrow">Klinik randevu sistemi</p>
+          <h1 id="hero-title">Klinik randevunuzu çevrim içi alın.</h1>
+          <p>Doktorunuzu seçin, uygun saati bulun ve randevularınızı tek yerden takip edin.</p>
+          <a class="button" href="/account.html#randevu-al"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg> Randevu al</a>
+          <p class="hint">Randevu almak için hasta hesabınızla giriş yapmanız gerekir.</p>
         </div>
-      </div>
-      <div class="auth-content">
-        <p class="eyebrow">Klinik randevu sistemi</p>
-        <h1>Randevularınız tek yerde.</h1>
-        <p>Doktorunuzu seçin, uygun bir saat bulun ve randevularınızı takip edin.</p>
-        <a class="button" href="/login.html">Passkey ile giriş yap</a>
-        <a class="button secondary" href="/register.html">Yeni hesap oluştur</a>
-        <details class="support-panel">
-          <summary>Sistem durumu</summary>
-          <dl class="status-list">
-          <div class="status-row">
+        <img src="/images/appointment.svg" alt="">
+      </section>
+      <section aria-labelledby="departments-title">
+        <h2 id="departments-title">Bölümler</h2>
+        <p>Bölümler, klinikte kayıtlı doktorların uzmanlık alanlarından oluşur. Giriş yaptıktan sonra Randevu al ekranında güncel bölümleri ve her bölümün doktorlarını görebilirsiniz.</p>
+      </section>
+      <section aria-labelledby="steps-title">
+        <h2 id="steps-title">Nasıl çalışır?</h2>
+        <ol class="steps">
+          <li><svg aria-hidden="true"><use href="/images/icons.svg#user"/></svg><h3>Doktorunuzu seçin</h3><p>Uzmanlık alanını seçin, o alandaki doktorlardan birini belirleyin.</p></li>
+          <li><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg><h3>Saatinizi belirleyin</h3><p>09.00 ile 17.00 arasındaki 30 dakikalık boş saatlerden birini alın.</p></li>
+          <li><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><h3>Randevunuzu takip edin</h3><p>Yaklaşan ve geçmiş randevularınızı görün, gerekirse başlamadan iptal edin.</p></li>
+        </ol>
+      </section>
+      <section class="login-note" aria-labelledby="login-note-title">
+        <svg aria-hidden="true"><use href="/images/icons.svg#key"/></svg>
+        <div>
+          <h2 id="login-note-title">Parolasız güvenli giriş</h2>
+          <p>Hesabınıza parola yerine geçiş anahtarıyla (Passkey) girersiniz. Parmak izi ve yüz bilginiz cihazınızda kalır.</p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <details>
+        <summary>Sistem durumu</summary>
+        <dl class="status-list">
+          <div>
             <dt>Sunucu bağlantısı</dt>
             <dd id="server-status" class="status-value" data-state="pending" aria-live="polite">Kontrol ediliyor</dd>
           </div>
-          <div class="status-row">
+          <div>
             <dt>WebAuthn tarayıcı desteği</dt>
             <dd id="webauthn-status" class="status-value" data-state="pending">Kontrol ediliyor</dd>
           </div>
-          <div class="status-row">
+          <div>
             <dt>Güvenli bağlam</dt>
             <dd id="context-status" class="status-value" data-state="pending">Kontrol ediliyor</dd>
           </div>
-          <div class="status-row">
+          <div>
             <dt>Uygulama sürümü</dt>
             <dd id="version-status" class="status-value">Yükleniyor</dd>
           </div>
         </dl>
-        </details>
-      </div>
-    </main>
+      </details>
+    </footer>
   </body>
 </html>

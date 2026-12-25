@@ -112,3 +112,7 @@ Başarılı çıkış, oturum sahibinin güvenlik geçmişine "Çıkış yapıld
 ## Belge güncellemesi — 25 Aralık 2026
 
 README ve teknik belgeler güncel kodla karşılaştırıldı. Mimari belgesi yenilendi. Kurulum, ortam değişkenleri, doktor daveti, hız sınırları, test sayısı ve bilinen sınırlamalar düzeltildi. Kod değişmedi.
+
+## Yeni menü ve ayarlar — 25 Aralık 2026
+
+Hasta menüsü Randevu al, Randevularım ve Ayarlar, doktor menüsü Randevular ve Ayarlar olarak düzenlendi. Randevular Yaklaşan ve Geçmiş sekmelerine ayrıldı, geçmişe durum filtresi eklendi. Geçiş anahtarları ve güvenlik geçmişi Ayarlar altına taşındı, eski bağlantılar yeni bölümlere yönlenir. Ana sayfa randevu almayı öne çıkarır. Giriş ve kayıt metinleri kısaltıldı. Sunucu, WebAuthn akışı ve veritabanı değişmedi. 138/138 test geçti.

@@ -40,7 +40,7 @@ function keyRow(key, last, rename, remove) {
     rename(key.id, input.value);
   };
   form.append(input, save, erase);
-  const heading = document.createElement('h2');
+  const heading = document.createElement('h3');
   heading.append(uiIcon('key'), key.name);
   row.append(heading, form);
   const type = { singleDevice: 'Tek cihazlı', multiDevice: 'Senkronize edilebilir' };
