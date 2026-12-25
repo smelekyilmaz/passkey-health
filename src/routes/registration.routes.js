@@ -22,7 +22,8 @@ export function createRegistrationRouter({ registrationService, challengeService
   });
   router.use(requestOrigin);
   router.use(createRegistrationRateLimit(rateLimitOptions));
-  router.post('/options', controller.options);
+  router.post('/options', controller.options(false));
+  router.post('/doctor/options', controller.options(true));
   router.post('/verify', controller.verify);
 
   return router;

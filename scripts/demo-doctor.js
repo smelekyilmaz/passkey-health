@@ -1,19 +1,19 @@
 import { config } from '../src/config/env.js';
 import { openDatabase } from '../src/database/connection.js';
+import { applyMigrations } from '../src/database/migrate.js';
+import { DoctorInviteRepository } from '../src/database/repositories/doctorInvite.repository.js';
 
-const [username, email, specialty = 'Genel Tıp'] = process.argv.slice(2);
 if (config.nodeEnv !== 'development' || !['localhost', '127.0.0.1'].includes(config.host)
-  || config.rpId !== 'localhost' || !username || !email || !specialty.trim() || specialty.length > 80) {
-  throw new Error('Yalnızca yerel geliştirmede demo kullanıcı adı ve e-postasıyla çalıştırın.');
+  || config.rpId !== 'localhost' || config.databasePath === ':memory:'
+  || process.argv.length !== 2 || !process.stdout.isTTY) {
+  throw new Error('Yerel geliştirme terminalinde parametresiz node scripts/demo-doctor.js çalıştırın.');
 }
+
 const database = openDatabase();
 try {
-  const result = database.prepare(`
-    UPDATE users SET role = 'doctor', specialty = ?, updated_at = ?
-    WHERE username = ? AND email = ? AND role = 'patient' AND last_login_at IS NOT NULL
-  `).run(specialty.trim(), Date.now(), username.trim().toLowerCase(), email.trim().toLowerCase());
-  if (!result.changes) throw new Error('Giriş yapmış eşleşen hasta bulunamadı.');
-  console.log('Demo doktor rolü verildi.');
+  applyMigrations(database);
+  const code = new DoctorInviteRepository(database).issue();
+  process.stdout.write(`Tek kullanımlık doktor daveti (30 dakika geçerli)\n${code}\n`);
 } finally {
   database.close();
 }

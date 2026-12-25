@@ -1,3 +1,4 @@
+import { DoctorInviteRepository } from '../database/repositories/doctorInvite.repository.js';
 import { randomBytes } from 'node:crypto';
 import { createRegistrationOptions, verifyRegistration, relyingParty } from '../config/webauthn.js';
 import { SECURITY_EVENT_TYPES } from '../database/repositories/securityEvent.repository.js';
@@ -14,6 +15,11 @@ export class RegistrationServiceError extends Error {
   }
 }
 
+function invalidInvitation() {
+  return new RegistrationServiceError(400, 'INVALID_INVITATION',
+    'Doktor daveti geçersiz, süresi dolmuş veya kullanılmış. Yeni bir davet isteyin.');
+}
+
 export class RegistrationService {
   constructor({
     database,
@@ -24,6 +30,7 @@ export class RegistrationService {
     webauthn = {},
   }) {
     this.database = database;
+    this.invites = new DoctorInviteRepository(database);
     this.userRepository = userRepository;
     this.passkeyRepository = passkeyRepository;
     this.securityEventRepository = securityEventRepository;
@@ -35,7 +42,7 @@ export class RegistrationService {
     };
   }
 
-  async createOptions(input, { sessionId, flowId }) {
+  async createOptions(input, { sessionId, flowId, doctor = false }) {
     let registrationData;
     try {
       registrationData = validateRegistrationInput(input);
@@ -44,6 +51,16 @@ export class RegistrationService {
         throw error;
       }
       throw new RegistrationServiceError(400, 'INVALID_REGISTRATION_INPUT', 'Kayıt bilgilerini kontrol edip yeniden deneyin.');
+    }
+
+    if (doctor) {
+      const specialty = typeof input.specialty === 'string' ? input.specialty.trim() : '';
+      if (!registrationData.displayName || !specialty || specialty.length > 80 || /[\u0000-\u001f\u007f]/.test(specialty)) {
+        throw new RegistrationValidationError('Ad soyad ve uzmanlık alanını kontrol edin.');
+      }
+      const inviteDigest = this.invites.findActive(input.inviteCode);
+      if (!inviteDigest) throw invalidInvitation();
+      registrationData.doctor = { specialty, inviteDigest };
     }
 
     if (this.userRepository.findUserByUsername(registrationData.username)
@@ -130,12 +147,20 @@ export class RegistrationService {
 
     try {
       const persistVerifiedRegistration = this.database.transaction(() => {
+        const { doctor } = pending.registrationData;
+        if (doctor && !this.invites.consume(doctor.inviteDigest)) throw invalidInvitation();
+
         const user = this.userRepository.createUser({
           username: pending.registrationData.username,
           email: pending.registrationData.email,
           displayName: pending.registrationData.displayName,
           webAuthnUserId: pending.registrationData.webAuthnUserId,
         });
+
+        if (doctor) {
+          this.database.prepare("UPDATE users SET role = 'doctor', specialty = ? WHERE id = ?")
+            .run(doctor.specialty, user.id);
+        }
 
         this.passkeyRepository.createPasskey({
           userId: user.id,
@@ -160,6 +185,7 @@ export class RegistrationService {
       persistVerifiedRegistration.immediate();
     } catch (error) {
       this.recordFailedRegistration();
+      if (error instanceof RegistrationServiceError) throw error;
       if (error?.code === 'SQLITE_CONSTRAINT_UNIQUE') {
         throw new RegistrationServiceError(
           409,

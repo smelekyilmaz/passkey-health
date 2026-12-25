@@ -36,3 +36,16 @@ body { min-height: 100vh; display: grid; place-items: center; padding: 36px 5%; 
   .auth-content { padding: 28px 6%; }
   .support-panel { margin-top: 20px; }
 }
+
+.registration-types {
+  display: grid; grid-template-columns: 1fr 1fr; padding: 4px;
+  margin: 16px 0; border-radius: 14px; background: #edf5f7;
+}
+.registration-types a {
+  display: grid; place-items: center; min-height: 44px; padding: 6px;
+  border-radius: 10px; text-decoration: none; font-size: 15px; color: var(--ink);
+}
+.registration-types a[aria-current] { background: var(--teal); color: white; }
+.registration-types a:hover { text-decoration: underline; }
+#doctor-fields { border: 0; margin: 0; padding: 0; min-width: 0; }
+#doctor-fields legend { position: absolute; clip-path: inset(50%); }

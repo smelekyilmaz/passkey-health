@@ -11,6 +11,7 @@ import {
 } from '../src/config/webauthn.js';
 import { PasskeyRepository } from '../src/database/repositories/passkey.repository.js';
 import { SecurityEventRepository } from '../src/database/repositories/securityEvent.repository.js';
+import { DoctorInviteRepository } from '../src/database/repositories/doctorInvite.repository.js';
 import { UserRepository } from '../src/database/repositories/user.repository.js';
 import { ChallengeService } from '../src/services/challenge.service.js';
 import { RegistrationService } from '../src/services/registration.service.js';
@@ -395,4 +396,87 @@ it('genel kayıt doctor seçimini yok sayar', async () => {
   const options = await beginRegistration(context, { ...validInput, role: 'doctor' }).expect(200);
   await verifyRegistration(context, options.body).expect(201);
   assert.equal(context.database.prepare('SELECT role FROM users').get().role, 'patient');
+});
+
+describe('Davetli doktor kaydı', () => {
+  function setup() {
+    const context = createContext({ webauthn: { verifyRegistration: async () => verifiedRegistration() } });
+    const invites = new DoctorInviteRepository(context.database);
+    const inviteCode = invites.issue();
+    const input = { ...validInput, specialty: ' Kardiyoloji ', inviteCode };
+    return { context, invites, input };
+  }
+
+  function start(context, input) {
+    return context.agent.post('/api/auth/register/doctor/options').set('Origin', origin).send(input);
+  }
+
+  it('davet özeti saklanır, kod yanıta dönmez ve yalnızca doğrulama sonrası tüketilir', async () => {
+    const { context, invites, input } = setup();
+    const { database } = context;
+    const options = await start(context, input).expect(200);
+    assert.ok(!options.text.includes(input.inviteCode));
+    assert.ok(!database.serialize().includes(Buffer.from(input.inviteCode)));
+    assert.ok(invites.findActive(input.inviteCode));
+    assert.equal(database.prepare('SELECT count(*) AS n FROM users').get().n, 0);
+    await verifyRegistration(context, options.body).expect(201);
+    assert.deepEqual(database.prepare('SELECT role, specialty FROM users').get(),
+      { role: 'doctor', specialty: 'Kardiyoloji' });
+    assert.equal(invites.findActive(input.inviteCode), null);
+    await start(context, input).expect(400);
+  });
+
+  it('eksik, bilinmeyen ve süresi dolmuş davetler ile eksik doktor bilgilerini reddeder', async () => {
+    const { context, input } = setup();
+    for (const fields of [{ inviteCode: undefined }, { inviteCode: 'x'.repeat(43) },
+      { specialty: ' ' }, { specialty: 'a'.repeat(81) }, { displayName: '' }]) {
+      await start(context, { ...input, ...fields }).expect(400);
+    }
+    context.database.prepare('UPDATE doctor_invites SET expires_at = ?').run(Date.now());
+    await start(context, input).expect(400);
+  });
+
+  it('WebAuthn sırasında süresi dolan kodla hesap açılmaz', async () => {
+    const { context, input } = setup();
+    const { body } = await start(context, input).expect(200);
+    context.database.prepare('UPDATE doctor_invites SET expires_at = ?').run(Date.now());
+    await verifyRegistration(context, body).expect(400);
+    assert.equal(context.database.prepare('SELECT count(*) AS n FROM users').get().n, 0);
+  });
+
+  it('iki ayrı oturum aynı daveti eş zamanlı doğruladığında yalnızca biri başarılı olur', async () => {
+    const { context, input } = setup();
+    const other = { agent: request.agent(context.app) };
+    const first = await start(context, input).expect(200);
+    const second = await start(other, { ...input, username: 'second', email: 'second@example.test' }).expect(200);
+    const results = await Promise.all([
+      verifyRegistration(context, first.body), verifyRegistration(other, second.body),
+    ]);
+    assert.deepEqual(results.map((r) => r.status).sort(), [201, 400]);
+    assert.equal(results.find((r) => r.status === 400).body.error.code, 'INVALID_INVITATION');
+    assert.equal(context.database.prepare("SELECT count(*) AS n FROM users WHERE role = 'doctor'").get().n, 1);
+  });
+
+  it('başarısız WebAuthn ve kayıt hatası daveti tüketmez', async () => {
+    const { context, input, invites } = setup();
+    context.registrationService.webauthn.verifyRegistration = async () => ({ verified: false });
+    const first = await start(context, input).expect(200);
+    await verifyRegistration(context, first.body).expect(400);
+    assert.ok(invites.findActive(input.inviteCode));
+    context.registrationService.webauthn.verifyRegistration = async () => verifiedRegistration();
+    context.database.exec("CREATE TRIGGER fail_insert BEFORE INSERT ON passkeys BEGIN SELECT RAISE(ABORT, 'test'); END");
+    const second = await start(context, input).expect(200);
+    await verifyRegistration(context, second.body).expect(500);
+    assert.ok(invites.findActive(input.inviteCode));
+    assert.equal(context.database.prepare('SELECT count(*) AS n FROM users').get().n, 0);
+  });
+
+  it('hasta kaydında davet ve rol alanları yetki vermez', async () => {
+    const { context, input, invites } = setup();
+    const { body } = await beginRegistration(context, { ...input, role: 'doctor', doctor: true }).expect(200);
+    await verifyRegistration(context, body).expect(201);
+    assert.deepEqual(context.database.prepare('SELECT role, specialty FROM users').get(),
+      { role: 'patient', specialty: null });
+    assert.ok(invites.findActive(input.inviteCode));
+  });
 });

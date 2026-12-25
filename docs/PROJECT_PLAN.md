@@ -13,6 +13,7 @@ Passkey Health, klinik randevu yönetimi senaryosunda gerçek WebAuthn Passkey k
 - [x] **Aşama 6 - Kullanıcı paneli:** Hasta ve doktor panelleri ile klinik randevu yönetimi.
 - [x] **Aşama 7 - Güvenlik geçmişi:** Kayıtlı hesap olaylarının gösterimi ve erişilebilir, responsive e-sağlık arayüzü.
 - [x] **Aşama 8 - Nihai güvenlik ve entegrasyon testleri** — [Sonuçlar ve sınırlamalar](FINAL_SECURITY_REVIEW.md).
+- [x] **Aşama 8C - Ayrı kayıt akışları** — Hasta kaydı ve tek kullanımlık davetle doktor kaydı.
 - [ ] **Aşama 9 - Güvenlik kontrolleri:** Güvenlik gereksinimlerinin gözden geçirilmesi ve testleri.
 - [ ] **Aşama 10 - Entegrasyon ve fonksiyon testleri:** Akışlar arası regresyon ve kabul testleri.
 - [ ] **Aşama 11 - Teknik dokümantasyon:** Proje raporu ve UML diyagramları.

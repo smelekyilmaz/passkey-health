@@ -40,7 +40,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name
     `).all().map((row) => row.name);
 
-    assert.deepEqual(tableNames, ['appointments', 'passkeys', 'schema_migrations', 'security_events', 'users']);
+    assert.deepEqual(tableNames, ['appointments', 'doctor_invites', 'passkeys', 'schema_migrations', 'security_events', 'users']);
     assert.equal(database.prepare(
       'SELECT COUNT(*) AS count FROM schema_migrations WHERE version = 1 AND name = ?',
     ).get('initial_schema').count, 1);
@@ -74,7 +74,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 4);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 5);
   });
 
   it('004 mevcut doktoru ve hastayı korur, yalnızca doktora uzmanlık atar', () => {

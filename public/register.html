@@ -22,18 +22,30 @@
         </div>
       </div>
       <div class="auth-content">
-        <p class="eyebrow">Hasta kaydı</p>
+        <p class="eyebrow">Passkey Health</p>
         <h1 id="register-title">Hesap oluşturun</h1>
-        <p>Bilgilerinizi girin ve cihazınızda bir geçiş anahtarı oluşturun.</p>
-        <form id="registration-form" novalidate>
+        <nav class="registration-types" aria-label="Hesap türü">
+          <a href="/register.html" id="patient-link">Hasta kaydı</a>
+          <a href="/register.html?type=doctor" id="doctor-link">Doktor kaydı</a>
+        </nav>
+        <p id="registration-help">Bilgilerinizi girin ve cihazınızda bir geçiş anahtarı oluşturun.</p>
+        <form id="registration-form" method="post" novalidate>
           <label for="username">Kullanıcı adı</label>
           <input id="username" name="username" type="text" autocomplete="username" minlength="3" maxlength="32" required>
 
           <label for="email">E-posta adresi</label>
           <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
 
-          <label for="displayName">Görünen ad <span class="optional">İsteğe bağlı</span></label>
+          <label id="name-label" for="displayName">Görünen ad <span class="optional">İsteğe bağlı</span></label>
           <input id="displayName" name="displayName" type="text" autocomplete="name" maxlength="80">
+
+          <fieldset id="doctor-fields" hidden disabled>
+            <legend>Doktor bilgileri</legend>
+            <label for="specialty">Uzmanlık alanı</label>
+            <input id="specialty" name="specialty" maxlength="80" placeholder="Örn. Kardiyoloji" required>
+            <label for="inviteCode">Doktor davet kodu</label>
+            <input id="inviteCode" type="password" autocomplete="one-time-code" spellcheck="false" required>
+          </fieldset>
 
           <label for="passkeyName">Passkey adı</label>
           <input id="passkeyName" name="passkeyName" type="text" autocomplete="off" maxlength="80" value="Kişisel Passkey" required>

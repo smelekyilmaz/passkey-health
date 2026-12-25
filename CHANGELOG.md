@@ -88,3 +88,7 @@ Başarı bildirimleri birleştirildi. Son anahtar uyarısı kaldırma düğmesin
 ## Aşama 8 — 21 Aralık 2026
 
 500 hatalarında ham hata nesnesinin günlüğe yazılması önlendi. İmzalı WebAuthn giriş senaryoları ve hata gizliliği testiyle 119/119 test geçti. İzole klinik ve iki anahtarlı CDP akışları ile üretim sınırlamaları belgelendi.
+
+## Aşama 8C — 21 Aralık 2026
+
+Hasta ve doktor kayıt seçenekleri ayrıldı. Yerel rol değiştirme betiği 30 dakikalık tek kullanımlık davet üretir. Migration 005 davet özetlerini saklar. Doktor kaydı WebAuthn doğrulamasıyla birlikte tamamlanır. 125/125 otomatik test ve izole CDP kayıt, giriş ve randevu akışları geçti.

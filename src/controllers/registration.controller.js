@@ -22,7 +22,7 @@ function destroySession(req) {
 
 export function createRegistrationController({ registrationService, challengeService }) {
   return {
-    options: async (req, res) => {
+    options: (doctor) => async (req, res) => {
       const oldSessionId = req.sessionID;
       if (oldSessionId) {
         challengeService.discard(oldSessionId);
@@ -34,6 +34,7 @@ export function createRegistrationController({ registrationService, challengeSer
         });
         const flowId = randomBytes(32).toString('base64url');
         const result = await registrationService.createOptions(req.body, {
+          doctor,
           sessionId: req.sessionID,
           flowId,
         });

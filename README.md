@@ -154,6 +154,7 @@ Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E d
 - [x] Aşama 6: Hasta ve doktor panelleri, randevu yönetimi
 - [x] Aşama 7: E-sağlık arayüzü ve güvenlik geçmişi
 - [x] Aşama 8: [Nihai güvenlik ve entegrasyon testleri](docs/FINAL_SECURITY_REVIEW.md) — 119/119 geçti. Üretim sınırlamaları sürüyor.
+- [x] Aşama 8C: Hasta ve davetli doktor kaydı
 - [ ] Aşama 9-12: Güvenlik, entegrasyon testleri, rapor ve sunum
 
 ## 17. Mevcut geliştirme durumu
@@ -179,16 +180,21 @@ Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca ko
 - `GET /api/auth/patient` ve `GET /api/auth/doctor` yalnızca ilgili role açıktır. Oturum yoksa 401, rol uyuşmazsa 403 döner.
 - `POST /api/auth/logout` aynı origin ve `X-CSRF-Token` gerektirir. Başarıda sunucu oturumu ve cookie silinir, 204 döner.
 
-### Yerel doktor demosu
+### Aşama 8C — Yerel doktor daveti ve Bitwarden
 
-002 migration'ı mevcut hesaplara patient rolü verir. Yeni kayıtlar da patient olur. Ayrı bir demo hesabı kaydedin, Passkey ile girişini doğrulayıp çıkın ve sunucuyu durdurun. Yalnızca kendi doğruladığınız demo hesabınız için aynı yerel DB ile aşağıdaki komutu çalıştırın. Örnek değerleri değiştirin.
+1. Proje kökünde sunucuyu `npm start` ile çalıştırın. Açık bir hasta oturumunuz varsa çıkış yapın.
+2. Aynı proje ve aynı yerel veritabanı ile ikinci bir yetkili terminalde aşağıdaki komutu çalıştırın.
 
-```sh
-node scripts/demo-doctor.js demo.doctor doctor@example.test "Kardiyoloji"
-npm start
-```
+   ```sh
+   node scripts/demo-doctor.js
+   ```
 
-Komut yalnızca localhost geliştirme ortamında eşleşen, daha önce giriş yapmış hastanın rolünü kalıcı olarak değiştirir. Tekrar girişte Hesabım sayfasında Doktor görünür.
+3. Terminalde gösterilen tek kullanımlık kodu kopyalayın. Kod 30 dakika geçerlidir. Ekran paylaşımında göstermeyin, sohbete veya loglara yapıştırmayın. Komut yalnızca yerel geliştirme terminalinde çalışır ve mevcut hesapların rolünü değiştirmez.
+4. [Yeni hesap oluştur](http://localhost:3000/register.html) ekranında **Doktor kaydı** seçin. Yeni kullanıcı adı, e-posta, ad soyad, uzmanlık, davet kodu ve Passkey adını girin. Demo için kurgusal bilgiler kullanın.
+5. **Passkey ile kayıt ol** düğmesini seçin. Bitwarden'da yeni doktor hesabı için ayrı bir kayıt oluşturun. Hastanın Passkey kaydını değiştirmeyin. Başarı mesajı sonrasında **Giriş yapın** bağlantısından doktorun Passkey'ini seçin.
+6. Doktor panelini kontrol edin. Çıkış yapıp hasta Passkey'iyle oturum açın. Hasta panelinde **Yenile** ile uzmanlık ve doktor listesini güncelleyin. Uygun bir saatte randevu oluşturun. Doktor hesabıyla randevuyu görüntüleyin. Tamamlama yalnızca başlangıç saatinden itibaren mümkündür.
+
+Başarısız veya iptal edilen WebAuthn işleminde geçerli kod yeniden girilebilir. Kullanılmış veya süresi dolmuşsa yeni kod üretin. Davet, kodu elinde bulundurana tek doktor kaydı hakkı verir. E-posta sahipliği ve mesleki yeterlilik doğrulanmaz. Bu akış yerel demo içindir.
 
 ## Aşama 5 — Geçiş Anahtarlarım
 

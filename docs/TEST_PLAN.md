@@ -119,3 +119,9 @@ Bellek içi SQLite ve sanal CTAP2 ile kayıt, giriş, randevu oluşturma, tamaml
 ## Aşama 8 — Nihai doğrulama
 
 112 mevcut test, 6 imzalı sentetik giriş senaryosu ve 1 hata gizliliği testi geçti. Üretim cookie testi ayrıca çalıştırıldı. İki bağımsız CDP koşusu ve SQLite sonuçları [nihai incelemede](FINAL_SECURITY_REVIEW.md) yer alır. Gerçek cihaz, Bitwarden ve ekran okuyucu bu turda denenmedi.
+
+## Aşama 8C — Davetli doktor kaydı
+
+125/125 otomatik test geçti. Altı yeni HTTP testi mevcut kayıt doğrulayıcı taklidini kullanır. Davet gizliliği, geçersiz ve eksik bilgi, başlangıçta ve doğrulama sırasında süre aşımı, tekrar kullanım, iki ayrı oturumun yarışması, doğrulama ve yazma hatalarında geri alma, hasta rolünün korunması sınandı. CLI ayrı geçici SQLite dosyasında terminalden çalıştırıldı ve saklanan özet kontrol edildi.
+
+İzole Chromium CDP ve sanal CTAP2 ile davetli doktor ve hasta kayıtları 201, ortak girişler 200 döndü. Uzmanlık ve doktor seçimi, randevu oluşturma, iptal, tekrar alma, doktorun tamamlaması ve hastanın sonucu görmesi geçti. SQLite bütünlük ve dış anahtar kontrolleri geçti. İki formda 320, 375, 768, 1024 ve 1440 px için yatay taşma ve otomatik axe ihlali görülmedi. Gerçek Bitwarden, fiziksel cihaz ve ekran okuyucu bu turda denenmedi.

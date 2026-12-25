@@ -69,6 +69,7 @@ Senkronize Passkey credential'ı ile fiziksel cihazı aynı kavram gibi sunma; d
 - [x] Aşama 6: Hasta ve doktor panelleri, randevu yönetimi
 - [x] Aşama 7: Erişilebilir e-sağlık arayüzü ve güvenlik geçmişi
 - [x] Aşama 8: Nihai güvenlik ve entegrasyon testleri
+- [x] Aşama 8C: Hasta ve davetli doktor kaydı
 - [ ] Aşama 9: Güvenlik kontrolleri
 - [ ] Aşama 10: Entegrasyon ve fonksiyon testleri
 - [ ] Aşama 11: Teknik dokümantasyon
@@ -95,7 +96,7 @@ data/                   Yerel veritabanı dosyaları
 
 ## Test kuralları
 
-- Oturum 30 dakika hareketsizlikte veya 8 saatte biter. Rol her korumalı istekte DB üzerinden doğrulanır. Genel kayıt yalnızca patient oluşturur. Oturum kimliği ve token loglanmaz.
+- Oturum 30 dakika hareketsizlikte veya 8 saatte biter. Rol her korumalı istekte DB üzerinden doğrulanır. Genel kayıt yalnızca patient oluşturur. Doktor kaydı için süreli davet aynı IMMEDIATE transaction içinde tüketilir. Oturum kimliği ve token loglanmaz.
 - Registration testlerinde verifier stub kullanılmışsa bunu gerçek authenticator doğrulaması gibi raporlama.
 - Challenge/session state production'da çok süreçli dağıtıma uygun paylaşılmış store'a geçirilmeden kullanılmamalıdır.
 

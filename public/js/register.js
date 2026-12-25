@@ -5,6 +5,19 @@ const message = document.querySelector('#registration-message');
 const supportMessage = document.querySelector('#webauthn-status');
 const platformMessage = document.querySelector('#platform-status');
 
+const doctor = new URLSearchParams(location.search).get('type') === 'doctor';
+const inviteCode = form.querySelector('#inviteCode');
+document.querySelector(doctor ? '#doctor-link' : '#patient-link').setAttribute('aria-current', 'page');
+if (doctor) {
+  document.querySelector('#registration-help').textContent =
+    'Doktor kaydı için size verilen tek kullanımlık davet kodunu girin.';
+  form.querySelector('#name-label').textContent = 'Ad soyad';
+  form.querySelector('#displayName').required = true;
+  const fields = form.querySelector('#doctor-fields');
+  fields.hidden = false;
+  fields.disabled = false;
+}
+
 function showMessage(text, state) {
   message.textContent = text;
   message.dataset.state = state;
@@ -91,13 +104,16 @@ form.addEventListener('submit', async (event) => {
   setBusy(true);
   try {
     const input = Object.fromEntries(new FormData(form).entries());
-    const optionsResponse = await fetch('/api/auth/register/options', {
+    if (doctor) input.inviteCode = inviteCode.value.trim();
+    const endpoint = doctor ? '/api/auth/register/doctor/options' : '/api/auth/register/options';
+    const optionsResponse = await fetch(endpoint, {
       method: 'POST',
       credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(input),
     });
     const optionsResult = await readJsonResponse(optionsResponse);
+    inviteCode.value = '';
     const registrationResponse = await window.SimpleWebAuthnBrowser.startRegistration({
       optionsJSON: optionsResult.options,
     });

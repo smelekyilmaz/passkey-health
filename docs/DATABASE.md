@@ -163,3 +163,7 @@ Kurulu paket `@simplewebauthn/server 14.2.0`'dır. Kurulu `esm/types/index.d.ts`
 ## Test ve doğrulama
 
 `npm test` bellek veya geçici dosyada çalışan repository/migration testlerini ve Aşama 0 HTTP regresyon testlerini birlikte çalıştırır. Aşama 1 doğrulamasında 33 test geçti; audit sıfır açıklık bildirdi. Geliştirme DB'sinde `PRAGMA integrity_check` sonucu `ok`, `PRAGMA foreign_key_check` sonucu boş çıktı. Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.
+
+## 005 — Doktor davetleri
+
+doctor_invites tablosu 32 bayt rastgele kodun SHA-256 özetini (digest, BLOB birincil anahtar), son geçerlilik zamanını (expires_at) ve kullanım zamanını (used_at, başlangıçta NULL) tutar. Zamanlar UTC Unix milisaniyesidir. Migration mevcut kullanıcı, Passkey ve randevu kayıtlarını değiştirmez. Davet yalnızca süresi dolmamış ve kullanılmamışsa koşullu UPDATE ile tüketilir. İşlem hesap, rol, uzmanlık, Passkey ve başarı olayıyla birlikte geri alınabilir.

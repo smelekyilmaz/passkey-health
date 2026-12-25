@@ -149,3 +149,9 @@ Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek attestation
 ## Bilinen uyumluluk ve doğrulama durumu
 
 macOS 12.7.6 ve Intel x64 sistem bilgisi biliniyor; WebAuthn API desteği işletim sistemi mimarisinden tek başına çıkarılamaz. Android Chrome üzerinde HTTPS tunnel ile gerçek parmak izi Passkey kaydı tamamlandı. MacBook Chrome + Bitwarden gerçek discoverable giriş testi ayrı doğrulama olarak tutulur; diğer cihaz ve tarayıcılar için uyumluluk otomatik olarak varsayılmaz.
+
+## Aşama 8C — Doktor daveti
+
+Hasta kaydı POST /api/auth/register/options üzerinden devam eder. İstemcinin rol alanı dikkate alınmaz. POST /api/auth/register/doctor/options ayrıca displayName, specialty ve inviteCode ister. Ortak Origin, JSON ve hız sınırı uygulanır. Sunucu davetin özetini ve uzmanlığı geçici kayıt durumuna bağlar. Davet kodu WebAuthn seçeneklerine veya yanıta eklenmez.
+
+Ortak POST /api/auth/register/verify oturum, CSRF, challenge ve WebAuthn doğrulamasından sonra daveti tekrar kontrol eder. IMMEDIATE transaction içinde tek satır güncellenemezse doktor kaydı reddedilir. Aynı kodla iki geçerli işlem yarışsa da yalnızca biri tamamlanır. Kod üretme yetkisi yerel terminale ve SQLite dosyasına yazma erişimine dayanır. [Bitwarden adımları](../README.md) yerel demo içindir.
