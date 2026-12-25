@@ -11,6 +11,9 @@ export class AppointmentRepository {
       SELECT starts_at FROM appointments
       WHERE doctor_id = ? AND status = 'scheduled' AND starts_at BETWEEN ? AND ?
     `).pluck();
+    this.patientBusy = database.prepare(`
+      SELECT 1 FROM appointments WHERE patient_id = ? AND starts_at = ? AND status = 'scheduled'
+    `);
     const summary = `
       SELECT a.id, a.starts_at AS startsAt, a.status,
              COALESCE(d.specialty, 'Genel Tıp') AS specialty

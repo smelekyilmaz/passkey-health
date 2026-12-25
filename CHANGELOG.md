@@ -100,3 +100,7 @@ Yerel HTTP geliştirme ortamında CSP'deki upgrade-insecure-requests yönergesi 
 ## Giriş hız sınırı düzeltmesi — 25 Aralık 2026
 
 Giriş başlatma ve doğrulama istekleri ayrı sayılır. IP başına 15 dakikada 40 başlatma ve 10 başarısız doğrulama sınırı vardır. Başarılı girişler doğrulama sınırını tüketmez. Önceki ortak sınır yalnızca 5 girişe izin veriyordu. Kayıt sınırı değişmedi. Üç test eklendi, 130/130 test geçti.
+
+## Hasta randevu çakışması düzeltmesi — 25 Aralık 2026
+
+Hasta aynı başlangıç zamanında yalnızca bir planlanmış randevu alabilir. Kural serviste ve migration 006 ile veritabanında uygulanır. Çakışmada 409 ve Türkçe mesaj döner. İptal edilen randevunun saati yeniden alınabilir. Testler eklendi, 135/135 test geçti.

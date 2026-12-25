@@ -136,6 +136,8 @@ Credential kimliği için unique kısıtı tüm kullanıcılar arasında tekrar 
 
 Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `PASSKEY_ADDED`, `PASSKEY_RENAMED`, `PASSKEY_REMOVED`, `PASSKEY_FAILED`, `LOGOUT`. Başarı/failure eşleşmesi repository ve SQL `CHECK` ile denetlenir. Session ID, cookie, challenge, private key, token, ham WebAuthn yanıtı, gizli değer, IP ve tarayıcı parmak izi saklanmaz.
 
+006 migration’ı `appointments_patient_active_slot` kısmi benzersiz indeksini ekler. Bir hastanın aynı başlangıç zamanında yalnızca bir `scheduled` kaydı olabilir. İptal edilen kayıtlar indekse girmez. Servis aynı kuralı INSERT öncesinde, aynı IMMEDIATE transaction içinde denetler ve 409 döner. Migration çakışan eski kayıt bulursa uygulanmaz ve veriyi değiştirmez.
+
 ### `schema_migrations`
 
 `version` primary key, `name` unique ve `applied_at` milisaniye timestamp sütunlarını tutar. Tablo migration runner tarafından transaction içinde oluşturulur.

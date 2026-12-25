@@ -74,7 +74,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 5);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 6);
   });
 
   it('004 mevcut doktoru ve hastayı korur, yalnızca doktora uzmanlık atar', () => {
@@ -95,6 +95,51 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     ]);
     assert.equal(database.prepare('SELECT count(*) AS n FROM appointments').get().n, 0);
     assert.deepEqual(database.pragma('foreign_key_check'), []);
+  });
+
+  describe('006 hasta ve saat tekilliği', () => {
+    function createVersionFive() {
+      const database = openMemoryDatabase();
+      openDatabases.add(database);
+      applyMigrations(database, loadMigrations().slice(0, 5));
+      const user = database.prepare(`
+        INSERT INTO users (webauthn_user_id, username, email, role, created_at, updated_at)
+        VALUES (@name, @name, @name || '@example.test', @role, 1, 1)
+      `);
+      user.run({ name: 'patient', role: 'patient' });
+      user.run({ name: 'doctor-a', role: 'doctor' });
+      user.run({ name: 'doctor-b', role: 'doctor' });
+      const book = (doctorId, status = 'scheduled') => database.prepare(`
+        INSERT INTO appointments (patient_id, doctor_id, starts_at, status, created_at, updated_at)
+        VALUES (1, ?, 1800000, ?, 1, 1)
+      `).run(doctorId, status);
+      return { database, book };
+    }
+
+    it('önceki şemadaki kayıtları korur ve ikinci planlanmış kaydı veritabanında engeller', () => {
+      const { database, book } = createVersionFive();
+      book(2, 'cancelled');
+      book(2);
+      const before = database.prepare('SELECT * FROM appointments').all();
+      applyMigrations(database);
+
+      assert.deepEqual(database.prepare('SELECT * FROM appointments').all(), before);
+      assert.throws(() => book(3), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
+      book(3, 'cancelled');
+      assert.equal(database.pragma('integrity_check', { simple: true }), 'ok');
+      assert.deepEqual(database.pragma('foreign_key_check'), []);
+    });
+
+    it('çakışan eski kayıt varsa uygulanmaz ve kayıtları değiştirmez', () => {
+      const { database, book } = createVersionFive();
+      book(2);
+      book(3);
+      const before = database.prepare('SELECT * FROM appointments').all();
+
+      assert.throws(() => applyMigrations(database), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
+      assert.deepEqual(database.prepare('SELECT * FROM appointments').all(), before);
+      assert.equal(database.prepare('SELECT max(version) AS version FROM schema_migrations').get().version, 5);
+    });
   });
 
   it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {

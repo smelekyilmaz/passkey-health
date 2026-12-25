@@ -109,12 +109,59 @@ it('geçmiş, geçersiz tarih, mesai dışı saat ve aralık dışı dakika redd
   await patient.book().expect(400);
 });
 
-it('aynı doktor ve saat doluysa ikinci kayıt reddedilir, farklı doktor seçilebilir', async (t) => {
-  const { patient, login } = await setup(t);
+function savedAppointments(database) {
+  return database.prepare(`
+    SELECT patient_id AS patient, doctor_id AS doctor, starts_at AS startsAt, status
+    FROM appointments ORDER BY id
+  `).all();
+}
+
+it('aynı doktor ve saat doluysa başka hasta reddedilir, farklı doktordan alabilir', async (t) => {
+  const { patient, doctor, login, database } = await setup(t);
   const second = await login('second', 'doctor');
+  const other = await login('other', 'patient');
   await patient.book().expect(201);
-  await patient.book().expect(409);
+  const { body } = await other.book().expect(409);
+  assert.equal(body.message, 'Bu saat artık dolu. Başka bir saat seçin.');
+  await other.book({ doctorId: second.id }).expect(201);
+  assert.deepEqual(savedAppointments(database), [
+    { patient: patient.id, doctor: doctor.id, startsAt, status: 'scheduled' },
+    { patient: other.id, doctor: second.id, startsAt, status: 'scheduled' },
+  ]);
+});
+
+it('hasta aynı saate ikinci doktordan randevu alamaz, farklı saate alabilir', async (t) => {
+  const { patient, doctor, login, database } = await setup(t);
+  const second = await login('second', 'doctor');
+  const first = { patient: patient.id, doctor: doctor.id, startsAt, status: 'scheduled' };
+  await patient.book().expect(201);
+  const { body } = await patient.book({ doctorId: second.id }).expect(409);
+  assert.equal(body.message, 'Bu saatte başka bir randevunuz var.');
+  assert.deepEqual(savedAppointments(database), [first]);
+
+  const later = startsAt + 30 * 60 * 1000;
+  await patient.book({ doctorId: second.id, startsAt: later }).expect(201);
+  assert.deepEqual(savedAppointments(database), [first, { ...first, doctor: second.id, startsAt: later }]);
+});
+
+it('hasta iptalden sonra aynı saati başka doktordan alabilir', async (t) => {
+  const { patient, doctor, login, database } = await setup(t);
+  const second = await login('second', 'doctor');
+  const { body } = await patient.book().expect(201);
+  await patient.change(body.id, 'cancel').expect(204);
   await patient.book({ doctorId: second.id }).expect(201);
+  assert.deepEqual(savedAppointments(database), [
+    { patient: patient.id, doctor: doctor.id, startsAt, status: 'cancelled' },
+    { patient: patient.id, doctor: second.id, startsAt, status: 'scheduled' },
+  ]);
+});
+
+it('hastanın aynı saate iki doktora eş zamanlı isteğinden yalnızca biri kaydedilir', async (t) => {
+  const { patient, login, database } = await setup(t);
+  const second = await login('second', 'doctor');
+  const results = await Promise.all([patient.book(), patient.book({ doctorId: second.id })]);
+  assert.deepEqual(results.map((result) => result.status).sort(), [201, 409]);
+  assert.equal(savedAppointments(database).length, 1);
 });
 
 it('eş zamanlı iki hastadan yalnızca biri aynı saati alır', async (t) => {

@@ -62,6 +62,9 @@ export class AppointmentService {
         || !slots(clinicDate(startsAt)).includes(startsAt)) {
         throw new AppointmentError(400, 'Gelecekteki uygun bir saat seçin.');
       }
+      if (this.repo.patientBusy.get(patientId, startsAt)) {
+        throw new AppointmentError(409, 'Bu saatte başka bir randevunuz var.');
+      }
       const result = this.repo.insert.get({ patientId, doctorId, startsAt, now });
       if (!result) throw new AppointmentError(409, 'Bu saat artık dolu. Başka bir saat seçin.');
       return result;
