@@ -120,3 +120,7 @@ Hasta menüsü Randevu al, Randevularım ve Ayarlar, doktor menüsü Randevular 
 ## Bölümler, doktorlar ve profil — 25 Aralık 2026
 
 `npm run demo:seed` komutu 12 bölümde 36 kurgusal doktor ekler. Doktorlar gerçek kişi değildir, Passkey'leri yoktur ve giriş yapamazlar. Randevu al ekranı bölüm, doktor, gün ve saat, onay adımlarına ayrıldı, bölüm ve doktor araması eklendi. Doktor kartı en yakın uygun saati gösterir. Profilde ad ve doktor uzmanlığı görünür. Ana sayfa bölüm adlarını girişsiz `/api/departments` ucundan alır. Yeni migration gerekmedi. Dokuz test eklendi, 147/147 test geçti.
+
+## Randevu talebi ve onayı — 25 Aralık 2026
+
+Randevular talep olarak başlar, doktor onaylar veya reddeder. Doktor başlamamış randevuyu iptal edebilir veya boş bir saate taşıyabilir, hasta bekleyen talebini geri çekebilir. Neden ve eski saat hastaya gösterilir. Bekleyen talepler saati dolu tutar, saati geçen talep "Süresi doldu" görünür. Kurgusal demo doktorları otomatik onaylar. Migration 007 randevu tablosunu eski kayıtları koruyarak yeniler, ardından `npm run demo:seed` yeniden çalıştırılmalıdır. 166/166 test geçti.

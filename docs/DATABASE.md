@@ -26,6 +26,7 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 | 004 | Uzmanlık ve `appointments` |
 | 005 | `doctor_invites` |
 | 006 | Hasta ve saat için benzersiz indeks |
+| 007 | Doktor onay türü, `pending` ve `rejected` durumları, neden ve önceki saat |
 
 ### Yedek alma
 
@@ -57,6 +58,7 @@ erDiagram
         TEXT display_name
         TEXT role
         TEXT specialty
+        TEXT approval_mode
         INTEGER created_at
         INTEGER updated_at
         INTEGER last_login_at
@@ -69,6 +71,9 @@ erDiagram
         TEXT status
         INTEGER created_at
         INTEGER updated_at
+        INTEGER previous_starts_at
+        TEXT closed_by
+        TEXT reason
     }
     PASSKEYS {
         INTEGER id PK
@@ -119,6 +124,7 @@ erDiagram
 | `display_name` | TEXT | İsteğe bağlı görünen ad |
 | `role` | TEXT | patient (varsayılan) veya doctor |
 | `specialty` | TEXT | Yalnızca doktor için 1–80 karakterlik uzmanlık, diğer hesaplarda null |
+| `approval_mode` | TEXT | `manual` (varsayılan) veya yalnızca doktorda `auto` |
 | `created_at`, `updated_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
 | `last_login_at` | INTEGER | Null olabilir; başarılı giriş zamanı |
 
@@ -149,9 +155,19 @@ Credential kimliği için unique kısıtı tüm kullanıcılar arasında tekrar 
 
 004 migration’ı mevcut doktorlara Genel Tıp uzmanlığını atar. Randevu tablosu boş başlar. `id` birincil anahtardır. `patient_id` ve `doctor_id` farklı kullanıcıları gösteren zorunlu dış anahtarlardır. Randevusu olan hesaplar silinemez. `starts_at`, `created_at` ve `updated_at` UTC Unix milisaniye olarak tutulur. Randevu başlangıcı yarım saat sınırında olmalıdır.
 
-`status` başlangıçta `scheduled` olur. Yalnızca `completed` veya `cancelled` durumuna geçilebilir. Güncelleme sorgusu kayıt numarası, sahip, zaman ve mevcut durumu birlikte denetler. `appointments_active_slot` kısmi benzersiz indeksi aynı doktor ve saat için ikinci planlanmış kaydı engeller. IMMEDIATE transaction içinde çakışan INSERT kayıt döndürmez ve API 409 yanıtı verir. İki ek indeks hasta ve doktor listelerini başlangıç zamanına göre destekler.
+`status`, doktor elle onaylıyorsa `pending`, otomatik onaylıyorsa `scheduled` olarak başlar. Geçerli geçişler README’deki [durum tablosundadır](../README.md#durum-geçişleri). Güncelleme sorgusu kayıt numarası, sahip, zaman ve mevcut durumu birlikte denetler. `appointments_active_slot` kısmi benzersiz indeksi aynı doktor ve saat için ikinci bekleyen veya planlanmış kaydı engeller. IMMEDIATE transaction içinde çakışan INSERT kayıt döndürmez ve API 409 yanıtı verir. İki ek indeks hasta ve doktor listelerini başlangıç zamanına göre destekler.
 
-006 migration’ı `appointments_patient_active_slot` kısmi benzersiz indeksini ekler. Bir hastanın aynı başlangıç zamanında yalnızca bir `scheduled` kaydı olabilir. İptal edilen kayıtlar indekse girmez. Servis aynı kuralı INSERT öncesinde, aynı IMMEDIATE transaction içinde denetler ve 409 döner. Migration çakışan eski kayıt bulursa uygulanmaz ve veriyi değiştirmez.
+006 migration’ı `appointments_patient_active_slot` kısmi benzersiz indeksini ekler. Bir hastanın aynı başlangıç zamanında yalnızca bir etkin kaydı olabilir. İptal edilen ve reddedilen kayıtlar indekse girmez. Servis aynı kuralı INSERT öncesinde, aynı IMMEDIATE transaction içinde denetler ve 409 döner. Migration çakışan eski kayıt bulursa uygulanmaz ve veriyi değiştirmez.
+
+007 migration’ı durum kısıtını genişletmek için tabloyu aynı transaction içinde yeniden kurar. Eski kayıtları kimlikleriyle taşır, iki benzersiz ve iki yardımcı indeksi yeniden oluşturur. İki benzersiz indeks artık `pending` ve `scheduled` kayıtlarını kapsar. Bu sürümden önce yalnızca hasta iptal edebildiği için eski iptallerin `closed_by` değeri `patient` olur. Mevcut doktorlar `manual` onayla başlar.
+
+| Yeni sütun | Anlam |
+|---|---|
+| `previous_starts_at` | Saat değiştiyse bir önceki başlangıç, yoksa null |
+| `closed_by` | İptal veya reddi yapan taraf: `patient` veya `doctor` |
+| `reason` | Doktorun isteğe bağlı nedeni, 1–200 karakter |
+
+Süresi dolan talep ayrı bir durum olarak saklanmaz. `pending` kaydın başlangıcı geçmişse arayüz "Süresi doldu" gösterir. Saat değiştirme isteği randevunun mevcut saatini de taşır, saat o sırada değişmişse 409 döner.
 
 ### `doctor_invites`
 
@@ -186,7 +202,7 @@ Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FA
 - `UserRepository`: create/find by ID/username/email/WebAuthn user ID ve `last_login_at` güncelleme. Kullanıcı adı ve e-posta trim edilip JavaScript `toLowerCase()` ile normalize edilir.
 - `PasskeyRepository`: credential oluşturma, teknik credential sorgusu, güvenli Passkey özeti, sayım, kullanım güncelleme, sahiplik kontrollü ad değiştirme/kaldırma.
 - `SecurityEventRepository`: olay türü-success tutarlılığını doğrulayarak kayıt ve kullanıcıya göre en yeni önce, 1-100 limitli liste.
-- `AppointmentRepository`: doktor listesi, dolu saatler, sahiplik kontrollü randevu ekleme, iptal ve tamamlama.
+- `AppointmentRepository`: doktor listesi, dolu saatler, randevu talebi ekleme ve sahiplik, durum ve zaman koşullu geçişler.
 - `DoctorInviteRepository`: davet üretme, geçerlilik denetimi ve tek kullanımlık tüketim.
 
 Passkey kaydında user, credential ve `REGISTER_SUCCESS` olayı tek `better-sqlite3` transaction'ında eklenir. `UserRepository.createUser({ webAuthnUserId })` options sırasında üretilen aynı ID'yi kaydeder; parametre verilmezse repository rastgele ID üretmeye devam eder. Credential veya event yazımı başarısız olursa user da rollback edilir. `REGISTER_FAILED` anonim kayıt olayları hassas kayıt bilgisi taşımadan best-effort yazılır.
@@ -197,4 +213,4 @@ Kurulu paket `@simplewebauthn/server 14.2.0`'dır. Kurulu `esm/types/index.d.ts`
 
 ## Test ve doğrulama
 
-`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ve 005 şemasından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.
+`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005 ve 006 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.

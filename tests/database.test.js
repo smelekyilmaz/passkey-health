@@ -74,7 +74,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 6);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 7);
   });
 
   it('004 mevcut doktoru ve hastayı korur, yalnızca doktora uzmanlık atar', () => {
@@ -123,7 +123,9 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       const before = database.prepare('SELECT * FROM appointments').all();
       applyMigrations(database);
 
-      assert.deepEqual(database.prepare('SELECT * FROM appointments').all(), before);
+      assert.deepEqual(database.prepare(`
+        SELECT id, patient_id, doctor_id, starts_at, status, created_at, updated_at FROM appointments
+      `).all(), before);
       assert.throws(() => book(3), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
       book(3, 'cancelled');
       assert.equal(database.pragma('integrity_check', { simple: true }), 'ok');
@@ -139,6 +141,85 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       assert.throws(() => applyMigrations(database), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
       assert.deepEqual(database.prepare('SELECT * FROM appointments').all(), before);
       assert.equal(database.prepare('SELECT max(version) AS version FROM schema_migrations').get().version, 5);
+    });
+  });
+
+  describe('007 randevu onayı', () => {
+    function createVersionSix() {
+      const database = openMemoryDatabase();
+      openDatabases.add(database);
+      applyMigrations(database, loadMigrations().slice(0, 6));
+      const user = database.prepare(`
+        INSERT INTO users (webauthn_user_id, username, email, role, specialty, created_at, updated_at)
+        VALUES (@name, @name, @name || '@example.test', @role, @specialty, 1, 1)
+      `);
+      user.run({ name: 'patient', role: 'patient', specialty: null });
+      user.run({ name: 'doctor', role: 'doctor', specialty: 'Göz' });
+      const insert = database.prepare(`
+        INSERT INTO appointments (id, patient_id, doctor_id, starts_at, status, created_at, updated_at)
+        VALUES (?, 1, 2, ?, ?, 5, 9)
+      `);
+      insert.run(3, 1800000, 'cancelled');
+      insert.run(7, 1800000, 'scheduled');
+      insert.run(9, 3600000, 'completed');
+      return database;
+    }
+    const schema = (database) => database.prepare(`
+      SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name
+    `).all();
+
+    it('eski randevuları, kimlikleri ve ilişkileri korur, doktorlar elle onayda başlar', () => {
+      const database = createVersionSix();
+      const before = database.prepare('SELECT * FROM appointments ORDER BY id').all();
+      const users = database.prepare('SELECT * FROM users ORDER BY id').all();
+      applyMigrations(database);
+
+      assert.deepEqual(database.prepare('SELECT * FROM appointments ORDER BY id').all(), before.map((row) => ({
+        ...row, previous_starts_at: null, closed_by: row.status === 'cancelled' ? 'patient' : null, reason: null,
+      })));
+      assert.deepEqual(database.prepare('SELECT * FROM users ORDER BY id').all(),
+        users.map((row) => ({ ...row, approval_mode: 'manual' })));
+      assert.equal(database.pragma('integrity_check', { simple: true }), 'ok');
+      assert.deepEqual(database.pragma('foreign_key_check'), []);
+      assert.throws(() => database.prepare('DELETE FROM users WHERE id = 2').run(), /FOREIGN KEY/);
+      assert.throws(() => database.prepare("UPDATE users SET approval_mode = 'auto' WHERE id = 1").run(), /CHECK/);
+    });
+
+    it('yükseltilen şema temiz kurulumla aynıdır', () => {
+      const database = createVersionSix();
+      applyMigrations(database);
+      assert.deepEqual(schema(database), schema(createMigratedMemoryDatabase()));
+      assert.deepEqual(database.prepare(`
+        SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'appointments' ORDER BY name
+      `).pluck().all(), [
+        'appointments_active_slot', 'appointments_doctor_time',
+        'appointments_patient_active_slot', 'appointments_patient_time',
+      ]);
+    });
+
+    it('bekleyen talep doktorun ve hastanın saatini veritabanında dolu tutar', () => {
+      const database = createVersionSix();
+      applyMigrations(database);
+      database.exec(`
+        INSERT INTO users (webauthn_user_id, username, email, role, created_at, updated_at)
+        VALUES ('p2', 'p2', 'p2@example.test', 'patient', 1, 1), ('d2', 'd2', 'd2@example.test', 'doctor', 1, 1)
+      `);
+      const add = (patient, doctor, status) => database.prepare(`
+        INSERT INTO appointments (patient_id, doctor_id, starts_at, status, created_at, updated_at)
+        VALUES (?, ?, 5400000, ?, 1, 1)
+      `).run(patient, doctor, status);
+      add(1, 2, 'pending');
+      for (const status of ['pending', 'scheduled']) {
+        assert.throws(() => add(3, 2, status), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
+        assert.throws(() => add(1, 4, status), { code: 'SQLITE_CONSTRAINT_UNIQUE' });
+      }
+      add(1, 2, 'rejected');
+      add(1, 2, 'cancelled');
+      assert.throws(() => add(1, 2, 'unknown'), /CHECK/);
+      const change = (sql) => database.prepare('UPDATE appointments SET ' + sql + ' WHERE id = 3').run();
+      assert.throws(() => change("reason = 'x'"), /CHECK/);
+      assert.throws(() => change("closed_by = 'doctor', reason = '" + 'x'.repeat(201) + "'"), /CHECK/);
+      change("closed_by = 'doctor', reason = 'x'");
     });
   });
 

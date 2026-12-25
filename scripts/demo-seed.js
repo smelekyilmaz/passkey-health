@@ -13,8 +13,12 @@ if (!existsSync(config.databasePath)) {
 
 const database = openDatabase();
 try {
-  const { added, skipped } = seedDemoDoctors(database);
-  console.log(`Kurgusal doktorlar: ${added} eklendi, ${skipped} zaten kayıtlıydı.`);
+  const columns = database.pragma('table_info(users)').map((column) => column.name);
+  if (!columns.includes('approval_mode')) {
+    throw new Error('Veritabanı güncel değil. Önce npm run db:migrate çalıştırın.');
+  }
+  const { added, updated, skipped } = seedDemoDoctors(database);
+  console.log(`Kurgusal doktorlar: ${added} eklendi, ${updated} otomatik onaya geçti, ${skipped} zaten hazırdı.`);
 } finally {
   database.close();
 }

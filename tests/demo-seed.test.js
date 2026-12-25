@@ -31,7 +31,7 @@ function snapshot(database) {
 
 it('12 bölümde üçer doktor ekler, tekrar çalışınca hiçbir kayıt değişmez', (t) => {
   const database = memoryDatabase(t);
-  assert.deepEqual(seedDemoDoctors(database), { added: 36, skipped: 0 });
+  assert.deepEqual(seedDemoDoctors(database), { added: 36, updated: 0, skipped: 0 });
   const groups = database.prepare(`
     SELECT specialty, count(*) AS n FROM users WHERE role = 'doctor' GROUP BY specialty
   `).all();
@@ -40,7 +40,7 @@ it('12 bölümde üçer doktor ekler, tekrar çalışınca hiçbir kayıt deği�
   assert.equal(database.prepare('SELECT count(DISTINCT display_name) AS n FROM users').get().n, 36);
 
   const before = snapshot(database);
-  assert.deepEqual(seedDemoDoctors(database), { added: 0, skipped: 36 });
+  assert.deepEqual(seedDemoDoctors(database), { added: 0, updated: 0, skipped: 36 });
   assert.deepEqual(snapshot(database), before);
 });
 
@@ -58,10 +58,28 @@ it('mevcut kullanıcı, Passkey ve randevular korunur, çakışan hesap değişt
   `).run(patient.id, doctor.id);
   const before = snapshot(database);
 
-  assert.deepEqual(seedDemoDoctors(database), { added: 35, skipped: 1 });
+  assert.deepEqual(seedDemoDoctors(database), { added: 35, updated: 0, skipped: 1 });
   const [allUsers, ...others] = snapshot(database);
   assert.deepEqual(allUsers.slice(0, 2), before[0]);
   assert.deepEqual(others, before.slice(1));
+});
+
+it('otomatik onay yalnızca kurgusal doktorlarda açılır, önceden eklenenler de geçer', (t) => {
+  const database = memoryDatabase(t);
+  const users = new UserRepository(database);
+  const doctor = users.createUser({ username: 'ece', email: 'ece@example.test', displayName: 'Dr. Ece Demo' });
+  database.prepare("UPDATE users SET role = 'doctor' WHERE id = ?").run(doctor.id);
+  seedDemoDoctors(database);
+  database.prepare("UPDATE users SET approval_mode = 'manual'").run();
+  // Aynı ad ve e-postaya sahip ama Passkey'i olan hesap kurgusal sayılmaz.
+  const [owned] = demoDoctors;
+  new PasskeyRepository(database).createPasskey({
+    userId: users.findUserByUsername(owned.username).id, name: 'Demo', credentialId: 'demo', publicKey: new Uint8Array([1]),
+  });
+
+  assert.deepEqual(seedDemoDoctors(database), { added: 0, updated: 35, skipped: 1 });
+  assert.deepEqual(database.prepare("SELECT username FROM users WHERE approval_mode = 'manual' ORDER BY id").pluck().all(),
+    ['ece', owned.username]);
 });
 
 it('ekleme yarıda kesilirse hiçbir doktor kalmaz', (t) => {
@@ -129,7 +147,7 @@ it('komut yerelde çalışır, üretimde ve olmayan veritabanında yazmadan duru
   assert.match(production.stderr, /yalnızca yerel geliştirme/);
   assert.equal(count(), 0);
 
-  assert.match(run().stdout, /36 eklendi, 0 zaten/);
-  assert.match(run().stdout, /0 eklendi, 36 zaten/);
+  assert.match(run().stdout, /36 eklendi, 0 otomatik onaya geçti, 0 zaten/);
+  assert.match(run().stdout, /0 eklendi, 0 otomatik onaya geçti, 36 zaten/);
   assert.equal(count(), 36);
 });

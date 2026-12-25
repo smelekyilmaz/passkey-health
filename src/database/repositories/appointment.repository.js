@@ -7,22 +7,28 @@ export class AppointmentRepository {
     `;
     this.doctors = database.prepare(doctors + ' ORDER BY specialty, name, id');
     this.doctor = database.prepare(doctors + ' AND id = ?');
+    this.approvalMode = database.prepare('SELECT approval_mode FROM users WHERE id = ?').pluck();
     this.busy = database.prepare(`
       SELECT starts_at FROM appointments
-      WHERE doctor_id = ? AND status = 'scheduled' AND starts_at BETWEEN ? AND ?
+      WHERE doctor_id = ? AND status IN ('pending', 'scheduled') AND starts_at BETWEEN ? AND ?
     `).pluck();
     this.allBusy = database.prepare(`
       SELECT doctor_id AS doctorId, starts_at AS startsAt FROM appointments
-      WHERE status = 'scheduled' AND starts_at > ?
+      WHERE status IN ('pending', 'scheduled') AND starts_at > ?
     `);
     this.departments = database.prepare(`
       SELECT DISTINCT COALESCE(specialty, 'Genel Tıp') FROM users WHERE role = 'doctor'
     `).pluck();
     this.patientBusy = database.prepare(`
-      SELECT 1 FROM appointments WHERE patient_id = ? AND starts_at = ? AND status = 'scheduled'
+      SELECT 1 FROM appointments WHERE patient_id = ? AND starts_at = ? AND status IN ('pending', 'scheduled')
     `);
+    this.patientBusyDay = database.prepare(`
+      SELECT starts_at FROM appointments
+      WHERE patient_id = ? AND status IN ('pending', 'scheduled') AND starts_at BETWEEN ? AND ?
+    `).pluck();
     const summary = `
-      SELECT a.id, a.starts_at AS startsAt, a.status,
+      SELECT a.id, a.starts_at AS startsAt, a.status, a.previous_starts_at AS previousStartsAt,
+             a.closed_by AS closedBy, a.reason,
              COALESCE(d.specialty, 'Genel Tıp') AS specialty
     `;
     this.patientList = database.prepare(summary + `,
@@ -36,20 +42,39 @@ export class AppointmentRepository {
       WHERE a.doctor_id = ? ORDER BY a.starts_at, a.id
     `);
     this.insert = database.prepare(`
-      INSERT INTO appointments (patient_id, doctor_id, starts_at, created_at, updated_at)
-      VALUES (@patientId, @doctorId, @startsAt, @now, @now)
-      ON CONFLICT(doctor_id, starts_at) WHERE status = 'scheduled' DO NOTHING
+      INSERT INTO appointments (patient_id, doctor_id, starts_at, status, created_at, updated_at)
+      VALUES (@patientId, @doctorId, @startsAt, @status, @now, @now)
+      ON CONFLICT(doctor_id, starts_at) WHERE status IN ('pending', 'scheduled') DO NOTHING
       RETURNING id, starts_at AS startsAt, status
     `);
-    this.cancel = database.prepare(`
-      UPDATE appointments SET status = 'cancelled', updated_at = @now
-      WHERE id = @id AND patient_id = @userId AND status = 'scheduled' AND starts_at > @now
+    // Durum ve zaman koşulu UPDATE içindedir, eş zamanlı isteklerden yalnızca biri satırı değiştirir.
+    const update = (changes, condition) => database.prepare(`
+      UPDATE appointments SET ${changes}, updated_at = @now WHERE id = @id AND ${condition}
     `);
-    this.complete = database.prepare(`
-      UPDATE appointments SET status = 'completed', updated_at = @now
-      WHERE id = @id AND doctor_id = @userId AND status = 'scheduled' AND starts_at <= @now
+    this.transitions = {
+      patient: {
+        withdraw: update("status = 'cancelled', closed_by = 'patient'",
+          "patient_id = @userId AND status = 'pending' AND starts_at > @now"),
+        cancel: update("status = 'cancelled', closed_by = 'patient'",
+          "patient_id = @userId AND status = 'scheduled' AND starts_at > @now"),
+      },
+      doctor: {
+        approve: update("status = 'scheduled'",
+          "doctor_id = @userId AND status = 'pending' AND starts_at > @now"),
+        reject: update("status = 'rejected', closed_by = 'doctor', reason = @reason",
+          "doctor_id = @userId AND status = 'pending' AND starts_at > @now"),
+        cancel: update("status = 'cancelled', closed_by = 'doctor', reason = @reason",
+          "doctor_id = @userId AND status = 'scheduled' AND starts_at > @now"),
+        complete: update("status = 'completed'",
+          "doctor_id = @userId AND status = 'scheduled' AND starts_at <= @now"),
+      },
+    };
+    this.move = update('previous_starts_at = starts_at, starts_at = @startsAt',
+      "doctor_id = @userId AND status = 'scheduled' AND starts_at = @from AND starts_at > @now");
+    this.doctorAppointment = database.prepare(`
+      SELECT patient_id AS patientId, starts_at AS startsAt, status FROM appointments
+      WHERE id = ? AND doctor_id = ?
     `);
     this.patientOwns = database.prepare('SELECT 1 FROM appointments WHERE id = ? AND patient_id = ?');
-    this.doctorOwns = database.prepare('SELECT 1 FROM appointments WHERE id = ? AND doctor_id = ?');
   }
 }

@@ -22,6 +22,7 @@ export function createAppointmentRouter(database) {
   const router = Router();
   const service = new AppointmentService(database);
   const patient = requireRole('patient');
+  const doctor = requireRole('doctor');
   const write = [requestOrigin, checkWrite];
   router.use(resolveUser(database), requireAuth);
 
@@ -36,9 +37,20 @@ export function createAppointmentRouter(database) {
     const { doctorId, startsAt } = req.body;
     res.status(201).json(service.book(req.session.authenticatedUserId, doctorId, startsAt));
   });
-  for (const [action, role] of [['cancel', 'patient'], ['complete', 'doctor']]) {
-    router.patch('/:id/' + action, requireRole(role), write, (req, res) => {
-      service.transition(req.session.authenticatedUserId, parseId(req.params.id), action);
+  router.get('/:id/availability', doctor, (req, res) => {
+    res.json(service.moveOptions(req.session.authenticatedUserId, parseId(req.params.id), req.query.date));
+  });
+  router.patch('/:id/reschedule', doctor, write, (req, res) => {
+    const { from, startsAt } = req.body;
+    service.reschedule(req.session.authenticatedUserId, parseId(req.params.id), from, startsAt);
+    res.sendStatus(204);
+  });
+  // İptal iki role de açıktır, hangi kuralın uygulanacağını veritabanındaki rol belirler.
+  for (const [action, ...guards] of [
+    ['cancel'], ['withdraw', patient], ['approve', doctor], ['reject', doctor], ['complete', doctor],
+  ]) {
+    router.patch('/:id/' + action, ...guards, write, (req, res) => {
+      service.transition(req.session.authenticatedUserId, req.user.role, parseId(req.params.id), action, req.body.reason);
       res.sendStatus(204);
     });
   }

@@ -22,6 +22,19 @@ function slots(date) {
   return Array.from({ length: 16 }, (_, index) => start + index * halfHour);
 }
 
+function invalidTransition() {
+  return new AppointmentError(409, 'Randevunun zamanı veya durumu bu işleme uygun değil.');
+}
+
+function readReason(value) {
+  if (value === undefined || value === null) return null;
+  const reason = typeof value === 'string' ? value.trim() : null;
+  if (reason === null || reason.length > 200 || /[\u0000-\u001f\u007f]/.test(reason)) {
+    throw new AppointmentError(400, 'Neden en fazla 200 karakterlik tek satır metin olabilir.');
+  }
+  return reason || null;
+}
+
 function freeSlots(times, busy, now) {
   return times.filter((time) => time > now && !busy.has(time));
 }
@@ -72,40 +85,82 @@ export class AppointmentService {
 
   availability(doctorId, date) {
     this.checkDoctor(doctorId);
+    return this.daySlots(doctorId, date);
+  }
+
+  daySlots(doctorId, date, patientId) {
     const times = slots(date);
     const now = Date.now();
     if (!times.length || date < clinicDate(now)) {
       throw new AppointmentError(400, 'Bugün veya ileri bir tarih seçin.');
     }
     const busy = new Set(this.repo.busy.all(doctorId, times[0], times.at(-1)));
+    if (patientId) {
+      for (const time of this.repo.patientBusyDay.all(patientId, times[0], times.at(-1))) busy.add(time);
+    }
     return { slots: freeSlots(times, busy, now), allSlots: times };
+  }
+
+  checkSlot(startsAt, now) {
+    if (!Number.isSafeInteger(startsAt) || startsAt <= now || startsAt > lastClinicYear
+      || !slots(clinicDate(startsAt)).includes(startsAt)) {
+      throw new AppointmentError(400, 'Gelecekteki uygun bir saat seçin.');
+    }
   }
 
   book(patientId, doctorId, startsAt) {
     return this.database.transaction(() => {
       this.checkDoctor(doctorId);
       const now = Date.now();
-      if (!Number.isSafeInteger(startsAt) || startsAt <= now || startsAt > lastClinicYear
-        || !slots(clinicDate(startsAt)).includes(startsAt)) {
-        throw new AppointmentError(400, 'Gelecekteki uygun bir saat seçin.');
-      }
+      this.checkSlot(startsAt, now);
       if (this.repo.patientBusy.get(patientId, startsAt)) {
         throw new AppointmentError(409, 'Bu saatte başka bir randevunuz var.');
       }
-      const result = this.repo.insert.get({ patientId, doctorId, startsAt, now });
+      const status = this.repo.approvalMode.get(doctorId) === 'auto' ? 'scheduled' : 'pending';
+      const result = this.repo.insert.get({ patientId, doctorId, startsAt, status, now });
       if (!result) throw new AppointmentError(409, 'Bu saat artık dolu. Başka bir saat seçin.');
       return result;
     }).immediate();
   }
 
-  transition(userId, id, action) {
-    const cancel = action === 'cancel';
-    const update = cancel ? this.repo.cancel : this.repo.complete;
-    const owns = cancel ? this.repo.patientOwns : this.repo.doctorOwns;
+  transition(userId, role, id, action, reasonText) {
+    const update = this.repo.transitions[role][action];
+    const reason = role === 'doctor' ? readReason(reasonText) : null;
     this.database.transaction(() => {
-      if (update.run({ id, userId, now: Date.now() }).changes) return;
-      if (!owns.get(id, userId)) throw new AppointmentError(404, 'Randevu bulunamadı.');
-      throw new AppointmentError(409, 'Randevunun zamanı veya durumu bu işleme uygun değil.');
+      if (update.run({ id, userId, reason, now: Date.now() }).changes) return;
+      const owned = role === 'doctor' ? this.repo.doctorAppointment : this.repo.patientOwns;
+      if (!owned.get(id, userId)) throw new AppointmentError(404, 'Randevu bulunamadı.');
+      throw invalidTransition();
+    }).immediate();
+  }
+
+  // Doktor yalnızca taşıyabileceği kendi randevusu için boş saatleri görür.
+  moveOptions(doctorId, id, date) {
+    const { patientId } = this.movable(doctorId, id, Date.now());
+    return this.daySlots(doctorId, date, patientId);
+  }
+
+  movable(doctorId, id, now) {
+    const appointment = this.repo.doctorAppointment.get(id, doctorId);
+    if (!appointment) throw new AppointmentError(404, 'Randevu bulunamadı.');
+    if (appointment.status !== 'scheduled' || appointment.startsAt <= now) throw invalidTransition();
+    return appointment;
+  }
+
+  reschedule(doctorId, id, from, startsAt) {
+    this.database.transaction(() => {
+      const now = Date.now();
+      const { patientId, startsAt: current } = this.movable(doctorId, id, now);
+      if (!Number.isSafeInteger(from)) throw new AppointmentError(400, 'Randevunun mevcut saati eksik.');
+      if (from !== current) {
+        throw new AppointmentError(409, 'Randevunun saati bu sırada değişti. Listeyi kontrol edin.');
+      }
+      this.checkSlot(startsAt, now);
+      if (startsAt === current) throw new AppointmentError(400, 'Mevcut saatten farklı bir saat seçin.');
+      if (this.repo.busy.get(doctorId, startsAt, startsAt) || this.repo.patientBusy.get(patientId, startsAt)) {
+        throw new AppointmentError(409, 'Bu saat artık dolu. Başka bir saat seçin.');
+      }
+      if (!this.repo.move.run({ id, userId: doctorId, from, startsAt, now }).changes) throw invalidTransition();
     }).immediate();
   }
 }

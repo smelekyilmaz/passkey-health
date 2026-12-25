@@ -7,10 +7,13 @@ const dateLabel = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeStyl
 const timeLabel = new Intl.DateTimeFormat('tr-TR', { timeStyle: 'short', timeZone: zone });
 const dayLabel = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'short', timeZone: zone });
 const labels = {
+  pending: 'Onay bekliyor',
   scheduled: 'Planlandı',
+  waiting: 'Tamamlanmayı bekliyor',
   completed: 'Tamamlandı',
   cancelled: 'İptal edildi',
-  pending: 'Tamamlanmayı bekliyor',
+  rejected: 'Reddedildi',
+  expired: 'Süresi doldu',
 };
 const tabs = [...document.querySelectorAll('#visit-tabs [role=tab]')];
 const statusField = document.querySelector('#status-field');
@@ -32,15 +35,20 @@ function clearNotice() {
   notice.textContent = '';
 }
 
+function visitState({ status, startsAt }, now) {
+  if (startsAt > now) return status;
+  return { pending: 'expired', scheduled: 'waiting' }[status] || status;
+}
+
 function sortVisits({ appointments, now }, isDoctor) {
-  const lists = { waiting: [], today: [], later: [], past: [] };
+  const lists = { requests: [], waiting: [], today: [], later: [], past: [] };
   for (const item of appointments) {
-    const waiting = item.status === 'scheduled' && item.startsAt <= now;
-    const visit = { ...item, state: waiting ? 'pending' : item.status };
-    if (visit.state === 'scheduled') {
+    const visit = { ...item, state: visitState(item, now) };
+    if (visit.state === 'pending') lists.requests.push(visit);
+    else if (visit.state === 'scheduled') {
       const isToday = dayLabel.format(item.startsAt) === dayLabel.format(now);
       lists[isDoctor && isToday ? 'today' : 'later'].push(visit);
-    } else if (waiting && isDoctor) lists.waiting.push(visit);
+    } else if (visit.state === 'waiting' && isDoctor) lists.waiting.push(visit);
     else lists.past.push(visit);
   }
   lists.past.sort((a, b) => b.startsAt - a.startsAt || b.id - a.id);
@@ -49,16 +57,16 @@ function sortVisits({ appointments, now }, isDoctor) {
 
 function showSummary({ appointments, now }, lists, isDoctor) {
   const completed = appointments.filter((item) => item.status === 'completed'
-    && (!isDoctor || dayLabel.format(item.startsAt) === dayLabel.format(now)));
+    && dayLabel.format(item.startsAt) === dayLabel.format(now));
   const next = lists.later[0];
   const data = isDoctor ? [
     ['calendar', 'Bugün kalan', lists.today.length],
     ['clock', 'Sonraki günler', lists.later.length],
     ['check', 'Bugün tamamlanan', completed.length],
   ] : [
-    ['calendar', 'Yaklaşan randevular', lists.later.length],
+    ['calendar', 'Planlanan randevular', lists.later.length],
     ['clock', 'Sıradaki randevu', next ? timeLabel.format(next.startsAt) : 'Yok', next && dayLabel.format(next.startsAt)],
-    ['check', 'Tamamlanan', completed.length],
+    ['check', 'Onay bekleyen', lists.requests.length],
   ];
   document.querySelector('#summary').replaceChildren(...data.map(([icon, title, value, detail]) => {
     const card = document.createElement('div');
@@ -68,22 +76,54 @@ function showSummary({ appointments, now }, lists, isDoctor) {
   }));
 }
 
+function visitNotes(item, isDoctor) {
+  const notes = [];
+  if (item.previousStartsAt) {
+    notes.push('Saat değişti. Eski: ' + dateLabel.format(item.previousStartsAt)
+      + ' · Yeni: ' + dateLabel.format(item.startsAt));
+  }
+  if (item.state === 'cancelled' && item.closedBy) {
+    const own = item.closedBy === (isDoctor ? 'doctor' : 'patient');
+    notes.push(own ? 'Siz iptal ettiniz.' : item.closedBy === 'doctor' ? 'Doktor iptal etti.' : 'Hasta iptal etti.');
+  }
+  if (item.reason) notes.push('Neden: ' + item.reason);
+  if (item.state === 'expired') notes.push('Talep, saati gelmeden onaylanmadı.');
+  return notes.map((note) => element('p', note, 'visit-note'));
+}
+
+const visitActions = {
+  doctor: {
+    pending: [['approve', 'Onayla'], ['reject', 'Reddet', 'danger']],
+    scheduled: [['reschedule', 'Saati değiştir', 'secondary'], ['cancel', 'İptal et', 'danger']],
+    waiting: [['complete', 'Tamamlandı olarak işaretle']],
+  },
+  patient: {
+    pending: [['withdraw', 'Talebi geri çek', 'danger']],
+    scheduled: [['cancel', 'İptal et', 'danger']],
+  },
+};
+
 function visitRow(item, isDoctor, change) {
   const row = element('li', '', 'visit');
   const detail = document.createElement('div');
   const name = isDoctor ? item.patient : item.doctor;
   const time = element('time', dateLabel.format(item.startsAt));
   time.dateTime = new Date(item.startsAt).toISOString();
-  detail.append(element('strong', name), element('p', item.specialty), time);
+  detail.append(element('strong', name), element('p', item.specialty), time, ...visitNotes(item, isDoctor));
   const badge = element('div', '', 'date-badge');
   badge.append(element('strong', new Intl.DateTimeFormat('tr-TR', { day: '2-digit', timeZone: zone }).format(item.startsAt)),
     element('small', new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: zone }).format(item.startsAt)));
   row.append(badge, detail, element('span', labels[item.state], item.state));
-  if (item.state === (isDoctor ? 'pending' : 'scheduled')) {
-    const button = element('button', isDoctor ? 'Tamamlandı olarak işaretle' : 'İptal et', isDoctor ? '' : 'danger');
-    button.setAttribute('aria-label', button.textContent + ' · ' + name + ' · ' + time.textContent);
-    button.onclick = () => change(item.id, name + ' · ' + time.textContent);
-    row.append(button);
+  const actions = visitActions[isDoctor ? 'doctor' : 'patient'][item.state] || [];
+  if (actions.length) {
+    const group = element('div', '', 'visit-actions');
+    for (const [action, text, className] of actions) {
+      const button = element('button', text, className);
+      button.setAttribute('aria-label', text + ' · ' + name + ' · ' + time.textContent);
+      button.onclick = () => change(item, action, name + ' · ' + time.textContent);
+      group.append(button);
+    }
+    row.append(group);
   }
   return row;
 }
@@ -96,7 +136,8 @@ function emptyState(text, action) {
 }
 
 function showVisits(lists, isDoctor, change) {
-  const upcoming = [...lists.waiting, ...lists.today, ...lists.later];
+  const upcoming = [...lists.requests, ...lists.waiting, ...lists.today, ...lists.later]
+    .sort((a, b) => a.startsAt - b.startsAt);
   const counts = { upcoming: upcoming.length, past: lists.past.length };
   for (const tab of tabs) {
     const name = tab.id.slice(4);
@@ -110,7 +151,8 @@ function showVisits(lists, isDoctor, change) {
 
   function group(title, records) {
     const section = document.createElement('section');
-    if (title) section.append(element('h2', title));
+    if (title) section.append(element('h2', title + ' (' + records.length + ')'));
+    if (!records.length) section.append(element('p', 'Onay bekleyen talep yok.'));
     const rows = document.createElement('ul');
     rows.append(...records.map((item) => visitRow(item, isDoctor, change)));
     section.append(rows);
@@ -126,9 +168,12 @@ function showVisits(lists, isDoctor, change) {
 
   if (selectedTab === 'upcoming') {
     const groups = isDoctor
-      ? [['Tamamlanmayı bekleyenler', lists.waiting], ['Bugün', lists.today], ['Sonraki günler', lists.later]]
-      : [['', lists.later]];
-    visits.replaceChildren(...groups.filter(([, records]) => records.length).map(([title, records]) => group(title, records)));
+      ? [['Onay bekleyenler', lists.requests], ['Tamamlanmayı bekleyenler', lists.waiting],
+        ['Bugün', lists.today], ['Sonraki günler', lists.later]]
+      : [['', upcoming]];
+    // Doktor için onay bölümü boşken de görünür.
+    visits.replaceChildren(...groups.filter(([, records], index) => records.length || (isDoctor && !index))
+      .map(([title, records]) => group(title, records)));
     if (!upcoming.length) {
       visits.append(emptyState(isDoctor
         ? 'Yaklaşan randevunuz yok. Hastalar randevu aldığında burada görünür.'
@@ -138,7 +183,7 @@ function showVisits(lists, isDoctor, change) {
   }
 
   if (!lists.past.length) {
-    visits.replaceChildren(emptyState('Geçmiş randevunuz yok. Tamamlanan ve iptal edilen randevular burada görünür.', bookingLink()));
+    visits.replaceChildren(emptyState('Geçmiş randevunuz yok. Tamamlanan, iptal edilen ve reddedilen randevular burada görünür.', bookingLink()));
     return;
   }
   const records = lists.past.filter((item) => !statusFilter.value || item.state === statusFilter.value);
@@ -161,13 +206,14 @@ function loadAppointments(role, csrfToken) {
   const { signal } = clinicRequests;
   const isDoctor = role === 'doctor';
   let lists;
+  let serverNow = 0;
   clinic.hidden = false;
   clinicLoaded = false;
   selectedTab = 'upcoming';
   document.querySelector('#appointments-title').textContent = isDoctor ? 'Randevular' : 'Randevularım';
   document.querySelector('#new-appointment').hidden = isDoctor;
   statusFilter.replaceChildren(new Option('Tümü', ''));
-  for (const state of isDoctor ? ['completed', 'cancelled'] : ['completed', 'cancelled', 'pending']) {
+  for (const state of ['completed', 'cancelled', 'rejected', 'expired', ...isDoctor ? [] : ['waiting']]) {
     statusFilter.add(new Option(labels[state], state));
   }
 
@@ -189,12 +235,14 @@ function loadAppointments(role, csrfToken) {
     api,
     signal,
     submit: (data) => refresh(async () => {
-      await api('', 'POST', data);
+      const { status } = await api('', 'POST', data);
       selectedTab = 'upcoming';
       wizard.reset();
       history.pushState(null, '', '#randevular');
       showPanel(false);
-      return 'Randevu oluşturuldu.';
+      return status === 'pending'
+        ? 'Randevu talebiniz gönderildi. Doktorun onayı bekleniyor.'
+        : 'Randevunuz onaylandı.';
     }),
   });
   wizard?.reset();
@@ -214,6 +262,7 @@ function loadAppointments(role, csrfToken) {
     try {
       const data = await api('');
       if (signal.aborted) return;
+      serverNow = data.now;
       lists = sortVisits(data, isDoctor);
       showSummary(data, lists, isDoctor);
       showVisits(lists, isDoctor, change);
@@ -235,13 +284,43 @@ function loadAppointments(role, csrfToken) {
     }
   }
 
-  function change(id, description) {
-    const action = isDoctor ? 'complete' : 'cancel';
-    const question = isDoctor ? 'Randevu tamamlandı mı?' : 'Randevu iptal edilsin mi?';
-    if (!window.confirm(description + '\n' + question)) return;
+  const dialogs = {
+    reject: { title: 'Talep reddedilsin mi?', action: 'Talebi reddet', danger: true, withReason: true },
+    complete: { title: 'Randevu tamamlandı mı?', action: 'Tamamlandı' },
+    withdraw: { title: 'Talep geri çekilsin mi?', action: 'Talebi geri çek', danger: true },
+    cancel: { title: 'Randevu iptal edilsin mi?', action: 'Randevuyu iptal et', danger: true, withReason: isDoctor },
+    reschedule: { title: 'Randevunun saatini değiştir', action: 'Saati değiştir' },
+  };
+  const results = {
+    approve: 'Talep onaylandı.',
+    reject: 'Talep reddedildi.',
+    complete: 'Randevu tamamlandı.',
+    withdraw: 'Talep geri çekildi.',
+    cancel: 'Randevu iptal edildi.',
+    reschedule: 'Randevunun saati değiştirildi.',
+  };
+
+  async function change(item, action, description) {
+    const path = '/' + item.id;
+    let answer = {};
+    if (dialogs[action]) {
+      answer = await askVisit({
+        ...dialogs[action],
+        detail: description,
+        move: action === 'reschedule' && {
+          from: item.startsAt,
+          now: serverNow,
+          load: (value) => api(path + '/availability?' + new URLSearchParams({ date: value })),
+        },
+      });
+      if (!answer || signal.aborted) return;
+    }
     refresh(async () => {
-      await api('/' + id + '/' + action, 'PATCH', {});
-      return isDoctor ? 'Randevu tamamlandı.' : 'Randevu iptal edildi.';
+      const body = {};
+      if (dialogs[action]?.withReason) body.reason = answer.reason;
+      if (action === 'reschedule') Object.assign(body, { from: item.startsAt, startsAt: answer.startsAt });
+      await api(path + '/' + action, 'PATCH', body);
+      return results[action];
     });
   }
 

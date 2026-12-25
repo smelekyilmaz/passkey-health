@@ -37,7 +37,7 @@ flowchart TD
 
 **Passkey yönetimi.** Ekleme ve kaldırma mevcut bir Passkey ile yeniden doğrulama ister. Doğrulama, işleme ve hedefe bağlı 60 saniyelik tek kullanımlık yetki verir. Son Passkey kaldırılamaz.
 
-**Randevu.** Hasta kimliği oturumdan, rol veritabanından alınır. Aynı doktor ve saat ile aynı hasta ve saat için yalnızca bir planlanmış randevu olabilir. İki kural da benzersiz indeksle korunur.
+**Randevu.** Hasta kimliği oturumdan, rol veritabanından alınır. Aynı doktor ve saat ile aynı hasta ve saat için yalnızca bir bekleyen veya planlanmış randevu olabilir. İki kural da benzersiz indeksle korunur. Doktor talebi onaylar veya reddeder, kurgusal demo doktorları otomatik onaylar. Her durum geçişi, koşulu UPDATE içinde olan tek bir IMMEDIATE transaction’dır.
 
 **Çıkış.** Oturum silinir ve sahibinin güvenlik geçmişine çıkış olayı yazılır. Olay yazılamazsa çıkış yine tamamlanır.
 

@@ -35,7 +35,10 @@
 .day[aria-pressed=true], .day[aria-pressed=true]:hover { background: var(--teal); color: white; }
 #other-day { width: auto; margin-left: 10px; }
 #availability { font-size: 15px; margin-top: 6px; }
-#slots { display: grid; grid-template-columns: repeat(auto-fill,minmax(104px,1fr)); gap: 10px; margin-top: 16px; }
+.slot-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(104px,1fr)); gap: 10px; margin-top: 16px; }
+.slot[aria-pressed=true], .slot[aria-pressed=true]:hover:not(:disabled) { background: var(--teal); color: white; }
+.slot[aria-pressed=true] small { color: white; }
+.booking-note { margin-top: 16px; font-size: 15px; }
 .slot small { font-size: 12px; font-weight: 500; color: var(--teal); }
 .slot:disabled { background: #e8eef2; color: #53677a; border-color: transparent; }
 .slot:disabled strong { font-weight: 500; text-decoration: line-through; }
@@ -65,9 +68,18 @@
 .visit span::before { content: ''; display: inline-block; margin-right: 6px; vertical-align: 2px; background: currentColor; width: 6px; height: 6px; border-radius: 50%; }
 .scheduled { color: var(--blue); background: #e7f1ff; }
 .completed { color: #076350; background: var(--mint); }
-.pending { color: #784916; background: #fff6dd; }
-.cancelled { color: var(--red); background: #ffedf2; }
-.visit button { margin-left: auto; padding-inline: 12px; font-size: 14px; }
+.pending, .waiting { color: #784916; background: #fff6dd; }
+.expired { color: #44586b; background: #e8eef2; }
+.cancelled, .rejected { color: var(--red); background: #ffedf2; }
+.visit div.visit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 1 0 100%; }
+.visit button { padding-inline: 14px; font-size: 14px; }
+.visit .visit-note { margin-top: 4px; color: var(--ink); }
+#visit-dialog { width: min(560px,94vw); }
+#visit-dialog label { margin-top: 14px; }
+#visit-dialog label input { margin-top: 6px; }
+#reason-note { display: block; margin-top: 6px; font-weight: 400; color: var(--muted); }
+#move-status { margin-block: 12px 0; font-size: 15px; }
+#visit-dialog .actions { margin-top: 22px; justify-content: flex-end; }
 @media (max-width: 1140px) {
   #summary { gap: 10px; }
   #summary div { padding: 15px; }
@@ -85,8 +97,9 @@
   .day { padding: 7px 0; font-size: 12px; }
   #booking-steps { gap: 4px; margin-bottom: 22px; }
   #booking-steps button { font-size: 13px; line-height: 1.25; }
-  #slots { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+  .slot-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
   .visit { gap: 10px; }
+  .visit .visit-actions button { flex: 1; }
   #visit-tabs, #visit-tabs button, #status-field { width: 100%; }
   #status-filter { flex: 1; }
 }

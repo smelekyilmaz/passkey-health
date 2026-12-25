@@ -1,74 +1,9 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import request from 'supertest';
-import { createApp } from '../src/app.js';
-import { openDatabase } from '../src/database/connection.js';
-import { applyMigrations } from '../src/database/migrate.js';
-import { UserRepository } from '../src/database/repositories/user.repository.js';
-import { PasskeyRepository } from '../src/database/repositories/passkey.repository.js';
-import { SecurityEventRepository } from '../src/database/repositories/securityEvent.repository.js';
-import { config } from '../src/config/env.js';
-import { AuthenticationService } from '../src/services/authentication.service.js';
 import { AppointmentService } from '../src/services/appointment.service.js';
 import { seedDemoDoctors } from '../src/database/demoDoctors.js';
-import { ChallengeService } from '../src/services/challenge.service.js';
-
-const base = '/api/appointments';
-const origin = config.expectedOrigin;
-const date = '2030-06-10';
-const startsAt = Date.parse(date + 'T09:00:00+03:00');
-
-async function setup(t) {
-  t.mock.timers.enable({ apis: ['Date'], now: startsAt - 60000 });
-  const database = openDatabase({ databasePath: ':memory:' });
-  applyMigrations(database);
-  const users = new UserRepository(database);
-  const keys = new PasskeyRepository(database);
-  const challengeService = new ChallengeService();
-  const authenticationService = new AuthenticationService({
-    database, userRepository: users, passkeyRepository: keys, challengeService,
-    securityEventRepository: new SecurityEventRepository(database),
-    webauthn: {
-      verifyAuthentication: async () => ({
-        verified: true, authenticationInfo: { userVerified: true, newCounter: 0 },
-      }),
-    },
-  });
-  const app = createApp({ database, authenticationService, authenticationChallengeService: challengeService });
-  t.after(() => {
-    challengeService.close();
-    app.locals.challengeService.close();
-    database.close();
-  });
-
-  async function login(username, role) {
-    const user = users.createUser({ username, email: username + '@example.test' });
-    if (role === 'doctor') {
-      database.prepare("UPDATE users SET role = 'doctor', specialty = ? WHERE id = ?").run('Göz', user.id);
-    }
-    keys.createPasskey({
-      userId: user.id, name: 'Demo', credentialId: username, publicKey: new Uint8Array([1]),
-    });
-    const agent = request.agent(app);
-    const { body } = await agent.post('/api/auth/login/options').set('Origin', origin).send({}).expect(200);
-    await agent.post('/api/auth/login/verify').set('Origin', origin)
-      .set('X-Authentication-CSRF', body.csrfToken)
-      .send({ flowId: body.flowId, response: { id: username, response: { userHandle: user.webAuthnUserId } } })
-      .expect(200);
-    const profile = await agent.get('/api/auth/profile').expect(200);
-    const write = (method, path, data) => agent[method](base + path).set('Origin', origin)
-      .set('X-CSRF-Token', profile.body.csrfToken).send(data);
-    return {
-      id: user.id,
-      get: (path = '') => agent.get(base + path),
-      book: (data = {}) => write('post', '', { doctorId: doctor.id, startsAt, ...data }),
-      change: (id, action) => write('patch', '/' + id + '/' + action, {}),
-    };
-  }
-  const doctor = await login('doctor', 'doctor');
-  const patient = await login('patient', 'patient');
-  return { app, patient, doctor, database, login };
-}
+import { base, date, setup, startsAt } from './helpers/clinic.js';
 
 it('oturumsuz isteklerde liste, müsaitlik, kayıt ve durum değişimi kapalıdır', async (t) => {
   const { app } = await setup(t);
@@ -184,7 +119,9 @@ it('hasta ve doktor yalnızca kendi randevularını görür, filtreyle sahiplik 
   const list = async (actor) => (await actor.get('?doctorId=1&patientId=2&role=doctor').expect(200)).body.appointments;
   assert.deepEqual(await list(other), []);
   assert.deepEqual(await list(second), []);
-  const common = { id: 1, startsAt, status: 'scheduled', specialty: 'Göz' };
+  const common = {
+    id: 1, startsAt, status: 'scheduled', specialty: 'Göz', previousStartsAt: null, closedBy: null, reason: null,
+  };
   assert.deepEqual(await list(patient), [{ ...common, doctor: 'doctor' }]);
   assert.deepEqual(await list(doctor), [{ ...common, patient: 'patient' }]);
 });
@@ -206,7 +143,6 @@ it('rol sınırları hem okumada hem yazmada uygulanır', async (t) => {
   await doctor.get('/availability').expect(403);
   await doctor.book().expect(403);
   await patient.book().expect(201);
-  await doctor.change(1, 'cancel').expect(403);
   await patient.change(1, 'complete').expect(403);
 });
 

@@ -200,7 +200,7 @@ function createBooking({ api, signal, submit }) {
       if (signal.aborted) return;
       today = data.today;
       doctors = data.doctors;
-      ownTimes = new Set(appointments.filter((item) => item.status === 'scheduled').map((item) => item.startsAt));
+      ownTimes = new Set(appointments.filter((item) => ['pending', 'scheduled'].includes(item.status)).map((item) => item.startsAt));
       booking.hidden = false;
       showDepartments();
       if (doctor) doctor = doctors.find((entry) => entry.id === doctor.id) ?? null;
