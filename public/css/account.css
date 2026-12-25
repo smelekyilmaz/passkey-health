@@ -30,27 +30,31 @@ h1 + p, h2 + p, .view-heading + p { margin-top: 8px; }
 #profile dt, #booking-summary dt { color: var(--muted); }
 #profile dd, #booking-summary dd { font-weight: 600; }
 #settings-view, #booking-view { max-width: 920px; }
-#keys, #events { padding: 0; list-style: none; }
-#keys li, #add, #events, dialog, #profile, #booking-summary, #visits section {
+#keys, #events, #sessions { padding: 0; list-style: none; }
+#keys li, #sessions li, #add, #events, dialog, #profile, #booking-summary, #visits section {
   border: 1px solid var(--line); background: white; border-radius: 19px; padding: 24px; box-shadow: var(--shadow);
 }
 #add, #events { margin-top: 26px; }
-#keys li { margin: 18px 0; }
-#keys h3 { font-size: 19px; }
+#keys li, #sessions li { margin: 18px 0; }
+#keys h3, #sessions h3 { font-size: 19px; }
+#sessions-section { margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--line); }
+#sessions-section p { font-size: 15px; }
+#sessions li button { margin-top: 16px; }
+.current-session { display: inline-block; margin-left: 6px; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 600; letter-spacing: 0; background: var(--mint); color: #076350; }
 #keys p, #management > p, #history-section p { font-size: 15px; }
 #keys p { margin-top: 5px; }
 #keys .warning { background: #fff6dd; color: #784916; padding: 12px; border-radius: 9px; margin: 0 0 14px; }
 .actions { margin-top: 12px; flex-wrap: wrap; }
 .actions input { flex: 1 1 180px; }
 #keys .actions { margin-block: 18px 8px; }
-#keys dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 12px 0 0; font-size: 15px; }
-#keys dt { font-weight: 600; }
+#keys dl, #sessions dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 12px 0 0; font-size: 15px; }
+#keys dt, #sessions dt { font-weight: 600; }
 #keys dd { margin: 0; }
 .success-alert { display: flex; align-items: center; gap: 10px; background: var(--mint); padding: 12px 16px; border-radius: 12px; }
 .success-alert svg { flex: none; }
-#management #feedback, #clinic-message { font-weight: 600; color: var(--teal); }
-#management #feedback.error, #clinic-message.error { color: var(--red); }
-#feedback:not(:empty), #clinic-message:not(:empty), #history-status:not(:empty) { margin-block: 14px; }
+#management #feedback, #sessions-section #session-feedback, #clinic-message { font-weight: 600; color: var(--teal); }
+#management #feedback.error, #sessions-section #session-feedback.error, #clinic-message.error { color: var(--red); }
+#feedback:not(:empty), #session-feedback:not(:empty), #clinic-message:not(:empty), #history-status:not(:empty) { margin-block: 14px; }
 dialog { width: min(460px,94vw); color: var(--ink); }
 dialog p { margin-block: 16px; }
 dialog::backdrop { background: #112a46a8; }
@@ -82,10 +86,10 @@ time { font-size: 14px; color: var(--muted); }
   .identity svg { display: none; }
   #settings-menu { gap: 0; justify-content: space-between; }
   #settings-menu a { font-size: 14px; padding-inline: 6px; }
-  .account-header button, .refresh, #reload-events { padding: 9px; font-size: 14px; flex-shrink: 0; }
+  .account-header button, .refresh, #reload-events, #reload-sessions { padding: 9px; font-size: 14px; flex-shrink: 0; }
   .actions > * { flex-basis: 100%; }
   .actions input { flex-basis: 100%; }
-  #keys li, #add, #events, dialog, #profile, #booking-summary, #visits section { padding: 16px; }
+  #keys li, #sessions li, #add, #events, dialog, #profile, #booking-summary, #visits section { padding: 16px; }
   #events li { grid-template-columns: auto 1fr; gap: 4px 10px; }
   #events svg { grid-row: span 2; }
   #events { padding-block: 0; }

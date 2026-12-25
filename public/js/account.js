@@ -2,12 +2,15 @@ const message = document.querySelector('#status');
 const logout = document.querySelector('#logout');
 
 async function loadAccount() {
+  leaving = false;
   logout.disabled = true;
   try {
     const response = await fetch('/api/auth/profile');
-    if (response.status === 401) return location.replace('/login.html');
+    if (response.status === 401) return leaveAccount(response);
     if (!response.ok) throw new Error();
     const { user, csrfToken } = await response.json();
+    localStorage.setItem('signed-in', '1');
+    sessionsCsrf = csrfToken;
     message.textContent = user.username + ' · ' + (user.role === 'doctor' ? 'Doktor' : 'Hasta');
     accountRole = user.role;
     const isDoctor = accountRole === 'doctor';
@@ -31,7 +34,11 @@ async function loadAccount() {
           method: 'POST',
           headers: { 'X-CSRF-Token': csrfToken },
         });
-        if (result.ok || result.status === 401) return location.replace('/login.html');
+        if (result.status === 401) return leaveAccount(result);
+        if (result.ok) {
+          localStorage.removeItem('signed-in');
+          return location.replace('/login.html');
+        }
         throw new Error();
       } catch {
         message.textContent = 'Çıkış doğrulanamadı. Sayfayı yenileyip tekrar deneyin.';
@@ -82,6 +89,9 @@ const eventLabels = {
   PASSKEY_REMOVED: 'Geçiş anahtarı kaldırıldı',
   PASSKEY_FAILED: 'Geçiş anahtarı işlemi başarısız oldu',
   LOGOUT: 'Çıkış yapıldı',
+  SESSION_CLOSED: 'Başka bir oturum kapatıldı',
+  OTHER_SESSIONS_CLOSED: 'Diğer oturumlar kapatıldı',
+  PASSKEY_SESSIONS_CLOSED: 'Kaldırılan geçiş anahtarıyla açılmış oturumlar kapatıldı',
 };
 let eventRequest;
 
@@ -116,6 +126,7 @@ function showPanel(focus) {
   markCurrent(menu.querySelectorAll('a'), route.section ? '#ayarlar' : hash);
   markCurrent(document.querySelectorAll('#settings-menu a'), route.link || hash);
   if (route.section === 'history-section') loadEvents();
+  if (route.section === 'security-section') changeSessions({});
   clearNotice();
 
   const view = document.getElementById(route.view);
@@ -155,7 +166,7 @@ async function loadEvents() {
   historyStatus.textContent = 'Geçmiş yükleniyor…';
   try {
     const response = await fetch('/api/auth/security-events', { signal });
-    if (response.status === 401) return location.replace('/login.html');
+    if (response.status === 401) return leaveAccount(response);
     if (!response.ok) throw new Error();
     const { events } = await response.json();
     if (signal.aborted) return;

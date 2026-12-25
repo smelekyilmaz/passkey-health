@@ -16,7 +16,7 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 
 ## Migration sistemi
 
-`npm run db:migrate` ile `src/database/migrate.js` çalışır. Aynı runner sunucu açılışında da çağrılır ve HTTP listener'ı migration başarılı olduktan sonra başlatır. SQL migration dosyaları sürüm numaralı ve sıralıdır. `schema_migrations(version, name, applied_at)` tablosu migration kayıtlarını tutar. Metadata tablosunun kurulması, bekleyen SQL'lerin uygulanması ve uygulandı kayıtlarının yazılması `BEGIN IMMEDIATE` transaction'ında gerçekleşir; hata halinde işlem rollback edilir. Uygulanmış sürümler tekrar çalıştırılmaz. 003 migration’ı olay türü kısıtını genişletmek için security_events tablosunu aynı transaction içinde yeniden oluşturur. Kimlikleri, olayları, ilişkileri ve indeksi korur.
+`npm run db:migrate` ile `src/database/migrate.js` çalışır. Aynı runner sunucu açılışında da çağrılır ve HTTP listener'ı migration başarılı olduktan sonra başlatır. SQL migration dosyaları sürüm numaralı ve sıralıdır. `schema_migrations(version, name, applied_at)` tablosu migration kayıtlarını tutar. Metadata tablosunun kurulması, bekleyen SQL'lerin uygulanması ve uygulandı kayıtlarının yazılması `BEGIN IMMEDIATE` transaction'ında gerçekleşir; hata halinde işlem rollback edilir. Uygulanmış sürümler tekrar çalıştırılmaz. 003 migration’ı olay türü kısıtını genişletmek için security_events tablosunu aynı transaction içinde yeniden oluşturur. Kimlikleri, olayları, ilişkileri ve indeksi korur. 009 migration’ı aynı yöntemle üç oturum kapatma olayı ekler.
 
 | Sürüm | İçerik |
 |---|---|
@@ -28,6 +28,7 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 | 006 | Hasta ve saat için benzersiz indeks |
 | 007 | Doktor onay türü, `pending` ve `rejected` durumları, neden ve önceki saat |
 | 008 | `doctor_blocks` ve randevu nedeni |
+| 009 | Oturum kapatma olay türleri |
 
 ### Yedek alma
 
@@ -199,7 +200,7 @@ Kapatma, randevu alma, onaylama ve taşıma IMMEDIATE transaction kullanır ve h
 | `success` | INTEGER | Not null, sadece 0/1 ve olay türüyle tutarlı |
 | `created_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
 
-Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `PASSKEY_ADDED`, `PASSKEY_RENAMED`, `PASSKEY_REMOVED`, `PASSKEY_FAILED`, `LOGOUT`. `LOGOUT` yalnızca kullanıcının kendi çıkışında yazılır, süresi dolan oturum olay üretmez. Başarı/failure eşleşmesi repository ve SQL `CHECK` ile denetlenir. Session ID, cookie, challenge, private key, token, ham WebAuthn yanıtı, gizli değer, IP ve tarayıcı parmak izi saklanmaz.
+Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `PASSKEY_ADDED`, `PASSKEY_RENAMED`, `PASSKEY_REMOVED`, `PASSKEY_FAILED`, `LOGOUT`, `SESSION_CLOSED`, `OTHER_SESSIONS_CLOSED`, `PASSKEY_SESSIONS_CLOSED`. `LOGOUT` yalnızca kullanıcının kendi çıkışında yazılır, süresi dolan oturum olay üretmez. Başarı/failure eşleşmesi repository ve SQL `CHECK` ile denetlenir. Session ID, cookie, challenge, private key, token, ham WebAuthn yanıtı, gizli değer, IP ve tarayıcı parmak izi saklanmaz.
 
 ### `schema_migrations`
 
@@ -229,4 +230,4 @@ Kurulu paket `@simplewebauthn/server 14.2.0`'dır. Kurulu `esm/types/index.d.ts`
 
 ## Test ve doğrulama
 
-`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005, 006 ve 007 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.
+`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005, 006, 007 ve 008 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.

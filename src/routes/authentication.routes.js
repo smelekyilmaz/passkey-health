@@ -59,19 +59,43 @@ export function createSessionRouter(database) {
       res.json({ success: true, role });
     });
   }
-  router.post('/logout', requireAuth, requestOrigin, (req, res, next) => {
+  function checkCsrf(req, res, next) {
     if (!req.session.logoutToken || req.get('x-csrf-token') !== req.session.logoutToken) {
       return res.status(403).json({ success: false });
     }
+    return next();
+  }
+  // Oturum zaten kapanmıştır, olay yazılamasa da kullanıcı işlemi tamamlayabilmelidir.
+  function record(userId, eventType, failure) {
+    try {
+      events.createSecurityEvent({ userId, eventType, success: true });
+    } catch {
+      console.error(failure);
+    }
+  }
+  const write = [requireAuth, requestOrigin, checkCsrf];
+
+  router.get('/sessions', requireAuth, (req, res) => {
+    res.json({ sessions: req.sessionStore.list(req.sessionID, req.session.authenticatedUserId) });
+  });
+  router.delete('/sessions', write, (req, res) => {
+    const userId = req.session.authenticatedUserId;
+    const closed = req.sessionStore.closeOthers(req.sessionID, userId);
+    if (closed) record(userId, 'OTHER_SESSIONS_CLOSED', 'Oturum kapatma olayı kaydedilemedi.');
+    res.json({ closed });
+  });
+  router.delete('/sessions/:id', write, (req, res) => {
+    const userId = req.session.authenticatedUserId;
+    const closed = req.sessionStore.closeOthers(req.sessionID, userId, (entry) => entry.publicId === req.params.id);
+    if (!closed) return res.status(404).json({ message: 'Oturum bulunamadı veya zaten kapanmış.' });
+    record(userId, 'SESSION_CLOSED', 'Oturum kapatma olayı kaydedilemedi.');
+    return res.sendStatus(204);
+  });
+  router.post('/logout', write, (req, res, next) => {
     const userId = req.session.authenticatedUserId;
     return req.session.destroy((error) => {
       if (error) return next(error);
-      try {
-        events.createSecurityEvent({ userId, eventType: 'LOGOUT', success: true });
-      } catch {
-        // Olay yazılamasa da oturum kapanmıştır, kullanıcı çıkışı tamamlayabilmelidir.
-        console.error('Çıkış olayı kaydedilemedi.');
-      }
+      record(userId, 'LOGOUT', 'Çıkış olayı kaydedilemedi.');
       return res.clearCookie(cookieName, cookieOptions).sendStatus(204);
     });
   });

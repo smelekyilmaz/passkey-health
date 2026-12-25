@@ -17,6 +17,7 @@ export function createPasskeyRouter(database, challenges, verifier) {
     res.locals.context = {
       userId, username: req.user.username, handle: req.session.webAuthnUserId,
       sessionId: 'passkeys:' + req.sessionID, csrfToken: req.session.logoutToken,
+      httpSessionId: req.sessionID, sessions: req.sessionStore,
     };
     res.once('finish', () => {
       if (res.statusCode < 400) return;

@@ -224,7 +224,7 @@ function loadAppointments(role, csrfToken) {
       headers: write ? { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken } : {},
       body: write ? JSON.stringify(body) : undefined,
     });
-    if (response.status === 401) location.replace('/login.html');
+    if (response.status === 401) leaveAccount(response);
     if (response.status === 204) return;
     const data = await response.json();
     if (!response.ok) throw new Error(data.message || 'İstek reddedildi. Sayfayı yenileyin.');

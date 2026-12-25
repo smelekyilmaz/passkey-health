@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/css/account.css">
   <script defer src="/js/vendor/simplewebauthn-browser.js"></script>
   <script defer src="/js/passkeys.js"></script>
+  <script defer src="/js/sessions.js"></script>
   <link rel="stylesheet" href="/css/appointments.css">
   <script defer src="/js/appointments.js"></script>
   <script defer src="/js/booking.js"></script>
@@ -150,7 +151,17 @@
           </form>
           <p id="feedback" role="status" aria-atomic="true" tabindex="-1"></p>
           <ul id="keys" aria-label="Kayıtlı geçiş anahtarları"></ul>
-          <p>Kaldırma yalnızca sunucudaki kaydı siler. Bitwarden veya telefonunuzdaki kopya otomatik silinmez.</p>
+          <p>Kaldırınca bu anahtarla açılmış diğer oturumlar da kapanır. Kaldırma yalnızca sunucudaki kaydı siler. Bitwarden veya telefonunuzdaki kopya otomatik silinmez.</p>
+        </section>
+        <section id="sessions-section" aria-labelledby="sessions-title">
+          <div class="view-heading">
+            <h2 id="sessions-title">Açık oturumlar</h2>
+            <button class="secondary" id="reload-sessions" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
+          </div>
+          <p>Hesabınıza giriş yapılmış tarayıcılar. Tarayıcı ve işletim sistemi bilgisi tahminidir. Tanımadığınız bir oturumu kapatın.</p>
+          <p id="session-feedback" role="status" aria-atomic="true" tabindex="-1"></p>
+          <ul id="sessions" aria-label="Açık oturumlar"></ul>
+          <button type="button" class="danger" id="close-others" hidden>Diğer oturumları kapat</button>
         </section>
       </div>
       <section id="history-section" aria-labelledby="history-title" hidden>

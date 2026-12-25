@@ -182,7 +182,12 @@ export class AuthenticationService {
       );
     }
 
-    return { userId: user.id, webAuthnUserId: user.webAuthnUserId };
+    return { userId: user.id, webAuthnUserId: user.webAuthnUserId, credentialId: credential.credentialId };
+  }
+
+  // Doğrulama ile oturumun açılması arasında anahtar kaldırılmışsa oturum açılmaz.
+  assertPasskeyExists({ credentialId, userId }) {
+    if (this.passkeyRepository.findPasskeyByCredentialId(credentialId)?.userId !== userId) throw invalidAuthentication();
   }
 
   recordFailedAuthentication(userId = null) {

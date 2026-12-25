@@ -96,7 +96,7 @@ data/                   Yerel veritabanı dosyaları
 
 ## Test kuralları
 
-- Oturum 30 dakika hareketsizlikte veya 8 saatte biter. Rol her korumalı istekte DB üzerinden doğrulanır. Genel kayıt yalnızca patient oluşturur. Doktor kaydı için süreli davet aynı IMMEDIATE transaction içinde tüketilir. Oturum kimliği ve token loglanmaz.
+- Oturum 30 dakika hareketsizlikte veya 8 saatte biter. Rol her korumalı istekte DB üzerinden doğrulanır. Genel kayıt yalnızca patient oluşturur. Doktor kaydı için süreli davet aynı IMMEDIATE transaction içinde tüketilir. Passkey kaldırılınca onunla açılmış diğer oturumlar aynı adımda kapatılır. Oturum listesi gerçek oturum kimliği, IP veya ham User-Agent döndürmez. Oturum kimliği ve token loglanmaz.
 - Registration testlerinde verifier stub kullanılmışsa bunu gerçek authenticator doğrulaması gibi raporlama.
 - Challenge/session state production'da çok süreçli dağıtıma uygun paylaşılmış store'a geçirilmeden kullanılmamalıdır.
 

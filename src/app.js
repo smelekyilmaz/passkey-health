@@ -18,6 +18,7 @@ import { createAuthenticationRouter, createSessionRouter } from './routes/authen
 import { RegistrationService } from './services/registration.service.js';
 import { AuthenticationService } from './services/authentication.service.js';
 import { ChallengeService } from './services/challenge.service.js';
+import { SessionStore } from './services/sessionStore.js';
 
 const currentDirectory = path.dirname(fileURLToPath(import.meta.url));
 const publicDirectory = path.resolve(currentDirectory, '../public');
@@ -49,7 +50,6 @@ export function createApp({
   trustProxy = config.trustProxy,
 } = {}) {
   const app = express();
-  const sessionStore = new session.MemoryStore();
 
   app.disable('x-powered-by');
   if (trustProxy !== false) {
@@ -85,6 +85,8 @@ export function createApp({
       challengeService: authenticationChallengeService,
     });
 
+    const sessionStore = new SessionStore();
+    app.locals.sessionStore = sessionStore;
     app.locals.database = database;
     app.locals.challengeService = challengeService;
     app.locals.registrationService = registrationService;

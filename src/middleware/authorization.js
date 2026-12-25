@@ -12,6 +12,13 @@ export function resolveUser(database) {
   const lookup = database.prepare('SELECT username, role FROM users WHERE id = ? AND webauthn_user_id = ?');
   return (req, res, next) => {
     res.set('Cache-Control', 'no-store');
+    if (req.session.closed) {
+      // Oturum bırakılır, böylece express-session kapatılmış kaydı yenilemez.
+      req.session = null;
+      req.sessionClosed = true;
+      res.clearCookie(cookieName, cookieOptions);
+      return next();
+    }
     const { authenticatedUserId: id, startedAt, cookie } = req.session;
     if (id === undefined) return next();
 
@@ -19,10 +26,11 @@ export function resolveUser(database) {
     const now = Date.now();
     const remaining = startedAt + config.sessionAbsoluteMs - now;
     if (Number.isSafeInteger(id) && id > 0 && Number.isSafeInteger(startedAt)
-      && remaining > 0 && cookie.expires?.getTime() > now) {
+      && remaining > 0 && cookie.expires?.getTime() > now && req.sessionStore.isOpen(req.sessionID)) {
       req.user = lookup.get(id, req.session.webAuthnUserId);
       if (req.user) {
         cookie.maxAge = Math.min(config.sessionIdleMs, remaining);
+        req.sessionStore.recordActivity(req.sessionID, now + Math.min(config.sessionIdleMs, remaining));
         return next();
       }
     }
@@ -32,6 +40,12 @@ export function resolveUser(database) {
 }
 
 export function requireAuth(req, res, next) {
+  if (req.sessionClosed) {
+    return res.status(401).json({
+      success: false,
+      error: { code: 'SESSION_CLOSED', message: 'Oturumunuz kapatıldı, yeniden giriş yapın.' },
+    });
+  }
   if (!req.user) return res.status(401).json({ success: false });
   return next();
 }

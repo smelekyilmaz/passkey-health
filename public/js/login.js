@@ -125,5 +125,15 @@ loginButton.addEventListener('click', async () => {
   }
 });
 
+const endMessages = {
+  kapatildi: 'Oturumunuz kapatıldı, yeniden giriş yapın.',
+  'sona-erdi': 'Oturumunuz sona erdi, yeniden giriş yapın. Oturumlar 30 dakika hareketsizlikte veya 8 saat sonunda kapanır.',
+};
+const endReason = new URLSearchParams(location.search).get('durum');
+if (Object.hasOwn(endMessages, endReason)) {
+  showMessage(endMessages[endReason], 'info');
+  history.replaceState(null, '', '/login.html');
+}
+
 window.loginSupported = false;
 checkBrowserSupport();

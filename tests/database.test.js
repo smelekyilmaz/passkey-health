@@ -74,7 +74,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 8);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 9);
   });
 
   it('004 mevcut doktoru ve hastayı korur, yalnızca doktora uzmanlık atar', () => {
@@ -252,6 +252,31 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     const reason = database.prepare('UPDATE appointments SET visit_reason = ? WHERE id = 4');
     assert.throws(() => reason.run('x'.repeat(201)), /CHECK/);
     assert.throws(() => reason.run(' '), /CHECK/);
+  });
+
+  it('009 önceki güvenlik olaylarını korur ve oturum kapatma olaylarını kabul eder', () => {
+    const database = openMemoryDatabase();
+    openDatabases.add(database);
+    applyMigrations(database, loadMigrations().slice(0, 8));
+    database.exec(`
+      INSERT INTO users (id, webauthn_user_id, username, email, role, created_at, updated_at)
+      VALUES (1, 'x', 'patient', 'patient@example.test', 'patient', 1, 1);
+      INSERT INTO security_events (id, user_id, event_type, success, created_at)
+      VALUES (3, 1, 'LOGIN_SUCCESS', 1, 10), (7, NULL, 'LOGIN_FAILED', 0, 20), (9, 1, 'LOGOUT', 1, 30);
+    `);
+    const read = () => database.prepare('SELECT * FROM security_events ORDER BY id').all();
+    const before = read();
+    applyMigrations(database);
+
+    assert.deepEqual(read(), before);
+    assert.equal(database.pragma('integrity_check', { simple: true }), 'ok');
+    assert.deepEqual(database.pragma('foreign_key_check'), []);
+    const insert = database.prepare('INSERT INTO security_events (user_id, event_type, success, created_at) VALUES (1, ?, ?, 40)');
+    for (const type of ['SESSION_CLOSED', 'OTHER_SESSIONS_CLOSED', 'PASSKEY_SESSIONS_CLOSED']) {
+      insert.run(type, 1);
+      assert.throws(() => insert.run(type, 0), /CHECK/);
+    }
+    assert.throws(() => insert.run('OTHER', 1), /CHECK/);
   });
 
   it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {

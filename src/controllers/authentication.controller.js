@@ -90,6 +90,10 @@ export function createAuthenticationController({ authenticationService, challeng
           response: req.body?.response,
         });
         await regenerateSession(req);
+        authenticationService.assertPasskeyExists(result);
+        req.sessionStore.add(req.sessionID, {
+          userId: result.userId, credentialId: result.credentialId, userAgent: req.get('user-agent'),
+        });
         req.session.authenticatedUserId = result.userId;
         req.session.webAuthnUserId = result.webAuthnUserId;
         req.session.startedAt = Date.now();

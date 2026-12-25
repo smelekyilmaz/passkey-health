@@ -32,6 +32,7 @@ if (database?.open) {
 
     server.close((error) => {
       app.locals.challengeService?.close();
+      app.locals.sessionStore?.stop();
       closeDatabase(database);
       if (error) {
         console.error('Sunucu kapatılırken hata oluştu.');
@@ -42,6 +43,7 @@ if (database?.open) {
 
   server.on('error', () => {
     app.locals.challengeService?.close();
+    app.locals.sessionStore?.stop();
     closeDatabase(database);
     console.error('HTTP sunucusu başlatılamadı.');
     process.exitCode = 1;

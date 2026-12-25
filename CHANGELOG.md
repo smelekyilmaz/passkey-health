@@ -128,3 +128,7 @@ Randevular talep olarak başlar, doktor onaylar veya reddeder. Doktor başlamam�
 ## Doktor takvimi ve klinik kuralları — 25 Aralık 2026
 
 Doktor menüsüne günlük ve haftalık Takvim eklendi. Doktor boş saatini veya gününü kapatıp açabilir, randevu işlemlerini takvimden yapabilir. Klinik hafta sonu ve yedi sabit resmî tatilde kapalıdır, randevu en fazla 60 gün sonrasına alınır. Kapalı günler nedeniyle görünür ve seçilemez. Hasta isteğe bağlı randevu nedeni yazabilir. Kurallar sunucuda uygulanır, eski randevular korunur. Dinî bayramlar takvimde yoktur. Migration 008 kapalı saatler tablosunu ve randevu nedeni sütununu ekler. 19 test eklendi, 185/185 test geçti.
+
+## Oturum güvenliği — 25 Aralık 2026
+
+Passkey kaldırılınca onunla açılmış diğer oturumlar hemen sonlanır, işlemi yapan oturum açık kalır. Giriş ve güvenlik ekranına Açık oturumlar bölümü eklendi. Kullanıcı tek bir oturumu veya diğerlerinin tamamını kapatabilir. Kapatılan veya süresi dolan oturumda giriş sayfası nedeni açıklar. Süresi geçen oturum kayıtları dakikada bir temizlenir. Süre sınırları, CSRF ve Origin korumaları değişmedi. Migration 009 üç yeni güvenlik olayı türü ekler. 17 test eklendi, 202/202 test geçti.

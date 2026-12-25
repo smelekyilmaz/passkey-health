@@ -22,13 +22,14 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 
 - Uygulama yalnızca yerel ve demo ortamında denendi. Üretim dağıtımı yapılmadı.
 - Oturumlar ve challenge'lar sunucunun belleğinde tutulur. Sunucu yeniden başlayınca açık oturumlar kapanır, yarım kalan işlemler geçersiz olur.
-- Passkey kaldırılınca o anahtarla yeni giriş yapılamaz, ancak açık oturumlar hemen kapanmaz. Oturum 30 dakika hareketsizlikte veya en geç 8 saatte biter.
+- Kapatılan oturumun sonraki isteği reddedilir ve tarayıcı giriş sayfasına döner. O ana kadar ekrana yüklenmiş bilgiler, sayfa yeni bir istek yapana kadar görünmeye devam eder.
+- Açık oturum listesindeki tarayıcı ve işletim sistemi, tarayıcının gönderdiği bilgiden tahmin edilir ve yanlış olabilir.
 - Kayıt sınırı 15 dakikada 10 istektir. Bir kayıt 2 istek harcar; hatalı ve iptal edilen denemeler de sayılır.
 - Hesap kurtarma yoktur. Tek Passkey'ini kaybeden kullanıcı hesabına giremez.
 - E-posta sahipliği ve doktorun mesleki yeterliliği doğrulanmaz.
 - Klinik takvimi yalnızca hafta sonlarını ve yedi sabit resmî tatili kapatır. Tarihi her yıl değişen dinî bayramlar ve arife günleri takvimde yoktur, doktor bu günleri kendisi kapatabilir.
 - Otomatik kayıt testlerinde başarılı doğrulama sonucu taklit edilir. Tarayıcı akışları ayrıca Chromium'da sanal doğrulayıcıyla denendi. Bunlar gerçek cihaz testi değildir.
-- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
+- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini ve oturum yönetimini içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
 
 ## 4. Kullanılan teknolojiler
 
@@ -52,7 +53,7 @@ scripts/demo-seed.js            Kurgusal demo doktorlarını ekler
 server.js                       Başlatma, migration ve kapanış
 src/config/                     Ortam ve WebAuthn yapılandırması
 src/controllers/                Kayıt ve giriş kontrolcüleri
-src/database/migrations/        SQL migration'ları (001–008)
+src/database/migrations/        SQL migration'ları (001–009)
 src/database/repositories/      Parametreli veri erişimi
 src/middleware/                 Origin, yetki, hız sınırı ve hata middleware'leri
 src/routes/                     API rotaları
@@ -107,7 +108,7 @@ Sunum için ayrı veritabanı kullanmak isterseniz `DATABASE_PATH=./data/demo.sq
 npm run db:migrate
 ```
 
-Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "8 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
+Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "9 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
 
 ## 11. Uygulamayı çalıştırma
 
@@ -126,7 +127,7 @@ npm test
 npm audit
 ```
 
-Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 185/185 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
+Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 202/202 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
 
 ## 13. WebAuthn kayıt akışı
 
@@ -186,13 +187,19 @@ Aşama 0–8 ve 8C tamamlandı. Aşama 9–12 (son güvenlik kontrolleri, kabul 
 
 ## Oturum ve roller
 
-Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca korumalı API üzerinden alır. `src/config/env.js` içindeki `sessionIdleMs` 30 dakika, `sessionAbsoluteMs` 8 saattir. API etkinliği hareketsizlik süresini yeniler. MemoryStore süresi geçmiş kayıtları okurken temizler, kullanılmayan kayıtlar bellekte kalabilir. Üretime uygun değildir.
+Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca korumalı API üzerinden alır. `src/config/env.js` içindeki `sessionIdleMs` 30 dakika, `sessionAbsoluteMs` 8 saattir. API etkinliği hareketsizlik süresini yeniler. Süresi geçen kayıtlar dakikada bir temizlenir. Oturumlar bellekte tutulduğu için üretime uygun değildir.
 
 - `GET /api/health` uygulamanın çalıştığını bildirir, oturum istemez.
 - `GET /api/auth/session` anonim kullanıcı için de 200 ve authenticated=false döndürür.
 - `GET /api/auth/profile` kullanıcı adı, güncel rol ve çıkış için CSRF token'ı sağlar.
 - `GET /api/auth/patient` ve `GET /api/auth/doctor` yalnızca ilgili role açıktır. Oturum yoksa 401, rol uyuşmazsa 403 döner.
+- `GET /api/auth/sessions` hesabın açık oturumlarını döndürür: ayrı bir tanımlayıcı, tahmini tarayıcı ve işletim sistemi, giriş zamanı, son etkinlik ve mevcut oturum işareti. Gerçek oturum kimliği, IP adresi ve ham User-Agent dönmez.
+- `DELETE /api/auth/sessions/:id` hesabın başka bir oturumunu, `DELETE /api/auth/sessions` mevcut oturum dışındaki hepsini kapatır. İkisi de aynı origin ve `X-CSRF-Token` gerektirir.
 - `POST /api/auth/logout` aynı origin ve `X-CSRF-Token` gerektirir. Başarıda sunucu oturumu ve cookie silinir, güvenlik geçmişine çıkış olayı yazılır ve 204 döner.
+
+### Açık oturumlar
+
+**Ayarlar → Giriş ve güvenlik** ekranındaki **Açık oturumlar** bölümünden tek bir oturum veya diğer oturumların tamamı kapatılabilir. Bir Passkey kaldırılınca onunla açılmış diğer oturumlar hemen sonlanır. Kaldırmayı yapan oturum açık kalır. Kapatılan oturum sonraki isteğinde 401 ve `SESSION_CLOSED` kodu alır, giriş sayfası nedeni açıklar. Süresi dolan oturumda da açıklama görünür. İşlemler güvenlik geçmişine yazılır.
 
 ## Kurgusal demo doktorları
 
@@ -229,7 +236,7 @@ Girişten sonra **Ayarlar → Giriş ve güvenlik** bölümünde ad, oluşturma 
 
 1. Yeni Passkey eklemek için ad girin ve mevcut anahtarınızla doğrulayın. 60 saniye içinde kayda devam edip farklı bir sağlayıcı veya güvenlik anahtarı seçin. Yeni kayıt mevcut hesabın WebAuthn kullanıcı kimliğini kullanır.
 2. Adı düzenleyip **İsim değiştir** düğmesine basın. Bu ad yalnızca uygulamadaki kaydı değiştirir.
-3. **Kaldır** seçeneğini onaylayıp yeniden doğrulayın. Son anahtar kaldırılamaz. Sunucudan kaldırılan kayıtla yeni giriş yapılamaz. Sağlayıcıdaki kopya otomatik silinmez.
+3. **Kaldır** seçeneğini onaylayıp yeniden doğrulayın. Son anahtar kaldırılamaz. Sunucudan kaldırılan kayıtla yeni giriş yapılamaz ve onunla açılmış diğer oturumlar kapanır. Sağlayıcıdaki kopya otomatik silinmez.
 
 ### Yönetim API’si
 

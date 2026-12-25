@@ -74,7 +74,7 @@ function loadPasskeys(csrfToken) {
       method, headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
       body: JSON.stringify(body),
     } : {});
-    if (response.status === 401) location.replace('/login.html');
+    if (response.status === 401) leaveAccount(response);
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.message || result.error?.message || 'İşlem tamamlanamadı.');
     return result;
@@ -121,10 +121,11 @@ function loadPasskeys(csrfToken) {
   function remove(key) {
     run(async () => {
       if (!await ask('“' + key.name + '” kaldırılsın mı?',
-        'Bu anahtarla artık giriş yapılamaz. Bitwarden veya telefonunuzdaki kopya otomatik silinmez.',
+        'Bu anahtarla artık giriş yapılamaz ve bu anahtarla açılmış diğer oturumlar hemen kapanır. Bitwarden veya telefonunuzdaki kopya otomatik silinmez.',
         'Doğrula ve kaldır', true)) return;
       const grant = await approve({ action: 'remove', id: key.id });
       await api('/' + key.id, grant, 'DELETE');
+      changeSessions({});
       return 'Geçiş anahtarı kaldırıldı.';
     });
   }

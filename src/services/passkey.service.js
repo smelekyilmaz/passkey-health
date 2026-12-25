@@ -100,6 +100,7 @@ export class PasskeyService {
       response, expectedChallenge: target.expectedChallenge,
       credential: { id: key.credentialId, publicKey: key.publicKey, counter: key.counter },
     });
+    authorize(ctx.sessions.isOpen(ctx.httpSessionId));
     authorize(target.deadline > Date.now() && info?.userVerified && Number.isSafeInteger(info.newCounter)
       && (info.newCounter > key.counter || (key.counter === 0 && info.newCounter === 0)));
     this.database.transaction(() => {
@@ -130,6 +131,8 @@ export class PasskeyService {
       response, expectedChallenge: pending.expectedChallenge,
     });
     const key = info?.credential;
+    // Doğrulama beklenirken kapatılan oturum işlemi tamamlayamaz.
+    authorize(ctx.sessions.isOpen(ctx.httpSessionId));
     authorize(pending.deadline > Date.now() && info?.userVerified && key?.id && key.id === response?.id);
     this.change(ctx.userId, 'PASSKEY_ADDED', () => {
       authorize(this.keys.findPasskeyByCredentialId(pending.signer)?.userId === ctx.userId);
@@ -153,10 +156,17 @@ export class PasskeyService {
   remove(ctx, id, token) {
     const grant = this.consume(ctx, 'grant', token);
     authorize(grant.action === 'remove' && grant.id === id);
-    this.change(ctx.userId, 'PASSKEY_REMOVED', () => {
-      authorize(this.keys.findOwnedPasskey.get(id, ctx.userId)?.credentialId === grant.credentialId);
-      authorize(this.keys.findPasskeyByCredentialId(grant.signer)?.userId === ctx.userId);
-      owned(this.keys.removePasskey(id, ctx.userId));
-    });
+    const { sessions, httpSessionId, userId } = ctx;
+    const openedWithKey = (entry) => entry.credentialId === grant.credentialId;
+    this.database.transaction(() => {
+      this.change(userId, 'PASSKEY_REMOVED', () => {
+        authorize(this.keys.findOwnedPasskey.get(id, userId)?.credentialId === grant.credentialId);
+        authorize(this.keys.findPasskeyByCredentialId(grant.signer)?.userId === userId);
+        owned(this.keys.removePasskey(id, userId));
+      });
+      if (sessions.findOthers(httpSessionId, userId, openedWithKey).length) this.record(userId, 'PASSKEY_SESSIONS_CLOSED');
+    }).immediate();
+    sessions.closeOthers(httpSessionId, userId, openedWithKey);
+    sessions.rebind(httpSessionId, grant.credentialId, grant.signer);
   }
 }

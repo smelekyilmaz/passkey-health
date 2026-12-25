@@ -37,11 +37,13 @@ Kullanıcı adı, e-posta veya parola istemeden keşfedilebilir (discoverable) W
 - `GET /api/auth/profile`: oturum sahibinin adı, kullanıcı adı, güncel rolü, doktorda uzmanlığı ve CSRF token'ı.
 - `GET /api/auth/patient` ve `GET /api/auth/doctor`: yalnızca ilgili role açıktır.
 - `GET /api/auth/security-events`: hesabın son 50 olayı.
+- `GET /api/auth/sessions`: hesabın açık oturumları. Gerçek oturum kimliği, IP adresi ve ham User-Agent dönmez.
+- `DELETE /api/auth/sessions` ve `DELETE /api/auth/sessions/:id`: diğer oturumların tamamını veya birini kapatır. Aynı origin ve `X-CSRF-Token` ister. Kapatılan oturum sonraki isteğinde 401 ve `SESSION_CLOSED` alır.
 - `POST /api/auth/logout`: aynı origin ve `X-CSRF-Token` ister. Oturumu siler, `LOGOUT` olayını yazar ve 204 döner. Olay yazılamazsa çıkış yine tamamlanır.
 
 ## Session
 
-Başarılı verify sonrasında session regeneration yapılır. `authenticatedUserId` doğrulanmış DB kaydından alınır ve session'a yazılır. Session save tamamlanmadan başarı yanıtı döndürülmez. Oturum 30 dakika hareketsizlikte veya 8 saatte biter. Passkey kaldırmak açık oturumları kapatmaz.
+Başarılı verify sonrasında session regeneration yapılır. `authenticatedUserId` doğrulanmış DB kaydından alınır ve session'a yazılır. Session save tamamlanmadan başarı yanıtı döndürülmez. Oturum 30 dakika hareketsizlikte veya 8 saatte biter. Sunucu, oturumun hangi credential ile açıldığını bilir. Passkey kaldırılınca onunla açılmış diğer oturumlar hemen sonlanır, kaldırmayı yapan oturum açık kalır.
 
 Cookie `HttpOnly`, `SameSite=Strict` ve production'da `Secure` olur. Tek güvenilen HTTPS reverse proxy arkasında `TRUST_PROXY=1` kullanılabilir; varsayılan kapalıdır.
 
