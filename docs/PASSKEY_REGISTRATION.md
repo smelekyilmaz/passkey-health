@@ -10,7 +10,7 @@ Kullanıcı doğrulaması (UV), authenticator'ın kullanıcıyı yerel PIN/biome
 
 - **RP ID**: `localhost`; credential'ın hangi relying party için geçerli olduğunu sınırlar.
 - **Origin**: `http://localhost:3000`; tarayıcı sayfasının kaynağıdır. İstek başlığından türetilmez, `.env` yapılandırmasından alınır.
-- **Challenge**: Sunucunun ürettiği, authenticator'ın imzaladığı tek kullanımlık rastgele değer. Challenge en fazla 5 dakika geçerli, anonim session ve kayıt flow ID'siyle ilişkili, verify denemesinde atomik olarak tüketilir.
+- **Challenge**: Sunucunun ürettiği tek kullanımlık rastgele değer. Kayıtta yanıtın içinde geri gelir, girişte authenticator tarafından imzalanan verinin parçasıdır. Challenge en fazla 5 dakika geçerli, anonim session ve kayıt flow ID'siyle ilişkili, verify denemesinde atomik olarak tüketilir.
 
 WebAuthn user ID, kullanıcı adı/e-posta değildir. Her kayıt başlangıcında 32 kriptografik rastgele bayt üretilir; SimpleWebAuthn v14.2.0'ın beklediği `Uint8Array` olarak options'a verilir. Aynı değerin Base64URL metni geçici server state'te tutulur ve doğrulama başarılı olduğunda `users.webauthn_user_id` alanına aynı metin yazılır.
 
@@ -42,7 +42,7 @@ sequenceDiagram
     Authenticator-->>Browser: RegistrationResponseJSON
     Browser->>API: POST /api/auth/register/verify + cookie + CSRF
     API->>Session: Challenge'ı tek kullanımlık tüket
-    API->>API: Verify challenge, origin, RP ID, imza ve UV
+    API->>API: Challenge, origin, RP ID ve UV doğrula
     alt Doğrulama başarılı
         API->>DB: Transaction: user + passkey + REGISTER_SUCCESS
         DB-->>API: Commit
@@ -90,7 +90,7 @@ sequenceDiagram
 
 ### `POST /api/auth/register/verify`
 
-İstek `flowId`, browser `RegistrationResponseJSON` gövdesi, aynı session cookie ve `X-Registration-CSRF` başlığı taşır. Sunucu kullanıcı verisini istek gövdesinden değil geçici server state'ten alır. Challenge session/flow/CSRF ve süresi kontrol edilerek tüketilir. SimpleWebAuthn imza, challenge, origin, RP ID ve UV doğrular. `verified`, `registrationInfo`, `userVerified`, credential alanları geçerli olmadan DB yazılmaz. Başarılı yanıt HTTP 201'dir ve credential ID/public key içermez; otomatik login yapılmaz.
+İstek `flowId`, browser `RegistrationResponseJSON` gövdesi, aynı session cookie ve `X-Registration-CSRF` başlığı taşır. Sunucu kullanıcı verisini istek gövdesinden değil geçici server state'ten alır. Challenge session/flow/CSRF ve süresi kontrol edilerek tüketilir. SimpleWebAuthn challenge, origin, RP ID, UV ve anahtar biçimini doğrular. `attestation: none` istendiği için cihazın üreticisi veya modeli kanıtlanmaz. Anahtarın sahipliği her girişte imzayla doğrulanır. `verified`, `registrationInfo`, `userVerified`, credential alanları geçerli olmadan DB yazılmaz. Başarılı yanıt HTTP 201'dir ve credential ID/public key içermez; otomatik login yapılmaz.
 
 İstek biçimi:
 
@@ -122,22 +122,22 @@ sequenceDiagram
 
 ## Geçici state ve güvenlik sınırları
 
-Challenge ve kayıt alanları `localStorage`/`sessionStorage`'a yazılmaz. `express-session` cookie `HttpOnly`, `SameSite=Strict`, 5 dakika geçerli; production'da `Secure` olur. CSRF token server session'a bağlı tutulur ve verify isteğindeki özel header ile karşılaştırılır; Origin ayrıca yapılandırılmış origin'e tam eşleşmelidir. Kayıt istekleri rate-limitlidir, JSON gövde üst sınırı 16 KB'dır.
+Challenge ve kayıt alanları `localStorage`/`sessionStorage`'a yazılmaz. `express-session` cookie `HttpOnly`, `SameSite=Strict`, 5 dakika geçerli; production'da `Secure` olur. CSRF token server session'a bağlı tutulur ve verify isteğindeki özel header ile karşılaştırılır; Origin ayrıca yapılandırılmış origin'e tam eşleşmelidir. Hasta ve doktor kaydı ortak sınırı paylaşır: IP başına 15 dakikada 10 istek, başlatma ve doğrulama birlikte sayılır. JSON gövde üst sınırı 16 KB'dır.
 
-Geçici challenge map'i ve express-session varsayılan MemoryStore geliştirme içindir: uygulama yeniden başlayınca state kaybolur ve birden fazla Node process arasında paylaşılmaz. Üretimde ortak, TTL destekli session/challenge store, HTTPS ve dağıtıma uygun rate-limit store gerekir. HTTPS reverse proxy arkasında `TRUST_PROXY=1` yalnızca tam olarak bir güvenilen proxy hop'u bulunduğunda ayarlanmalıdır. Bu değer varsayılan olarak kapalıdır; başka bir proxy katmanı veya doğrudan erişim için kullanılmaz. Bu aşamada kalıcı kullanıcı login session'ı kurulmaz, e-posta doğrulanmış sayılmaz, parola yoktur.
+Geçici challenge map'i ve express-session varsayılan MemoryStore geliştirme içindir: uygulama yeniden başlayınca state kaybolur ve birden fazla Node process arasında paylaşılmaz. Üretimde ortak, TTL destekli session/challenge store, HTTPS ve dağıtıma uygun rate-limit store gerekir. HTTPS reverse proxy arkasında `TRUST_PROXY=1` yalnızca tam olarak bir güvenilen proxy hop'u bulunduğunda ayarlanmalıdır. Bu değer varsayılan olarak kapalıdır; başka bir proxy katmanı veya doğrudan erişim için kullanılmaz. Kayıt oturum açmaz, e-posta doğrulanmış sayılmaz, parola yoktur.
 
 ## Otomatik testler
 
-`npm test` kayıt options/verify HTTP akışını ve Aşama 0-1 regresyonlarını çalıştırır. Registration endpoint testleri izole `:memory:` DB kullanır. Kapsam; options formatı, duplicate girdiler, origin/content-type, challenge TTL/session/flow/CSRF, rate limit, userID eşleşmesi, UV şartı, credential uniqueness, transaction commit/rollback, hassas yanıtların dışlanması ve tek güvenilen proxy yapılandırmasıdır. Son tam çalıştırmada 73 test geçti.
+`npm test` kayıt akışını diğer bütün testlerle birlikte çalıştırır. Registration endpoint testleri izole `:memory:` DB kullanır. Kapsam; options formatı, duplicate girdiler, origin/content-type, challenge TTL/session/flow/CSRF, rate limit, userID eşleşmesi, UV şartı, credential uniqueness, transaction commit/rollback, hassas yanıtların dışlanması ve tek güvenilen proxy yapılandırmasıdır. Güncel sonuç [test planındadır](TEST_PLAN.md).
 
-Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek attestation imzasını veya authenticator davranışını doğrulamaz. Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı HTTPS tunnel ortamında tamamlandı; bu manuel doğrulama otomatik testler ve diğer cihazlar için genel sonuç sayılmaz.
+Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek authenticator davranışını doğrulamaz.
 
 ## Manuel test rehberi
 
-1. Uygulamayı `npm run dev` ile başlat ve güncel Chrome veya Safari'nin tam masaüstü tarayıcısını aç: <http://localhost:3000/register.html>.
+1. Uygulamayı `npm start` ile başlat ve güncel masaüstü Chrome'da aç: <http://localhost:3000/register.html>.
 2. Kullanıcı adı olarak `test.patient`, e-posta için gerçek olmayan test adresi biçiminde `test.patient@example.test`, görünen ad ve Passkey adı gir. Gerçek kişisel/biyometrik veri kullanma.
 3. **Passkey ile kayıt ol** düğmesine bas. Tarayıcı WebAuthn arayüzü açılırsa kullanacağın authenticator/platformun adımlarını kendin onayla. Kod bu adımı otomatikleştirmez.
-4. Paylaşılan VS Code Chromium test bağlamında platform authenticator sorgusu `false`; sayfa security key/telefonla devam edilebileceğini bildiriyor. Harici güvenlik anahtarı veya tarayıcının desteklediği telefon/hybrid yöntemi yoksa gerçek kayıt tamamlanamaz. Ayrı Chrome/Safari veya gerçek cihaz sonucu bu paylaşılan tarayıcı testinden farklı olabilir.
+4. Sayfa yerleşik doğrulayıcı bulunmadığını bildirirse Passkey sağlayıcısı, güvenlik anahtarı veya telefon kullan. Hiçbiri yoksa kayıt tamamlanamaz.
 5. Başarılı doğrulamada sayfada `Passkey kaydınız başarıyla oluşturuldu.` görünür. İptal/izin vermeme halinde başarı gösterilmez; Türkçe yeniden deneme mesajı görünür ve aynı challenge tekrar kullanılamaz.
 6. Kayıt verisini içerik sızdırmadan kontrol etmek için aşağıdaki salt okunur sorgu yalnızca toplam sayıları ve public key uzunluğunu gösterir. Credential ID, public key baytları, e-posta ve challenge terminale yazdırılmaz. Uygulamaya demo kullanıcı eklenmedi; bu adım ancak form gerçekten tamamlandıktan sonra kayıt üretir.
 
@@ -148,10 +148,10 @@ Kayıt testleri verifier'ın sonuçlarını stub'lar. Bunlar gerçek attestation
 
 ## Bilinen uyumluluk ve doğrulama durumu
 
-macOS 12.7.6 ve Intel x64 sistem bilgisi biliniyor; WebAuthn API desteği işletim sistemi mimarisinden tek başına çıkarılamaz. Android Chrome üzerinde HTTPS tunnel ile gerçek parmak izi Passkey kaydı tamamlandı. MacBook Chrome + Bitwarden gerçek discoverable giriş testi ayrı doğrulama olarak tutulur; diğer cihaz ve tarayıcılar için uyumluluk otomatik olarak varsayılmaz.
+Demo için Chrome önerilir. Android Chrome'da parmak iziyle gerçek kayıt yalnızca Aşama 2 sürümünde, HTTPS tüneliyle elle denendi. Güncel sürüm fiziksel cihazda veya gerçek Bitwarden ile denenmedi. Sayfaların Safari'nin kullandığı WebKit motorunda yüklendiği görüldü, Safari uygulamasında deneme yapılmadı.
 
 ## Aşama 8C — Doktor daveti
 
 Hasta kaydı POST /api/auth/register/options üzerinden devam eder. İstemcinin rol alanı dikkate alınmaz. POST /api/auth/register/doctor/options ayrıca displayName, specialty ve inviteCode ister. Ortak Origin, JSON ve hız sınırı uygulanır. Sunucu davetin özetini ve uzmanlığı geçici kayıt durumuna bağlar. Davet kodu WebAuthn seçeneklerine veya yanıta eklenmez.
 
-Ortak POST /api/auth/register/verify oturum, CSRF, challenge ve WebAuthn doğrulamasından sonra daveti tekrar kontrol eder. IMMEDIATE transaction içinde tek satır güncellenemezse doktor kaydı reddedilir. Aynı kodla iki geçerli işlem yarışsa da yalnızca biri tamamlanır. Kod üretme yetkisi yerel terminale ve SQLite dosyasına yazma erişimine dayanır. [Bitwarden adımları](../README.md) yerel demo içindir.
+Ortak POST /api/auth/register/verify oturum, CSRF, challenge ve WebAuthn doğrulamasından sonra daveti tekrar kontrol eder. IMMEDIATE transaction içinde tek satır güncellenemezse doktor kaydı reddedilir. Aynı kodla iki geçerli işlem yarışsa da yalnızca biri tamamlanır. Kod üretme yetkisi yerel terminale ve SQLite dosyasına yazma erişimine dayanır. [Davet adımları](../README.md#doktor-davet-kodu) yerel demo içindir.

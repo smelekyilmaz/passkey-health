@@ -4,6 +4,8 @@
 
 **Karar** — Kurgusal hesaplarla üniversite demosu için sınanan akışlar hazır. Gerçek sağlık verileriyle üretim kullanımı için onay verilmedi. Bu inceleme belirli regresyonları kapsar. Bağımsız sızma testi veya eksiksiz bir güvenlik denetimi değildir.
 
+Bu belge 21 Aralık 2026 sürümünü anlatır. Doktor daveti ve sonraki düzeltmeler bu incelemeye dahil değildir. Güncel durum için [değişiklik günlüğüne](../CHANGELOG.md) ve [test planına](TEST_PLAN.md) bakın.
+
 ## Bulgular ve düzeltmeler
 
 | Önem | Kanıt ve etki | Durum |

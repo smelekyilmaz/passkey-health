@@ -1,5 +1,23 @@
 # Test Planı
 
+## Güncel sonuç ve çalıştırma
+
+```sh
+npm test
+```
+
+25 Aralık 2026'da **138/138** test geçti. `.env` içinde en az 32 baytlık `SESSION_SECRET` bulunmalıdır. Testler bellek veya geçici dosya veritabanı kullanır.
+
+Aşağıdaki aşama bölümlerindeki test sayıları ve manuel denemeler o günkü sürüme aittir. Güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç deneme yapılmadı.
+
+Aşama 8C'den sonra şunlar eklendi:
+
+- Yerel HTTP'de `upgrade-insecure-requests` gönderilmez, HTTPS'te gönderilir.
+- Art arda 20 giriş kabul edilir. 10 başarısız doğrulama veya 40 başlatmadan sonra 429 döner.
+- Hasta aynı saate ikinci randevu alamaz. Eş zamanlı istek, iptal, 005 şemasından yükseltme ve çakışan eski kayıt sınanır.
+- Çıkış yalnızca oturum sahibine tek olay yazar. Olay yazılamazsa oturum yine kapanır.
+- Bu değişiklikler Chromium'da sanal doğrulayıcı ve geçici veritabanıyla da denendi. Sayfaların yüklenmesi ayrıca WebKit motorunda kontrol edildi.
+
 ## Aşama 0 otomatik testleri
 
 - `GET /api/health` HTTP 200 ve beklenen JSON alanlarını döndürür.
@@ -40,7 +58,7 @@ Bu otomatik testler kriptografik authenticator response üretmez. Gerçek WebAut
 - Başarılı authentication session regeneration, authenticated session, counter, last-used, last-login ve LOGIN_SUCCESS transaction'ını doğrular.
 - Counter=0 authenticator kabul edilir; başarısız doğrulamada session oluşturulmaz.
 - Login HTML, script ve yerel WebAuthn bundle statik sunulur.
-- Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E geçer; Chromium virtual authenticator sınırı nedeniyle test harness explicit credential descriptor kullanır.
+- Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E geçer; bu ilk denemede test betiği credential'ı açıkça belirtir. Sonraki aşamalarda boş `allowCredentials` listesi kullanılır.
 - MacBook Chrome + Bitwarden gerçek discoverable giriş manuel doğrulandı; Android Chrome gerçek kayıt testi ayrı tutulur.
 
 ## Aşama 4 — Oturum ve roller
@@ -94,21 +112,13 @@ http://localhost:3000/login.html üzerinden Bitwarden ile giriş yap. Geçiş An
 - Ana sayfa, giriş, kayıt, hasta, doktor, anahtarlar ve geçmiş için 320, 375, 768, 1024 ve 1440 piksel genişlikler kontrol edildi. Sayfa genişliği, Tab ile görünür odak ve axe-core otomatik WCAG taramasında ihlal saptanmadı. Test araçları proje dışındaki geçici dizinde çalıştırıldı.
 - Gerçek ekran okuyucu, fiziksel cihaz ve gerçek Passkey sağlayıcısıyla bu aşamada manuel test yapılmadı. Otomatik kontroller tam erişilebilirlik uygunluğu garantisi vermez.
 
-## Sonraki aşamalarda eklenecek senaryolar
+## Henüz kapsanmayan senaryolar
 
 - Ortam ayarlarının eksik/hatalı değerlerde açık hata vermesi.
-- Ek migration'lar ve şema değişikliği geriye uyumluluk testleri.
-- Kullanıcı adı/e-posta doğrulaması, tekrar kayıt ve parametreli sorgular.
+- Tarayıcı JavaScript'i için `npm test` içinde çalışan testler.
+- Gerçek imzayla başarılı kayıt; mevcut kayıt testleri başarılı sonucu taklit eder.
 - Gerçek ekran okuyucuyla form hataları, menü odak sırası ve iletişim kutularının okunması.
-- Gerçek WebAuthn kayıt/giriş senaryoları, desteklenen tarayıcı ve authenticator ile manuel uçtan uca doğrulama.
-
-## Çalıştırma
-
-```sh
-npm test
-```
-
-Her aşamada o aşamanın testleri ve önceki aşamaların regresyon testleri çalıştırılmalıdır. Gerçek authenticator gerektiren testler otomatik birim testlerinin başarılı olmasından ayrı raporlanmalıdır.
+- Güncel sürümde Chrome ve gerçek Passkey sağlayıcısıyla kayıt, giriş ve Passkey yönetimi.
 
 ## Aşama 7B — 21 Aralık 2026
 

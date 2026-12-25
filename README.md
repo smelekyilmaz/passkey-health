@@ -4,30 +4,35 @@
 
 Passkey Health, e-sağlık ve klinik randevu yönetimi senaryosunda WebAuthn tabanlı parolasız kimlik doğrulamayı geliştiren bir üniversite dönem projesidir. Teslim tarihi 28.12.2026'dır.
 
-## 1. Proje hakkında
+## 1. Projenin amacı
 
-Proje, kullanıcıların parola oluşturmadan WebAuthn Passkey ile hesap oluşturup ilerleyen aşamalarda giriş yapabilmesini ve kayıtlı credential'larını yönetebilmesini hedefler. Gerçek kayıt doğrulaması sunucu tarafında yapılır; biyometrik veri ve private key sunucuya gönderilmez.
+Kullanıcılar parola oluşturmadan Passkey ile hesap açar, giriş yapar ve kayıtlı Passkey'lerini yönetir. Hasta ve doktor hesapları randevu işlemlerini kendi panellerinden yürütür. Doğrulama sunucuda yapılır; biyometrik veri ve özel anahtar sunucuya gönderilmez.
 
-## 2. Projenin amacı
+Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmamalıdır.
 
-WebAuthn akışlarını anlaşılır, test edilebilir ve sunulabilir bir uygulamada göstermek; klinik sistem senaryosu için güvenli bir temel oluşturmaktır. Zorunlu öncelikler Passkey kaydı, Passkey ile giriş ve credential yönetimidir.
+## 2. Özellikler
 
-## 3. Temel özellikler
+- Passkey ile hasta kaydı ve tek kullanımlık davetle doktor kaydı
+- Kullanıcı adı veya parola istemeden Passkey ile giriş
+- Passkey ekleme, yeniden adlandırma ve yeniden doğrulamayla kaldırma
+- Randevu alma, iptal etme ve tamamlama
+- Kullanıcının kendi güvenlik geçmişi: kayıt, giriş, çıkış ve Passkey işlemleri
 
-- **Geliştirildi:** Registration options, geçici challenge ve kayıt doğrulama endpoint'leri.
-- **Geliştirildi:** Doğrulanan kullanıcı/Passkey bilgisinin SQLite'a atomik kaydı.
-- **Geliştirildi:** Kayıt formu, tarayıcı WebAuthn desteği ve platform authenticator durum ekranı.
-- **Tamamlandı:** Android Chrome üzerinde parmak iziyle gerçek Passkey kaydı ve sunucu doğrulaması.
-- **Tamamlandı:** MacBook Chrome + Bitwarden üzerinde gerçek discoverable Passkey giriş ve authenticated session.
-- **Tamamlandı:** Hasta ve doktor panelleri, randevu oluşturma, iptal ve tamamlama.
-- **Tamamlandı:** Kullanıcının kendi güvenlik geçmişi ve mobil uyumlu hesap menüsü.
+## 3. Bilinen sınırlamalar
 
-Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar gerçek authenticator veya gerçek WebAuthn attestation testi değildir.
+- Uygulama yalnızca yerel ve demo ortamında denendi. Üretim dağıtımı yapılmadı.
+- Oturumlar ve challenge'lar sunucunun belleğinde tutulur. Sunucu yeniden başlayınca açık oturumlar kapanır, yarım kalan işlemler geçersiz olur.
+- Passkey kaldırılınca o anahtarla yeni giriş yapılamaz, ancak açık oturumlar hemen kapanmaz. Oturum 30 dakika hareketsizlikte veya en geç 8 saatte biter.
+- Kayıt sınırı 15 dakikada 10 istektir. Bir kayıt 2 istek harcar; hatalı ve iptal edilen denemeler de sayılır.
+- Hesap kurtarma yoktur. Tek Passkey'ini kaybeden kullanıcı hesabına giremez.
+- E-posta sahipliği ve doktorun mesleki yeterliliği doğrulanmaz.
+- Otomatik kayıt testlerinde başarılı doğrulama sonucu taklit edilir. Tarayıcı akışları ayrıca Chromium'da sanal doğrulayıcıyla denendi. Bunlar gerçek cihaz testi değildir.
+- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) yalnızca o günkü sürümlerde elle denendi. Güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
 
 ## 4. Kullanılan teknolojiler
 
 - Node.js 22+, Express 5 ve ES Modules
-- HTML5, CSS3 ve Vanilla JavaScript
+- HTML, CSS ve tarayıcı JavaScript'i
 - SQLite ve `better-sqlite3`
 - `@simplewebauthn/server` ve `@simplewebauthn/browser` 14.2.0
 - `express-session`, Helmet, dotenv ve express-rate-limit
@@ -35,73 +40,82 @@ Otomatik kayıt testleri bazı doğrulama sonuçlarını stub ile kurar; bunlar 
 
 ## 5. Sistem mimarisi
 
-Tarayıcıdaki kayıt formu aynı origin üzerindeki registration API'siyle konuşur. Express girdileri ve Origin'i denetler; anonim kayıt session'ı ve kısa ömürlü challenge oluşturur. SimpleWebAuthn response'u sunucuda doğrular. Başarıdan sonra kullanıcı, credential ve güvenlik olayı SQLite transaction'ında saklanır.
+Tarayıcı aynı kaynaktaki Express API'siyle konuşur. Rotalar Origin, CSRF, hız sınırı ve rol denetimini yapar, servisler iş kurallarını uygular, repository'ler SQLite'a parametreli sorgularla erişir. Ayrıntılar [mimari belgesindedir](docs/ARCHITECTURE.md).
 
-Challenge ve express-session varsayılan MemoryStore tek süreçli geliştirme içindir. Yeniden başlatmada geçici state kaybolur ve çok süreç arasında paylaşılmaz; üretimde ortak TTL destekli store ve HTTPS gereklidir.
-
-## 6. Proje klasör yapısı
+## 6. Klasör yapısı
 
 ```text
-public/                         HTML, CSS, JS ve yerel browser bundle
+public/                         HTML, CSS, JS, görseller ve WebAuthn tarayıcı paketi
+scripts/demo-doctor.js          Doktor davet kodu üretir
+server.js                       Başlatma, migration ve kapanış
 src/config/                     Ortam ve WebAuthn yapılandırması
-src/controllers/                HTTP kontrolcüleri
-src/database/migrations/        SQL migration'ları
+src/controllers/                Kayıt ve giriş kontrolcüleri
+src/database/migrations/        SQL migration'ları (001–006)
 src/database/repositories/      Parametreli veri erişimi
-src/middleware/                 Origin, rate limit ve hata middleware'leri
+src/middleware/                 Origin, yetki, hız sınırı ve hata middleware'leri
 src/routes/                     API rotaları
-src/services/                   Registration ve challenge servisleri
-src/utils/                      Kayıt girdisi doğrulama yardımcıları
+src/services/                   Kayıt, giriş, challenge, Passkey ve randevu kuralları
+src/utils/                      Kayıt girdisi doğrulama
 tests/                          Otomatik testler
-docs/                           Proje, mimari, DB ve kayıt belgeleri
+docs/                           Proje belgeleri
 data/                           Yerel SQLite veritabanı (Git dışı)
 ```
 
-## 7. Kurulum gereksinimleri
+## 7. Gereksinimler
 
 - Git
 - Node.js 22 veya üzeri ve npm
-- WebAuthn destekleyen güncel tarayıcı
-- Gerçek kayıt demonstrasyonu için uyumlu platform authenticator, harici güvenlik anahtarı veya desteklenen telefon/hybrid authenticator
+- `SESSION_SECRET` üretmek için `openssl`
+- Güncel masaüstü Chrome (demo için önerilen tarayıcı)
+- Bitwarden gibi bir Passkey sağlayıcısı, cihazın yerleşik doğrulayıcısı veya güvenlik anahtarı
 
-## 8. Kurulum adımları
+## 8. Kurulum
+
+Bütün komutları proje klasöründe çalıştırın. `.env` dosyası komutun çalıştırıldığı klasörden okunur.
 
 ```sh
-git clone https://github.com/<kullanici-adiniz>/passkey-health.git
+git clone https://github.com/smelekyilmaz/passkey-health.git
 cd passkey-health
 npm ci
 cp .env.example .env
-```
-
-`npm ci`, lockfile'daki sürümleri kurar. `@simplewebauthn/browser` UMD bundle'ı proje içinde `public/js/vendor/` altında bulunur; ayrı frontend build veya `node_modules` statik sunumu gerekmez.
-
-## 9. Ortam değişkenleri
-
-`.env.example` gizli değer içermez. `.env` için `SESSION_SECRET` değerini yerel olarak üretin ve yalnızca `.env` dosyasına yazın:
-
-```sh
 openssl rand -base64 48
 ```
 
-Çıktıyı `SESSION_SECRET=` satırına ekleyin. `.env` paylaşılmamalı ve Git'e eklenmemelidir. Geliştirme varsayılanları `HOST=localhost`, `RP_ID=localhost` ve `EXPECTED_ORIGIN=http://localhost:3000` şeklindedir. Üretimde HTTPS kullanılmalıdır.
+Son komutun çıktısını `.env` içindeki `SESSION_SECRET=` satırının sonuna yapıştırın. `.env` dosyasını paylaşmayın ve Git'e eklemeyin.
 
-Cloudflare veya benzeri tek HTTPS reverse proxy arkasında çalışırken `TRUST_PROXY=1` ayarlanabilir. Bu değer yalnızca tam olarak bir güvenilen proxy hop'u bulunduğunda kullanılmalıdır; doğrudan erişim veya birden fazla proxy hop'u için etkinleştirilmemelidir.
+## 9. Ortam değişkenleri
 
-## 10. Veritabanı kurulumu
+| Değişken | Yerel değer | Açıklama |
+| --- | --- | --- |
+| `SESSION_SECRET` | Üretilmeli | Oturum cookie'sini imzalar, en az 32 bayt. Eksikse uygulama ve testler başlamaz |
+| `PORT` | `3000` | Değişirse `EXPECTED_ORIGIN` içindeki port da değişmelidir, yoksa kayıt ve giriş 403 alır |
+| `HOST` | `localhost` | Sunucunun dinlediği adres |
+| `EXPECTED_ORIGIN` | `http://localhost:3000` | Kabul edilen tam site adresi |
+| `RP_ID` | `localhost` | Passkey'in bağlı olduğu alan adı |
+| `RP_NAME` | `Passkey Health` | Passkey penceresinde görünen ad |
+| `DATABASE_PATH` | `./data/passkey.sqlite` | Göreli yol proje köküne göredir |
+| `NODE_ENV` | `development` | `production` için `EXPECTED_ORIGIN` HTTPS olmalıdır |
+| `TRUST_PROXY` | Tanımsız | Yalnızca tam olarak bir güvenilen HTTPS proxy varsa `1` |
+
+Sunum için ayrı veritabanı kullanmak isterseniz `DATABASE_PATH=./data/demo.sqlite` yazın. Bu dosya da Git dışında kalır.
+
+## 10. Veritabanı
 
 ```sh
 npm run db:migrate
 ```
 
-Komut `data/passkey.sqlite` veritabanını ve migration tablolarını oluşturur. Sunucu da açılışta bekleyen migration'ları uygular. SQLite dosyaları ve WAL yan dosyaları `.gitignore` kapsamındadır. Şema ayrıntıları için [DATABASE.md](docs/DATABASE.md) belgesine bakın.
+Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "6 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
 
 ## 11. Uygulamayı çalıştırma
 
 ```sh
 npm start
-npm run dev
 ```
 
-`npm start` normal başlatma, `npm run dev` Node.js `--watch` geliştirme başlatmasıdır. Uygulama <http://localhost:3000> adresinde; kayıt sayfası <http://localhost:3000/register.html>, giriş sayfası <http://localhost:3000/login.html> adresindedir.
+Chrome'da <http://localhost:3000> adresini açın. `127.0.0.1` kullanmayın, Passkey `localhost` alan adına bağlıdır. Sunucuyu `Ctrl+C` ile kapatın.
+
+Geliştirme sırasında dosya değişince yeniden başlatmak için `npm start` yerine `npm run dev` kullanın.
 
 ## 12. Testleri çalıştırma
 
@@ -110,18 +124,18 @@ npm test
 npm audit
 ```
 
-Testler izole bellek veya geçici dosya veritabanı kullanır; geliştirme DB'sine yazmaz. Son doğrulamada 73 otomatik test geçti. Bu sayı gerçek cihazla Passkey üretildiği anlamına gelmez.
+Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 138/138 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
 
 ## 13. WebAuthn kayıt akışı
 
 1. Kullanıcı kayıt formunu gönderir.
-2. `POST /api/auth/register/options` girdileri doğrular ve geçici registration state ile options üretir.
+2. `POST /api/auth/register/options` girdileri doğrular ve geçici kayıt durumuyla seçenekleri üretir. Doktor kaydı `POST /api/auth/register/doctor/options` kullanır ve ayrıca ad soyad, uzmanlık ve davet kodu ister.
 3. Browser paketi `startRegistration({ optionsJSON })` çağrısıyla WebAuthn ceremony'yi başlatır.
 4. Kullanıcı tarayıcı/authenticator ekranındaki adımı kendisi onaylar.
-5. `POST /api/auth/register/verify`, challenge, origin, RP ID, imza ve kullanıcı doğrulamasını kontrol eder.
+5. `POST /api/auth/register/verify`, challenge, origin, RP ID ve kullanıcı doğrulamasını kontrol eder. `attestation: none` kullanıldığı için cihaz modeli kanıtlanmaz; anahtarın imzası her girişte doğrulanır.
 6. Başarıda user, Passkey ve `REGISTER_SUCCESS` tek transaction'da saklanır.
 
-Android Chrome üzerinde HTTPS tunnel ile parmak iziyle gerçek Passkey kaydı tamamlandı. Ayrıntılı sonuçlar ve diğer cihazlar için manuel adımlar [PASSKEY_REGISTRATION.md](docs/PASSKEY_REGISTRATION.md) içindedir.
+Ayrıntılar ve manuel test adımları [PASSKEY_REGISTRATION.md](docs/PASSKEY_REGISTRATION.md) içindedir.
 
 ## 14. WebAuthn authentication akışı
 
@@ -132,58 +146,56 @@ Android Chrome üzerinde HTTPS tunnel ile parmak iziyle gerçek Passkey kaydı t
 5. Başarıda counter/last-used/last-login ve LOGIN_SUCCESS atomik güncellenir; session regeneration sonrası authenticated session oluşur.
 6. `GET /api/auth/session` yalnızca authenticated boolean döndürür.
 
-Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E doğrulandı. MacBook Chrome + Bitwarden üzerinde gerçek discoverable giriş ve authenticated session tamamlandı. Android gerçek kayıt testi ayrı tutulur. Ayrıntılar [AUTHENTICATION.md](docs/AUTHENTICATION.md) içindedir.
+Ayrıntılar [AUTHENTICATION.md](docs/AUTHENTICATION.md) içindedir.
 
 ## 15. Güvenlik yaklaşımı
 
 - Genel kayıt ve giriş challenge'ları 5 dakikalık, session-bound ve tek kullanımlıktır.
-- Registration API Origin, JSON content-type, rate limit ve CSRF token denetimi uygular.
+- Kayıt ve giriş istekleri JSON biçimi, Origin ve hız sınırı denetiminden geçer; doğrulama adımı ayrıca CSRF token ister.
+- Hız sınırları IP başına 15 dakika içindir ve sunucu yeniden başlayınca sıfırlanır:
+
+  | İşlem | Sınır |
+  | --- | --- |
+  | Kayıt (hasta ve doktor, başlatma ve doğrulama birlikte) | 10 istek |
+  | Giriş başlatma | 40 istek |
+  | Giriş doğrulama | 10 başarısız istek, başarılı girişler sayılmaz |
+  | Passkey ekleme, adlandırma ve kaldırma istekleri | 60 istek |
+
 - Session cookie `HttpOnly`, `SameSite=Strict`; production'da `Secure` olur.
 - SQL prepared statement kullanılır; registration yanıtı credential/public key içermez.
 - `.env`, SQLite, WAL/SHM, log ve private-key uzantıları ignore edilir.
 - Parola, private key veya biyometrik veri tutulmaz. E-posta doğrulanmış kabul edilmez.
 
-## 16. Geliştirme yol haritası
+## 16. Geliştirme durumu
 
-- [x] Aşama 0: Temel altyapı
-- [x] Aşama 1: Veritabanı mimarisi
-- [x] Aşama 2: Passkey kaydı (Android Chrome gerçek authenticator doğrulaması tamamlandı)
-- [x] Aşama 3: Passkey ile giriş (Bitwarden gerçek discoverable giriş tamamlandı)
-- [x] Aşama 4: Oturum ve yetkilendirme
-- [x] Aşama 5: Passkey yönetimi
-- [x] Aşama 6: Hasta ve doktor panelleri, randevu yönetimi
-- [x] Aşama 7: E-sağlık arayüzü ve güvenlik geçmişi
-- [x] Aşama 8: [Nihai güvenlik ve entegrasyon testleri](docs/FINAL_SECURITY_REVIEW.md) — 119/119 geçti. Üretim sınırlamaları sürüyor.
-- [x] Aşama 8C: Hasta ve davetli doktor kaydı
-- [ ] Aşama 9-12: Güvenlik, entegrasyon testleri, rapor ve sunum
+Aşama 0–8 ve 8C tamamlandı. Aşama 9–12 (son güvenlik kontrolleri, kabul testleri, teknik rapor, sunum) tamamlanmadı. Ayrıntılar [proje planında](docs/PROJECT_PLAN.md).
 
-## 17. Mevcut geliştirme durumu
-
-Kayıt ve discoverable authentication akışları, DB transaction'ı, temel authenticated session, başlangıç/kayıt/giriş UI'leri tamamlandı. Chrome DevTools Protocol sanal authenticator ile kayıt→giriş→session E2E ve MacBook Chrome + Bitwarden gerçek discoverable giriş doğrulandı. Android gerçek kayıt testi ayrı tutulur. Hesap sayfası ve rol kontrolleri hazır. Geçiş anahtarları Hesabım sayfasından yönetilebilir. Randevu paneli giriş yapan kullanıcının rolüne göre açılır.
-
-## 18. Dokümantasyon
+## 17. Belgeler
 
 - [Proje planı](docs/PROJECT_PLAN.md)
 - [Mimari](docs/ARCHITECTURE.md)
 - [Veritabanı](docs/DATABASE.md)
+- [Passkey ile kayıt](docs/PASSKEY_REGISTRATION.md)
+- [Passkey ile giriş](docs/AUTHENTICATION.md)
 - [Test planı](docs/TEST_PLAN.md)
-- [Passkey kayıt ve manuel doğrulama](docs/PASSKEY_REGISTRATION.md)
-- [Passkey authentication](docs/AUTHENTICATION.md)
-## Aşama 4 — Oturum ve roller
+- [Aşama 8 güvenlik incelemesi](docs/FINAL_SECURITY_REVIEW.md)
+- [Aşama 7B görsel incelemesi](docs/UI_7B.md)
+- [Değişiklik günlüğü](CHANGELOG.md)
 
-81/81 otomatik test geçti. Bitwarden ile kayıt, giriş ve oturum manuel doğrulandı. İzole CDP testinde sanal authenticator ile hasta erişimi, doktor erişiminin reddi ve güvenli çıkış doğrulandı.
+## Oturum ve roller
 
 Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca korumalı API üzerinden alır. `src/config/env.js` içindeki `sessionIdleMs` 30 dakika, `sessionAbsoluteMs` 8 saattir. API etkinliği hareketsizlik süresini yeniler. MemoryStore süresi geçmiş kayıtları okurken temizler, kullanılmayan kayıtlar bellekte kalabilir. Üretime uygun değildir.
 
+- `GET /api/health` uygulamanın çalıştığını bildirir, oturum istemez.
 - `GET /api/auth/session` anonim kullanıcı için de 200 ve authenticated=false döndürür.
 - `GET /api/auth/profile` kullanıcı adı, güncel rol ve çıkış için CSRF token'ı sağlar.
 - `GET /api/auth/patient` ve `GET /api/auth/doctor` yalnızca ilgili role açıktır. Oturum yoksa 401, rol uyuşmazsa 403 döner.
-- `POST /api/auth/logout` aynı origin ve `X-CSRF-Token` gerektirir. Başarıda sunucu oturumu ve cookie silinir, 204 döner.
+- `POST /api/auth/logout` aynı origin ve `X-CSRF-Token` gerektirir. Başarıda sunucu oturumu ve cookie silinir, güvenlik geçmişine çıkış olayı yazılır ve 204 döner.
 
-### Aşama 8C — Yerel doktor daveti ve Bitwarden
+## Doktor davet kodu
 
 1. Proje kökünde sunucuyu `npm start` ile çalıştırın. Açık bir hasta oturumunuz varsa çıkış yapın.
-2. Aynı proje ve aynı yerel veritabanı ile ikinci bir yetkili terminalde aşağıdaki komutu çalıştırın.
+2. İkinci bir terminalde, aynı proje klasöründe aşağıdaki komutu çalıştırın. Komut argüman almaz.
 
    ```sh
    node scripts/demo-doctor.js
@@ -191,18 +203,18 @@ Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca ko
 
 3. Terminalde gösterilen tek kullanımlık kodu kopyalayın. Kod 30 dakika geçerlidir. Ekran paylaşımında göstermeyin, sohbete veya loglara yapıştırmayın. Komut yalnızca yerel geliştirme terminalinde çalışır ve mevcut hesapların rolünü değiştirmez.
 4. [Yeni hesap oluştur](http://localhost:3000/register.html) ekranında **Doktor kaydı** seçin. Yeni kullanıcı adı, e-posta, ad soyad, uzmanlık, davet kodu ve Passkey adını girin. Demo için kurgusal bilgiler kullanın.
-5. **Passkey ile kayıt ol** düğmesini seçin. Bitwarden'da yeni doktor hesabı için ayrı bir kayıt oluşturun. Hastanın Passkey kaydını değiştirmeyin. Başarı mesajı sonrasında **Giriş yapın** bağlantısından doktorun Passkey'ini seçin.
+5. **Passkey ile kayıt ol** düğmesini seçin. Passkey sağlayıcınızda doktor için ayrı bir kayıt oluşturun, hastanın Passkey'inin üzerine yazmayın. Başarı mesajı sonrasında **Giriş yapın** bağlantısından doktorun Passkey'ini seçin.
 6. Doktor panelini kontrol edin. Çıkış yapıp hasta Passkey'iyle oturum açın. Hasta panelinde **Yenile** ile uzmanlık ve doktor listesini güncelleyin. Uygun bir saatte randevu oluşturun. Doktor hesabıyla randevuyu görüntüleyin. Tamamlama yalnızca başlangıç saatinden itibaren mümkündür.
 
 Başarısız veya iptal edilen WebAuthn işleminde geçerli kod yeniden girilebilir. Kullanılmış veya süresi dolmuşsa yeni kod üretin. Davet, kodu elinde bulundurana tek doktor kaydı hakkı verir. E-posta sahipliği ve mesleki yeterlilik doğrulanmaz. Bu akış yerel demo içindir.
 
-## Aşama 5 — Geçiş Anahtarlarım
+## Geçiş anahtarları
 
 Girişten sonra **Hesabım → Geçiş anahtarları** bölümünde ad, oluşturma ve son kullanım tarihi, cihaz türü ve yedekleme durumu görünür. Senkronize edilebilir bir anahtar birden fazla fiziksel cihazda kullanılabilir. Bilinmeyen durumlar ayrıca belirtilir.
 
 1. Yeni Passkey eklemek için ad girin ve mevcut anahtarınızla doğrulayın. 60 saniye içinde kayda devam edip farklı bir sağlayıcı veya güvenlik anahtarı seçin. Yeni kayıt mevcut hesabın WebAuthn kullanıcı kimliğini kullanır.
 2. Adı düzenleyip **İsim değiştir** düğmesine basın. Bu ad yalnızca uygulamadaki kaydı değiştirir.
-3. **Kaldır** seçeneğini onaylayıp yeniden doğrulayın. Son anahtar kaldırılamaz. Sunucudan kaldırılan kayıtla yeni giriş yapılamaz. Bitwarden veya telefondaki kopya otomatik silinmez.
+3. **Kaldır** seçeneğini onaylayıp yeniden doğrulayın. Son anahtar kaldırılamaz. Sunucudan kaldırılan kayıtla yeni giriş yapılamaz. Sağlayıcıdaki kopya otomatik silinmez.
 
 ### Yönetim API’si
 
@@ -220,18 +232,13 @@ Tüm yollar `/api/passkeys` altında oturum gerektirir. Yazma istekleri JSON, ay
 
 Yönetim challenge’ları iki dakika geçerlidir. Bir oturumda yalnızca en son yönetim akışı geçerlidir. Anahtar değişikliği ve başarı olayı aynı transaction içinde kaydedilir. Liste ham credential kimliğini ve açık anahtarı içermez. WebAuthn kayıt seçeneklerindeki dışlama listesi tarayıcıya yalnızca yeniden doğrulama sonrasında iletilir.
 
-### Aşama 5 test sonuçları
+## Hasta ve doktor panelleri
 
-- **Manuel deneme** — Bitwarden, aynı hesap için mevcut bir geçiş anahtarı bulunduğundan ikinci anahtarın oluşturulmasına izin vermedi. Farklı bir sağlayıcıyla manuel ekleme testi yapılmadı.
-- **Otomatik doğrulama** — 93/93 test geçti. İzole bellek veritabanında iki ayrı sanal doğrulayıcıyla CDP testi geçti. İkinci anahtar eklendi (201), yeniden adlandırıldı (204) ve girişte kullanıldı (200). Kaldırma sonrasında (204) silinen anahtarla giriş reddedildi (400). İlk anahtarla giriş başarılı oldu (200).
-
-## Aşama 6 — Hasta ve doktor panelleri
-
-Yalnızca kurgusal demo hesapları kullanın. Uygulama başlangıcında 004 migration’ı otomatik uygulanır. Genel kayıt hasta hesabı açar. Doktor listesi boşsa yukarıdaki **Yerel doktor demosu** adımlarını ayrı bir hesapla uygulayın. Komuttaki son argüman uzmanlıktır. Belirtilmezse Genel Tıp kullanılır.
+Yalnızca kurgusal demo hesapları kullanın. Genel kayıt hasta hesabı açar. Doktor listesi boşsa [doktor davet kodu](#doktor-davet-kodu) adımlarını uygulayın. Uzmanlık doktor kayıt formunda girilir.
 
 - Hasta, Hesabım sayfasında kullanıcı adını ve rolünü görür. Uzmanlık, doktor, tarih ve saat seçerek randevu oluşturur. Yaklaşan ve geçmiş kayıtlarını görür. Başlamamış planlı randevusunu iptal edebilir.
 - Doktor bugünkü, sonraki günlerdeki ve geçmiş randevularını görür. Başlangıç saati gelmiş planlı kayıtlarını tamamlayabilir. İki panelde de **Yenile** düğmesi güncel durumu getirir.
-- Demo takvimi her gün Türkiye saatiyle 09.00–17.00 arasında 30 dakikalık aralıklar sunar. Son başlangıç 16.30’dur. İptal edilen saat tekrar açılır. Hasta veya doktor adına başka bir kullanıcı işlem yapamaz.
+- Demo takvimi her gün Türkiye saatiyle 09.00–17.00 arasında 30 dakikalık aralıklar sunar. Son başlangıç 16.30’dur. İptal edilen saat tekrar açılır. Hasta aynı başlangıç saatinde yalnızca bir planlanmış randevu alabilir. Hasta veya doktor adına başka bir kullanıcı işlem yapamaz.
 
 ### Randevu API’si
 
@@ -248,15 +255,10 @@ Tüm uçlar doğrulanmış oturum gerektirir. Yazma istekleri aynı origin üzer
 
 Oturumsuz erişim 401, yetersiz rol veya güvenlik doğrulaması 403, bulunamayan ya da başka hesaba ait kayıt 404, geçersiz girdi 400, çakışma veya geçersiz durum geçişi 409 döndürür.
 
-## Aşama 7 — Hesap menüsü ve güvenlik geçmişi
+## Hesap menüsü ve güvenlik geçmişi
 
 Girişten sonra Randevular, Geçiş anahtarları ve Güvenlik geçmişi bağlantılarıyla bölümler arasında geçebilirsiniz. Hasta panelinde sıradaki randevu ve yaklaşan kayıt sayısı, doktor panelinde günün toplamı ve tamamlanan kayıt sayısı görünür. Görseller ve ikonlar yerel SVG dosyalarıdır.
 
 `GET /api/auth/security-events` yalnızca geçerli oturuma bağlı hesaba ait en yeni 50 kaydı döndürür. Yanıtın `events` dizisinde her kayıt yalnızca `eventType` ve UTC milisaniye cinsinden `createdAt` içerir. İstemci bu değerleri Türkçe açıklama ve Türkiye saatiyle gösterir. Kullanıcı seçimi sorgu parametrelerinden alınmaz. Yanıt önbelleğe alınmaz.
 
-Görünüm yalnızca veritabanında hesaba bağlanan kayıtları gösterir. Anonim denemeler ve kaydedilmemiş çıkışlar listelenmez. Geçmiş açıldığında ve Yenile düğmesi kullanıldığında liste yeniden alınır. Bu aşamada yeni migration veya çalışma zamanı bağımlılığı yoktur.
-
-
-## Aşama 7B — Görsel iyileştirmeler
-
-Randevu ve Passkey işlemleri ortak başarı bildirimi kullanır. Tarih alanının altında Türkçe seçim görünür. [35 görünümün değerlendirmesi](docs/UI_7B.md) ve [doğrulama kapsamı](docs/TEST_PLAN.md) belgelenmiştir.
+Görünüm yalnızca veritabanında hesaba bağlanan kayıtları gösterir. Anonim denemeler ve süresi dolarak kapanan oturumlar listelenmez. Geçmiş açıldığında ve Yenile düğmesi kullanıldığında liste yeniden alınır.

@@ -1,49 +1,59 @@
 # Mimari
 
-## Mevcut Aşama 0-2 mimarisi
+Uygulama tek bir Node.js sürecinde çalışır. Aynı Express sunucusu hem arayüzü hem API'yi sunar, veriler yerel SQLite dosyasında tutulur.
 
-```text
-Tarayıcı
-  ├── GET /                -> public/index.html
-  ├── /css ve /js          -> Express statik dosya sunucusu
-  └── GET /api/health      -> health.routes.js -> JSON yanıtı
+## Bileşenler
 
-server.js -> src/app.js -> Helmet, JSON gövde sınırı, rotalar,
-                           statik dosyalar, 404 ve hata middleware'leri
-         -> connection.js -> better-sqlite3 -> data/passkey.sqlite
-         -> migrate.js -> transaction -> schema_migrations + 001 schema
-
-Repository'ler -> enjekte edilmiş Database bağlantısı -> prepared statements
-
-POST /api/auth/register/options -> Origin + rate limit + express-session
-  -> registration service -> SimpleWebAuthn options -> in-memory challenge map
-POST /api/auth/register/verify -> session + flow + CSRF -> consume challenge
-  -> SimpleWebAuthn verification -> SQLite transaction (user + passkey + event)
+```mermaid
+flowchart TD
+    B[Tarayıcı: HTML, CSS, JavaScript] -->|HTTP, JSON| A[Express: Helmet, 16 KB gövde sınırı]
+    B <-->|WebAuthn API| K[Passkey sağlayıcısı]
+    A --> S[Statik dosyalar: public/]
+    A --> R[Rotalar: Origin, CSRF, hız sınırı, oturum, rol]
+    R --> V[Servisler: kayıt, giriş, Passkey, randevu]
+    V --> W[SimpleWebAuthn doğrulaması]
+    V --> C[Bellekte challenge]
+    R --> O[Bellekte oturum]
+    V --> D[Repository'ler]
+    D --> Q[(SQLite)]
 ```
 
-`server.js`, HTTP dinleyicisini açmadan önce SQLite bağlantısını kurar ve bekleyen migration'ları uygular; hata durumunda hatalı şemayla sunulmaz. SIGINT/SIGTERM sonrasında HTTP bağlantıları kapanınca DB bağlantısı da kapatılır. `src/app.js` veritabanı bağımlılığını `app.locals` üzerinden alabilir; health rotası DB kullanmaz. Ortam ayarları proje köküne göre çözümlenir. Migration komutu aynı runner'ı kullanır.
+| Katman | Sorumluluk | Dosyalar |
+| --- | --- | --- |
+| Başlatma | Veritabanı bağlantısı, migration, HTTP dinleyicisi, kapanış | `server.js`, `src/app.js` |
+| Yapılandırma | Ortam değişkenleri, RP ID ve Origin | `src/config/` |
+| Middleware | Origin, oturum, rol, hız sınırı, hata yanıtı | `src/middleware/` |
+| Rotalar ve kontrolcüler | HTTP istekleri ve yanıtları | `src/routes/`, `src/controllers/` |
+| Servisler | WebAuthn akışları ve randevu kuralları | `src/services/` |
+| Veri erişimi | Parametreli sorgular ve migration'lar | `src/database/` |
 
-`users` birden fazla `passkeys` ve `security_events` kaydıyla ilişkilidir. Kullanıcı silinince Passkey'ler cascade silinir; güvenlik olaylarının `user_id` alanı null olur. Repository'ler bağlantıyı constructor ile alır ve SQL parametrelerini prepared statement olarak kullanır. Testler `:memory:` veya geçici dosyaya bağlanır; geliştirme DB'sine yazmaz.
+`server.js`, bekleyen migration'lar uygulanmadan HTTP dinleyicisini açmaz. SIGINT ve SIGTERM sonrasında HTTP bağlantıları kapanınca veritabanı da kapatılır. Göreli `DATABASE_PATH` proje köküne göre çözülür; `.env` ise komutun çalıştırıldığı klasörden okunur.
 
-## Planlanan mimari
+## Ana akışlar
 
-```text
-Tarayıcı UI
-  -> Express rotaları / kontrolcüleri
-  -> servis katmanı
-       ├── SimpleWebAuthn: registration ve authentication
-       ├── oturum / yetkilendirme
-       └── SQLite veri erişimi
-  -> SQLite repository'leri (mevcut user/credential/security event tabloları;
-                             ileride session ve ek kayıtlar)
-```
+**Kayıt.** Sunucu girdileri ve doktor kaydında davet kodunu denetler, 5 dakikalık challenge üretir. Tarayıcı Passkey'i oluşturur. Doğrulama başarılıysa kullanıcı, Passkey, varsa davetin tüketilmesi ve kayıt olayı tek transaction içinde yazılır. Kayıt oturum açmaz. Bkz. [kayıt belgesi](PASSKEY_REGISTRATION.md).
 
-Registration uç noktaları uygulanmıştır. Challenge servisi tek süreçli bellek map'inde, session ise express-session varsayılan MemoryStore'unda tutulur; bu düzen geliştirme içindir ve yeniden başlatmada state kaybolur. Multi-process veya production dağıtımında paylaşılmış TTL destekli store ve uygun cookie/HTTPS yapılandırması gereklidir. Kayıt sonrası kalıcı login session kurulmaz. Passkey ile giriş henüz uygulanmamıştır. Fiziksel cihaz bilgisi credential verisinden çıkarılamıyorsa kullanıcıya sunulmayacaktır.
+**Giriş.** Kullanıcı adı istenmez. Sunucu challenge, Origin, RP ID, imza, kullanıcı doğrulaması ve sayacı denetler, sonra oturumu yeniler. Bkz. [giriş belgesi](AUTHENTICATION.md).
+
+**Passkey yönetimi.** Ekleme ve kaldırma mevcut bir Passkey ile yeniden doğrulama ister. Doğrulama, işleme ve hedefe bağlı 60 saniyelik tek kullanımlık yetki verir. Son Passkey kaldırılamaz.
+
+**Randevu.** Hasta kimliği oturumdan, rol veritabanından alınır. Aynı doktor ve saat ile aynı hasta ve saat için yalnızca bir planlanmış randevu olabilir. İki kural da benzersiz indeksle korunur.
+
+**Çıkış.** Oturum silinir ve sahibinin güvenlik geçmişine çıkış olayı yazılır. Olay yazılamazsa çıkış yine tamamlanır.
+
+## Veri
+
+Tablolar ve ilişkiler [veritabanı belgesindedir](DATABASE.md). Oturumlar, challenge'lar ve hız sınırı sayaçları veritabanında değil süreç belleğindedir. Sunucu yeniden başlayınca kaybolur ve birden fazla süreç arasında paylaşılmaz.
 
 ## Güven sınırları
 
-- WebAuthn challenge ve assertion doğrulaması sunucu tarafında yapılmalıdır.
-- Origin ve RP ID beklenen yapılandırmayla karşılaştırılmalıdır.
-- Özel anahtar ve biyometrik veri sunucuya gönderilmez/saklanmaz.
-- Üretim HTTPS kullanır; geliştirmede `localhost` güvenli bağlam istisnasından yararlanır.
-- `.env` statik kökün dışındadır ve Git'te ignore edilir.
+- Tarayıcıdan gelen kullanıcı kimliği, rol ve sahiplik bilgisine güvenilmez.
+- Origin ve RP ID istekten değil ortam yapılandırmasından alınır.
+- Özel anahtar ve biyometrik veri sunucuya gönderilmez ve saklanmaz.
+- Passkey kaydından fiziksel cihaz kimliği çıkarılmaz.
+- `.env` ve veritabanı statik dosya klasörünün ve Git'in dışındadır.
+- Yerel geliştirme `http://localhost` kullanır. CSP'deki `upgrade-insecure-requests` yalnızca yerel HTTP'de gönderilmez.
+
+## Üretim için eksikler
+
+Üretimde HTTPS, süreçler arasında paylaşılan ve süreli oturum, challenge ve hız sınırı deposu gerekir. Bunlar uygulanmadı. Uygulama yalnızca yerel demo için uygundur.

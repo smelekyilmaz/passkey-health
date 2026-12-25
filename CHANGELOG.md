@@ -108,3 +108,7 @@ Hasta aynı başlangıç zamanında yalnızca bir planlanmış randevu alabilir.
 ## Çıkış olayı düzeltmesi — 25 Aralık 2026
 
 Başarılı çıkış, oturum sahibinin güvenlik geçmişine "Çıkış yapıldı" olarak kaydedilir. Oturumsuz veya reddedilen istek olay üretmez. Olay yazılamazsa oturum yine kapanır ve sunucu ayrıntısız bir hata iletisi loglar. Yeni migration gerekmedi. Üç test eklendi, 138/138 test geçti.
+
+## Belge güncellemesi — 25 Aralık 2026
+
+README ve teknik belgeler güncel kodla karşılaştırıldı. Mimari belgesi yenilendi. Kurulum, ortam değişkenleri, doktor daveti, hız sınırları, test sayısı ve bilinen sınırlamalar düzeltildi. Kod değişmedi.

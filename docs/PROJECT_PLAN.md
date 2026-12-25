@@ -19,4 +19,4 @@ Passkey Health, klinik randevu yönetimi senaryosunda gerçek WebAuthn Passkey k
 - [ ] **Aşama 11 - Teknik dokümantasyon:** Proje raporu ve UML diyagramları.
 - [ ] **Aşama 12 - Sunum ve teslim hazırlığı:** 10–15 dakikalık sunum ve canlı demonstrasyon.
 
-Aşama 9 henüz başlamadı. Android gerçek kayıt testi ayrı manuel doğrulama olarak tutulur.
+Aşama 9–12 tamamlanmadı. Aşama 8C sonrasında bulunan sorunlar 25 Aralık 2026'da düzeltildi, ayrıntılar [değişiklik günlüğündedir](../CHANGELOG.md). Android'de gerçek kayıt ve Bitwarden ile gerçek giriş ilgili aşamalardaki sürümlerde elle denendi, güncel sürümde tekrarlanmadı.

@@ -2,7 +2,7 @@
 
 ## SQLite seçimi
 
-SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalıcı ve ilişkisel depolama sağlar. `better-sqlite3`, Node.js 22 üzerinde native SQLite erişimi ile açık prepared statement ve transaction API'si sunar. Gerçek WebAuthn doğrulaması bu aşamanın kapsamında değildir.
+SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalıcı ve ilişkisel depolama sağlar. `better-sqlite3`, Node.js 22 üzerinde native SQLite erişimi ile açık prepared statement ve transaction API'si sunar.
 
 ## Bağlantı ve dosya güvenliği
 
@@ -17,6 +17,28 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 ## Migration sistemi
 
 `npm run db:migrate` ile `src/database/migrate.js` çalışır. Aynı runner sunucu açılışında da çağrılır ve HTTP listener'ı migration başarılı olduktan sonra başlatır. SQL migration dosyaları sürüm numaralı ve sıralıdır. `schema_migrations(version, name, applied_at)` tablosu migration kayıtlarını tutar. Metadata tablosunun kurulması, bekleyen SQL'lerin uygulanması ve uygulandı kayıtlarının yazılması `BEGIN IMMEDIATE` transaction'ında gerçekleşir; hata halinde işlem rollback edilir. Uygulanmış sürümler tekrar çalıştırılmaz. 003 migration’ı olay türü kısıtını genişletmek için security_events tablosunu aynı transaction içinde yeniden oluşturur. Kimlikleri, olayları, ilişkileri ve indeksi korur.
+
+| Sürüm | İçerik |
+|---|---|
+| 001 | `users`, `passkeys`, `security_events` |
+| 002 | Kullanıcı rolü |
+| 003 | `PASSKEY_FAILED` olay türü |
+| 004 | Uzmanlık ve `appointments` |
+| 005 | `doctor_invites` |
+| 006 | Hasta ve saat için benzersiz indeks |
+
+### Yedek alma
+
+İçinde veri olan veritabanını güncellemeden önce sunucuyu kapatın ve proje klasöründe çalıştırın. Yedek hesap bilgisi içerir; paylaşmayın ve proje klasörünün dışında tutun.
+
+```sh
+mkdir -p ../passkey-yedek && chmod 700 ../passkey-yedek
+Y="../passkey-yedek/passkey-$(date +%Y%m%d-%H%M%S).sqlite"
+sqlite3 data/passkey.sqlite ".backup '$Y'"
+sqlite3 "$Y" "PRAGMA integrity_check;"
+```
+
+Son komut `ok` yazmalıdır. Son değişiklikler ayrı `-wal` dosyasında durabileceği için ana dosyayı elle kopyalamak yeterli değildir.
 
 ## ER diyagramı
 
@@ -70,6 +92,11 @@ erDiagram
         INTEGER success
         INTEGER created_at
     }
+    DOCTOR_INVITES {
+        BLOB digest PK
+        INTEGER expires_at
+        INTEGER used_at
+    }
     SCHEMA_MIGRATIONS {
         INTEGER version PK
         TEXT name UK
@@ -77,7 +104,7 @@ erDiagram
     }
 ```
 
-`schema_migrations` migration metadata tablosudur ve kullanıcı tablolarına foreign key ilişkisi yoktur. Kullanıcı silinince Passkey'ler `ON DELETE CASCADE`, güvenlik olaylarının `user_id` alanı `ON DELETE SET NULL` ile korunur.
+`schema_migrations` migration metadata tablosudur. `schema_migrations` ve `doctor_invites` kullanıcı tablolarına foreign key ile bağlı değildir. Kullanıcı silinince Passkey'ler `ON DELETE CASCADE`, güvenlik olaylarının `user_id` alanı `ON DELETE SET NULL` ile korunur.
 
 ## Tablolar ve kısıtlar
 
@@ -124,6 +151,12 @@ Credential kimliği için unique kısıtı tüm kullanıcılar arasında tekrar 
 
 `status` başlangıçta `scheduled` olur. Yalnızca `completed` veya `cancelled` durumuna geçilebilir. Güncelleme sorgusu kayıt numarası, sahip, zaman ve mevcut durumu birlikte denetler. `appointments_active_slot` kısmi benzersiz indeksi aynı doktor ve saat için ikinci planlanmış kaydı engeller. IMMEDIATE transaction içinde çakışan INSERT kayıt döndürmez ve API 409 yanıtı verir. İki ek indeks hasta ve doktor listelerini başlangıç zamanına göre destekler.
 
+006 migration’ı `appointments_patient_active_slot` kısmi benzersiz indeksini ekler. Bir hastanın aynı başlangıç zamanında yalnızca bir `scheduled` kaydı olabilir. İptal edilen kayıtlar indekse girmez. Servis aynı kuralı INSERT öncesinde, aynı IMMEDIATE transaction içinde denetler ve 409 döner. Migration çakışan eski kayıt bulursa uygulanmaz ve veriyi değiştirmez.
+
+### `doctor_invites`
+
+005 migration’ı bu tabloyu ekler. Tablo 32 bayt rastgele kodun SHA-256 özetini (digest, BLOB birincil anahtar), son geçerlilik zamanını (expires_at) ve kullanım zamanını (used_at, başlangıçta NULL) tutar. Zamanlar UTC Unix milisaniyesidir. Migration mevcut kullanıcı, Passkey ve randevu kayıtlarını değiştirmez. Davet yalnızca süresi dolmamış ve kullanılmamışsa koşullu UPDATE ile tüketilir. İşlem hesap, rol, uzmanlık, Passkey ve başarı olayıyla birlikte geri alınabilir.
+
 ### `security_events`
 
 | Sütun | Tip | Kısıt ve anlam |
@@ -134,9 +167,7 @@ Credential kimliği için unique kısıtı tüm kullanıcılar arasında tekrar 
 | `success` | INTEGER | Not null, sadece 0/1 ve olay türüyle tutarlı |
 | `created_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
 
-Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `PASSKEY_ADDED`, `PASSKEY_RENAMED`, `PASSKEY_REMOVED`, `PASSKEY_FAILED`, `LOGOUT`. Başarı/failure eşleşmesi repository ve SQL `CHECK` ile denetlenir. Session ID, cookie, challenge, private key, token, ham WebAuthn yanıtı, gizli değer, IP ve tarayıcı parmak izi saklanmaz.
-
-006 migration’ı `appointments_patient_active_slot` kısmi benzersiz indeksini ekler. Bir hastanın aynı başlangıç zamanında yalnızca bir `scheduled` kaydı olabilir. İptal edilen kayıtlar indekse girmez. Servis aynı kuralı INSERT öncesinde, aynı IMMEDIATE transaction içinde denetler ve 409 döner. Migration çakışan eski kayıt bulursa uygulanmaz ve veriyi değiştirmez.
+Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FAILED`, `PASSKEY_ADDED`, `PASSKEY_RENAMED`, `PASSKEY_REMOVED`, `PASSKEY_FAILED`, `LOGOUT`. `LOGOUT` yalnızca kullanıcının kendi çıkışında yazılır, süresi dolan oturum olay üretmez. Başarı/failure eşleşmesi repository ve SQL `CHECK` ile denetlenir. Session ID, cookie, challenge, private key, token, ham WebAuthn yanıtı, gizli değer, IP ve tarayıcı parmak izi saklanmaz.
 
 ### `schema_migrations`
 
@@ -155,6 +186,8 @@ Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FA
 - `UserRepository`: create/find by ID/username/email/WebAuthn user ID ve `last_login_at` güncelleme. Kullanıcı adı ve e-posta trim edilip JavaScript `toLowerCase()` ile normalize edilir.
 - `PasskeyRepository`: credential oluşturma, teknik credential sorgusu, güvenli Passkey özeti, sayım, kullanım güncelleme, sahiplik kontrollü ad değiştirme/kaldırma.
 - `SecurityEventRepository`: olay türü-success tutarlılığını doğrulayarak kayıt ve kullanıcıya göre en yeni önce, 1-100 limitli liste.
+- `AppointmentRepository`: doktor listesi, dolu saatler, sahiplik kontrollü randevu ekleme, iptal ve tamamlama.
+- `DoctorInviteRepository`: davet üretme, geçerlilik denetimi ve tek kullanımlık tüketim.
 
 Passkey kaydında user, credential ve `REGISTER_SUCCESS` olayı tek `better-sqlite3` transaction'ında eklenir. `UserRepository.createUser({ webAuthnUserId })` options sırasında üretilen aynı ID'yi kaydeder; parametre verilmezse repository rastgele ID üretmeye devam eder. Credential veya event yazımı başarısız olursa user da rollback edilir. `REGISTER_FAILED` anonim kayıt olayları hassas kayıt bilgisi taşımadan best-effort yazılır.
 
@@ -164,8 +197,4 @@ Kurulu paket `@simplewebauthn/server 14.2.0`'dır. Kurulu `esm/types/index.d.ts`
 
 ## Test ve doğrulama
 
-`npm test` bellek veya geçici dosyada çalışan repository/migration testlerini ve Aşama 0 HTTP regresyon testlerini birlikte çalıştırır. Aşama 1 doğrulamasında 33 test geçti; audit sıfır açıklık bildirdi. Geliştirme DB'sinde `PRAGMA integrity_check` sonucu `ok`, `PRAGMA foreign_key_check` sonucu boş çıktı. Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.
-
-## 005 — Doktor davetleri
-
-doctor_invites tablosu 32 bayt rastgele kodun SHA-256 özetini (digest, BLOB birincil anahtar), son geçerlilik zamanını (expires_at) ve kullanım zamanını (used_at, başlangıçta NULL) tutar. Zamanlar UTC Unix milisaniyesidir. Migration mevcut kullanıcı, Passkey ve randevu kayıtlarını değiştirmez. Davet yalnızca süresi dolmamış ve kullanılmamışsa koşullu UPDATE ile tüketilir. İşlem hesap, rol, uzmanlık, Passkey ve başarı olayıyla birlikte geri alınabilir.
+`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ve 005 şemasından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.
