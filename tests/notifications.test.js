@@ -214,7 +214,7 @@ it('bildirimde ve hareketlerde neden, bölüm veya ücret bulunmaz', async (t) =
     assert.ok(body.notifications.length >= 2);
     for (const entry of body.notifications) {
       assert.deepEqual(Object.keys(entry).sort(),
-        ['appointmentId', 'createdAt', 'id', 'name', 'previousStartsAt', 'read', 'startsAt', 'type']);
+        ['appointmentId', 'createdAt', 'date', 'doctorId', 'id', 'name', 'previousStartsAt', 'read', 'startsAt', 'type']);
     }
     const { events } = (await user.get('/1')).body;
     assert.equal(/Gizli|98765|example\.test/.test(JSON.stringify([body, events])), false);

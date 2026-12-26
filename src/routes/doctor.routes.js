@@ -18,6 +18,9 @@ export function createDoctorRouter(database) {
   router.patch('/visits/:id/note', requestOrigin, checkWrite, (req, res) => {
     res.json(service.setNote(req.session.authenticatedUserId, parseId(req.params.id), req.body.note));
   });
+  router.patch('/profile', requestOrigin, checkWrite, (req, res) => {
+    res.json(service.setIntroduction(req.session.authenticatedUserId, req.body));
+  });
   router.use(sendAppointmentError);
   return router;
 }

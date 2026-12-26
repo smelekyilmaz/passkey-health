@@ -38,7 +38,7 @@ export function createSessionRouter(database) {
   const events = new SecurityEventRepository(database);
   const profile = database.prepare(`
     SELECT display_name AS displayName, COALESCE(specialty, 'Genel Tıp') AS specialty,
-      consultation_fee AS fee
+      consultation_fee AS fee, experience_years AS experienceYears, bio
     FROM users WHERE id = ?
   `);
   router.use(resolveUser(database));
@@ -50,9 +50,9 @@ export function createSessionRouter(database) {
     res.json({ success: true, authenticated: Boolean(req.user) });
   });
   router.get('/profile', requireAuth, (req, res) => {
-    const { displayName, specialty, fee } = profile.get(req.session.authenticatedUserId);
+    const { displayName, ...doctorFields } = profile.get(req.session.authenticatedUserId);
     const user = { ...req.user, displayName };
-    if (user.role === 'doctor') Object.assign(user, { specialty, fee });
+    if (user.role === 'doctor') Object.assign(user, doctorFields);
     res.json({ success: true, user, csrfToken: req.session.logoutToken });
   });
   for (const role of ['patient', 'doctor']) {

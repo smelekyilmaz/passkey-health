@@ -32,6 +32,7 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 | 010 | Muayene ücreti ve ödeme işareti |
 | 011 | `appointment_events` ve `notifications` |
 | 012 | `doctor_notes` |
+| 013 | Doktor tanıtımı, `favorites`, `waitlist`, `ratings` ve bekleme listesi bildirimi |
 
 ### Yedek alma
 
@@ -56,6 +57,9 @@ erDiagram
     USERS ||--o{ DOCTOR_BLOCKS : closes
     APPOINTMENTS ||--o{ APPOINTMENT_EVENTS : records
     APPOINTMENTS ||--o| DOCTOR_NOTES : has
+    APPOINTMENTS ||--o| RATINGS : has
+    USERS ||--o{ FAVORITES : patient_doctor
+    USERS ||--o{ WAITLIST : patient_doctor
     APPOINTMENT_EVENTS ||--o| NOTIFICATIONS : notifies
     USERS ||--o{ NOTIFICATIONS : receives
     USERS o|--o{ SECURITY_EVENTS : relates_to
@@ -70,6 +74,8 @@ erDiagram
         TEXT specialty
         TEXT approval_mode
         INTEGER consultation_fee
+        INTEGER experience_years
+        TEXT bio
         INTEGER created_at
         INTEGER updated_at
         INTEGER last_login_at
@@ -102,7 +108,26 @@ erDiagram
         INTEGER id PK
         INTEGER user_id FK
         INTEGER event_id FK, UK
+        INTEGER doctor_id FK
+        TEXT open_date
+        INTEGER created_at
         INTEGER read_at
+    }
+    RATINGS {
+        INTEGER appointment_id PK, FK
+        INTEGER score
+        INTEGER updated_at
+    }
+    FAVORITES {
+        INTEGER patient_id PK, FK
+        INTEGER doctor_id PK, FK
+    }
+    WAITLIST {
+        INTEGER id PK
+        INTEGER patient_id FK
+        INTEGER doctor_id FK
+        TEXT date
+        INTEGER created_at
     }
     DOCTOR_NOTES {
         INTEGER appointment_id PK, FK
@@ -165,6 +190,8 @@ erDiagram
 | `specialty` | TEXT | Yalnızca doktor için 1–80 karakterlik uzmanlık, diğer hesaplarda null |
 | `approval_mode` | TEXT | `manual` (varsayılan) veya yalnızca doktorda `auto` |
 | `consultation_fee` | INTEGER | Yalnızca doktorda, 0–100000 TL. Null belirtilmedi demektir |
+| `experience_years` | INTEGER | Yalnızca doktorda, 0–60. Null belirtilmedi demektir |
+| `bio` | TEXT | Yalnızca doktorda, 1–300 karakter kısa bilgi |
 | `created_at`, `updated_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
 | `last_login_at` | INTEGER | Null olabilir; başarılı giriş zamanı |
 
@@ -225,6 +252,12 @@ Eski randevular için kayıt üretilmez. İlk hareketi `REQUESTED` olmayan rande
 
 012 migration’ı bu tabloyu boş ekler. Bir randevunun en fazla bir notu olur, `appointment_id` birincil anahtardır. `note` 1–500 karakterdir, silinen not satırıyla birlikte kalkar. Not, randevu sorgularına karışmaması için `appointments` içinde değil ayrı tablodadır. Yazma ve okumadan önce randevunun oturumdaki doktora ait olduğu denetlenir.
 
+### `favorites`, `waitlist` ve `ratings`
+
+013 migration’ı üç tabloyu boş ekler. `favorites` hasta ve doktor çiftini bir kez tutar. `waitlist` hasta, doktor ve Türkiye takvimindeki günü (`YYYY-AA-GG`) bir kez tutar. Randevu alınınca veya randevu o güne taşınınca kayıt silinir, geçmiş günler listede gösterilmez ve sonraki randevu veya bekleme işleminde temizlenir. `ratings` randevu başına 1–5 arası tek puan tutar. Yalnızca tamamlanmış randevunun puanlanabilmesi ve listeye giriş koşulları serviste, aynı IMMEDIATE transaction içinde denetlenir.
+
+Bekleme listesi bildiriminin randevusu olmadığı için `notifications` tablosu aynı transaction içinde yeniden kurulur, eski bildirimler kimlikleri ve okundu zamanlarıyla taşınır. `CHECK` kısıtı bir bildirimin ya bir harekete (`event_id`) ya da bir doktor ve güne (`doctor_id`, `open_date`, `created_at`) bağlı olmasını sağlar.
+
 ### `doctor_blocks`
 
 008 migration’ı bu tabloyu ekler. Her satır, doktorun kapattığı yarım saatlik bir başlangıçtır. `doctor_id` ve `starts_at` birlikte birincil anahtardır. Tam gün kapatma, günün kalan saatlerini tek transaction içinde ekler. Yeniden açma satırları siler. Hafta sonu, tatil ve 60 gün kuralları tabloda tutulmaz, `src/services/clinicCalendar.js` içinde hesaplanır.
@@ -267,6 +300,7 @@ Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FA
 - `AppointmentRepository`: doktor listesi, dolu saatler, kapalı saatler, randevu talebi ekleme ve sahiplik, durum ve zaman koşullu geçişler.
 - `AppointmentEventRepository`: hareket ve bildirim yazma, randevu geçmişi, kullanıcının bildirim listesi ve okundu işaretleri.
 - `DoctorPanelRepository`: doktorun günü, ay kayıtları, hastanın aynı doktorla önceki randevuları ve doktor notu.
+- `WaitlistRepository`: bekleme kaydı, geçmiş kayıtların temizliği ve yer açıldı bildirimi.
 - `DoctorInviteRepository`: davet üretme, geçerlilik denetimi ve tek kullanımlık tüketim.
 
 Passkey kaydında user, credential ve `REGISTER_SUCCESS` olayı tek `better-sqlite3` transaction'ında eklenir. `UserRepository.createUser({ webAuthnUserId })` options sırasında üretilen aynı ID'yi kaydeder; parametre verilmezse repository rastgele ID üretmeye devam eder. Credential veya event yazımı başarısız olursa user da rollback edilir. `REGISTER_FAILED` anonim kayıt olayları hassas kayıt bilgisi taşımadan best-effort yazılır.
@@ -277,4 +311,4 @@ Kurulu paket `@simplewebauthn/server 14.2.0`'dır. Kurulu `esm/types/index.d.ts`
 
 ## Test ve doğrulama
 
-`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005–011 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.
+`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005–012 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.

@@ -2,6 +2,7 @@ import { createAppointmentRouter } from './routes/appointment.routes.js';
 import { createDepartmentRouter } from './routes/department.routes.js';
 import { createDoctorRouter } from './routes/doctor.routes.js';
 import { createNotificationRouter } from './routes/notification.routes.js';
+import { createPatientRouter } from './routes/patient.routes.js';
 import { createPasskeyRouter } from './routes/passkey.routes.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -94,9 +95,11 @@ export function createApp({
     app.locals.registrationService = registrationService;
     app.locals.authenticationChallengeService = authenticationChallengeService;
     app.locals.authenticationService = authenticationService;
-    app.use(['/api/auth', '/api/passkeys', '/api/appointments', '/api/notifications', '/api/doctor'], createSessionMiddleware(sessionStore));
+    app.use(['/api/auth', '/api/passkeys', '/api/appointments', '/api/notifications', '/api/doctor', '/api/patient'],
+      createSessionMiddleware(sessionStore));
     app.use('/api/departments', createDepartmentRouter(database));
     app.use('/api/appointments', createAppointmentRouter(database));
+    app.use('/api/patient', createPatientRouter(database));
     app.use('/api/doctor', createDoctorRouter(database));
     app.use('/api/notifications', createNotificationRouter(database));
     app.use('/api/passkeys', createPasskeyRouter(database, challengeService, managementWebauthn));

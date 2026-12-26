@@ -39,6 +39,10 @@ export class DoctorPanelRepository {
       INSERT INTO doctor_notes (appointment_id, note, updated_at) VALUES (?, ?, ?)
       ON CONFLICT(appointment_id) DO UPDATE SET note = excluded.note, updated_at = excluded.updated_at
     `);
+    this.saveIntroduction = database.prepare(`
+      UPDATE users SET experience_years = @experienceYears, bio = @bio, updated_at = @now
+      WHERE id = @doctorId AND role = 'doctor'
+    `);
     this.deleteNote = database.prepare('DELETE FROM doctor_notes WHERE appointment_id = ?');
   }
 }

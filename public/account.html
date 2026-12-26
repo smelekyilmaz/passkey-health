@@ -48,6 +48,7 @@
         </div>
         <p>Saatler Türkiye saatine göredir.</p>
         <div id="booking" hidden>
+          <p id="booking-message" role="status"></p>
           <ol id="booking-steps" aria-label="Randevu adımları">
             <li><button type="button">Bölüm</button></li>
             <li><button type="button">Doktor</button></li>
@@ -59,6 +60,13 @@
             <label for="booking-search">Bölüm veya doktor ara</label>
             <input type="search" id="booking-search" autocomplete="off" maxlength="80" placeholder="Örn. Kardiyoloji">
             <p id="search-status" role="status"></p>
+            <div id="own-choices">
+              <h3 id="favorites-heading" tabindex="-1" hidden>Favori doktorlarım</h3>
+              <ul id="favorite-list" class="choices"></ul>
+              <h3 id="waitlist-heading" tabindex="-1" hidden>Bekleme listem</h3>
+              <p id="waitlist-note" hidden>Yer açılırsa uygulama içinde bildirim alırsınız. Saat kimseye ayrılmaz, ilk alan alır.</p>
+              <ul id="waitlist" aria-label="Bekleme listem"></ul>
+            </div>
             <h3 id="departments-heading" hidden>Bölümler</h3>
             <ul id="department-list" class="choices"></ul>
             <h3 id="doctors-heading" hidden>Doktorlar</h3>
@@ -76,6 +84,10 @@
             <label id="other-day-field">Bütün günler<select id="other-day"></select></label>
             <h3 id="slots-title"></h3>
             <p id="availability" role="status"></p>
+            <div id="waitlist-box" hidden>
+              <p>Yer açılırsa uygulama içinde bildirim alırsınız. Saat kimseye ayrılmaz, ilk alan alır.</p>
+              <button type="button" id="waitlist-toggle"></button>
+            </div>
             <div id="slots" class="slot-grid" role="group" aria-labelledby="slots-title"></div>
             <button type="button" class="secondary step-back">Geri</button>
           </section>
@@ -182,6 +194,15 @@
           </div>
           <small id="fee-note">0 ile 100.000 arasında tam sayı. Boş bırakırsanız "Ücret belirtilmedi" görünür. Değişiklik yalnızca yeni talepleri etkiler.</small>
           <p id="fee-feedback" role="status" aria-atomic="true" tabindex="-1"></p>
+        </form>
+        <form id="intro-form" hidden>
+          <label for="experience">Deneyim yılı</label>
+          <input type="number" id="experience" min="0" max="60" step="1" inputmode="numeric" placeholder="Belirtilmedi">
+          <label for="bio">Kısa bilgi</label>
+          <textarea id="bio" rows="4" maxlength="300" aria-describedby="bio-note"></textarea>
+          <small id="bio-note">Hastalar doktor kartınızda görür. İki alan da boş bırakılabilir. En fazla 300 karakter.</small>
+          <div class="actions"><button>Tanıtımı kaydet</button></div>
+          <p id="intro-feedback" role="status" aria-atomic="true" tabindex="-1"></p>
         </form>
       </section>
       <div id="security-section" hidden>

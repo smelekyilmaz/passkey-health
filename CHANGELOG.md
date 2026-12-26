@@ -144,3 +144,7 @@ Doktor muayene ücretini profilinden belirler. Ücret talep anında randevuya ka
 ## Doktor paneli — 26 Aralık 2026
 
 Doktor girişinde Özet ekranı açılır: bugünkü randevular, onay bekleyen talep sayısı ve sıradaki randevu. Seçilen ay için tamamlanan, planlanan, iptal ve ret sayıları, ödenen ve ödenmeyi bekleyen ücretler ve haftalık çubuk grafik gösterilir. Hesaplar sunucuda, Türkiye saatine göre ve yalnızca oturumdaki doktorun verisiyle yapılır. Randevu ayrıntısında doktor, hastanın kendisiyle önceki randevularını görür ve 500 karaktere kadar not yazabilir. Not hastaya hiçbir yerde gösterilmez. Migration 012 not tablosunu ekler. 11 test eklendi, 240/240 test geçti.
+
+## Hasta kolaylıkları — 26 Aralık 2026
+
+Hasta doktorları favorilerine ekler, geçmiş randevusundan aynı doktorun saatlerini açar ve dolu gün için bekleme listesine girer. Dolu günde yer açılınca listedekilere uygulama içi bildirim gider. Saat kimseye ayrılmaz. Hasta tamamlanan randevusuna 1–5 puan verir ve değiştirebilir. Ortalama en az 3 puanla görünür, doktor puanı kimin verdiğini göremez. Doktor deneyim yılını ve kısa bilgisini profilinden düzenler. `demo:seed` kendi kurgusal doktorlarına kurgusal tanıtım yazar, puan eklemez. Migration 013 üç tablo ve iki sütun ekler, bildirim tablosunu eski kayıtları koruyarak yeniler. Ardından `npm run demo:seed` yeniden çalıştırılmalıdır. 16 test eklendi, 256/256 test geçti.

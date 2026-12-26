@@ -14,13 +14,16 @@ export class AppointmentEventRepository {
     // Bölüm ve nedenler sağlık bilgisi sayıldığı için sorguya alınmaz.
     this.notifications = database.prepare(`
       SELECT n.id, e.appointment_id AS appointmentId,
-             CASE WHEN e.event_type = 'APPROVED' AND e.actor = 'system' THEN 'BOOKED' ELSE e.event_type END AS type,
-             e.starts_at AS startsAt, e.previous_starts_at AS previousStartsAt, e.created_at AS createdAt,
+             CASE WHEN n.event_id IS NULL THEN 'SLOT_OPENED'
+               WHEN e.event_type = 'APPROVED' AND e.actor = 'system' THEN 'BOOKED' ELSE e.event_type END AS type,
+             e.starts_at AS startsAt, e.previous_starts_at AS previousStartsAt,
+             COALESCE(n.created_at, e.created_at) AS createdAt, n.doctor_id AS doctorId, n.open_date AS date,
              n.read_at IS NOT NULL AS read, COALESCE(other.display_name, other.username) AS name
       FROM notifications n
-      JOIN appointment_events e ON e.id = n.event_id
-      JOIN appointments a ON a.id = e.appointment_id
-      JOIN users other ON other.id = CASE WHEN n.user_id = a.patient_id THEN a.doctor_id ELSE a.patient_id END
+      LEFT JOIN appointment_events e ON e.id = n.event_id
+      LEFT JOIN appointments a ON a.id = e.appointment_id
+      JOIN users other ON other.id = COALESCE(n.doctor_id,
+        CASE WHEN n.user_id = a.patient_id THEN a.doctor_id ELSE a.patient_id END)
       WHERE n.user_id = ? ORDER BY n.id DESC LIMIT 50
     `);
     this.unreadCount = database.prepare(`

@@ -23,6 +23,8 @@ let selectedTab = 'upcoming';
 let clinicLoaded = false;
 // Bildirimden randevu ayrıntısı açar, oturumdaki role göre loadAppointments içinde kurulur.
 let openVisit;
+// Hastada, seçilen doktorun gün ve saat adımını açar.
+let openBooking;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -94,6 +96,7 @@ function visitNotes(item, isDoctor) {
   return notes.map((note) => element('p', note, 'visit-note'));
 }
 
+const repeatVisit = ['repeat', 'Tekrar randevu al', 'secondary'];
 const visitActions = {
   doctor: {
     pending: [['approve', 'Onayla'], ['reject', 'Reddet', 'danger']],
@@ -103,6 +106,11 @@ const visitActions = {
   patient: {
     pending: [['withdraw', 'Talebi geri çek', 'danger']],
     scheduled: [['cancel', 'İptal et', 'danger']],
+    completed: [['rate', 'Puan ver', 'secondary'], repeatVisit],
+    waiting: [repeatVisit],
+    cancelled: [repeatVisit],
+    rejected: [repeatVisit],
+    expired: [repeatVisit],
   },
 };
 
@@ -246,8 +254,11 @@ function loadAppointments(role, csrfToken) {
 
   const doctorApi = (path, method, body) => api(path, method, body, '/api/doctor');
 
+  const patientApi = (path, method, body) => api(path, method, body, '/api/patient');
+
   const wizard = isDoctor ? null : createBooking({
     api,
+    patientApi,
     signal,
     submit: (data) => refresh(async () => {
       const { status } = await api('', 'POST', data).catch((error) => {
@@ -323,6 +334,8 @@ function loadAppointments(role, csrfToken) {
   };
 
   async function change(item, action, description) {
+    if (action === 'rate') return openDetail(item.id);
+    if (action === 'repeat') return openBooking(item.doctorId);
     const path = '/' + item.id;
     let answer = {};
     if (dialogs[action]) {
@@ -371,15 +384,16 @@ function loadAppointments(role, csrfToken) {
     }
   }
 
-  // Doktor notu ve önceki randevular yalnızca doktora açık ayrı uçtan gelir.
+  // Doktor notu ve önceki randevular yalnızca doktora, puan yalnızca hastaya açık ayrı uçtan gelir.
   async function loadDetail(id) {
-    const [item, doctorView] = await Promise.all([api('/' + id), isDoctor ? doctorApi('/visits/' + id) : null]);
-    return { ...item, doctorView };
+    const [item, view] = await Promise.all([api('/' + id), (isDoctor ? doctorApi : patientApi)('/visits/' + id)]);
+    return isDoctor ? { ...item, doctorView: view } : { ...item, ...view };
   }
 
   function showDetail(item) {
     showVisitDetail({ ...item, state: visitState(item, item.now) }, {
       isDoctor, change, addToCalendar, saveNote: (note) => doctorApi('/visits/' + item.id + '/note', 'PATCH', { note }),
+      saveRating: (score) => patientApi('/visits/' + item.id + '/rating', 'PUT', { score }),
     });
   }
 
@@ -407,6 +421,13 @@ function loadAppointments(role, csrfToken) {
     if (signal.aborted) return;
     closePanel();
     showDetail(item);
+  };
+
+  openBooking = (doctorId, date) => {
+    if (clinic.inert || !clinicLoaded) throw new Error('Randevular yükleniyor. Birazdan yeniden deneyin.');
+    history.pushState(null, '', '#randevu-al');
+    showPanel(false);
+    wizard.openDoctor(doctorId, date);
   };
 
   function selectTab(tab) {

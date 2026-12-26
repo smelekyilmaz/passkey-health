@@ -18,6 +18,7 @@ const noticeTexts = {
     REJECTED: 'Randevu talebiniz reddedildi',
     CANCELLED: 'Doktor randevunuzu iptal etti',
     RESCHEDULED: 'Randevunuzun saati değişti',
+    SLOT_OPENED: 'Beklediğiniz günde yer açıldı',
   },
 };
 let noticeCsrf;
@@ -40,12 +41,13 @@ function showUnread(unread) {
 function noticeRow(item) {
   const row = element('li', '', item.read ? '' : 'unread');
   const title = noticeTexts[accountRole][item.type] || 'Randevu güncellendi';
-  const time = dateLabel.format(item.startsAt);
+  const time = item.date ? longDay.format(Date.parse(item.date)) : dateLabel.format(item.startsAt);
   const open = element('button', '', 'notification-open');
   open.type = 'button';
   open.dataset.key = 'open-' + item.id;
   open.append(element('strong', title), element('span', item.name + ' · ' + time));
   if (item.previousStartsAt) open.append(element('span', 'Eski saat: ' + dateLabel.format(item.previousStartsAt)));
+  if (item.date) open.append(element('span', 'Saat size ayrılmadı, ilk alan alır.'));
   open.append(element('small', (item.read ? '' : 'Okunmadı · ') + dateLabel.format(item.createdAt)));
   open.onclick = () => openNotice(item);
   row.append(open);
@@ -123,14 +125,18 @@ async function openNotice(item) {
   if (noticeList.inert) return;
   noticeList.inert = true;
   noticeStatus.className = '';
-  noticeStatus.textContent = 'Randevu açılıyor…';
+  noticeStatus.textContent = 'Açılıyor…';
   try {
     if (!item.read) await writeNotices('/' + item.id + '/read', {});
-    await openVisit(item.appointmentId, () => noticePanel.close());
+    if (item.type === 'SLOT_OPENED') {
+      openBooking(item.doctorId, item.date);
+      noticePanel.close();
+      focusBooking();
+    } else await openVisit(item.appointmentId, () => noticePanel.close());
     loadNotices();
   } catch (error) {
     if (error.name !== 'AbortError') {
-      noticeError(error.name === 'Error' ? error.message : 'Randevu açılamadı. Yeniden deneyin.');
+      noticeError(error.name === 'Error' ? error.message : 'Bildirim açılamadı. Yeniden deneyin.');
     }
   } finally {
     noticeList.inert = false;

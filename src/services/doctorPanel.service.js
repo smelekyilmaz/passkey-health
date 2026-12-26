@@ -3,6 +3,7 @@ import { AppointmentError } from './appointment.service.js';
 import { addDays, clinicDate } from './clinicCalendar.js';
 
 const maxNote = 500;
+const maxBio = 300;
 
 function dayStart(date) {
   return Date.parse(date + 'T00:00:00+03:00');
@@ -41,6 +42,18 @@ function readNote(value) {
     throw new AppointmentError(400, `Not en fazla ${maxNote} karakterlik düz metin olabilir.`);
   }
   return note;
+}
+
+// Satır sonları boşluğa çevrilir, kartta tek paragraf görünür.
+function readIntroduction({ experienceYears, bio }) {
+  if (experienceYears !== null && (!Number.isInteger(experienceYears) || experienceYears < 0 || experienceYears > 60)) {
+    throw new AppointmentError(400, 'Deneyim yılı 0 ile 60 arasında bir tam sayı olmalıdır.');
+  }
+  const text = bio === null ? '' : typeof bio === 'string' ? bio.replace(/\s+/g, ' ').trim() : undefined;
+  if (text === undefined || text.length > maxBio || /[\u0000-\u001f\u007f]/.test(text)) {
+    throw new AppointmentError(400, `Kısa bilgi en fazla ${maxBio} karakterlik düz metin olabilir.`);
+  }
+  return { experienceYears, bio: text || null };
 }
 
 export class DoctorPanelService {
@@ -104,6 +117,12 @@ export class DoctorPanelService {
       previous: this.repo.previous.all(earlier),
       previousTotal: this.repo.previousCount.get(earlier),
     };
+  }
+
+  setIntroduction(doctorId, values) {
+    const introduction = readIntroduction(values);
+    this.repo.saveIntroduction.run({ ...introduction, doctorId, now: Date.now() });
+    return introduction;
   }
 
   // null notu siler.

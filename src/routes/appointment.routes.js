@@ -34,9 +34,9 @@ export function createAppointmentRouter(database) {
   router.get('/', (req, res) => {
     res.json(service.list(req.session.authenticatedUserId, req.user.role));
   });
-  router.get('/doctors', patient, (req, res) => res.json(service.doctors()));
+  router.get('/doctors', patient, (req, res) => res.json(service.doctors(req.session.authenticatedUserId)));
   router.get('/availability', patient, (req, res) => {
-    res.json(service.availability(parseId(req.query.doctorId), req.query.date));
+    res.json(service.availability(parseId(req.query.doctorId), req.query.date, req.session.authenticatedUserId));
   });
   router.post('/', patient, write, (req, res) => {
     res.status(201).json(service.book(req.session.authenticatedUserId, req.body));

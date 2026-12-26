@@ -31,6 +31,14 @@ async function loadAccount() {
       event.preventDefault();
       saveFee(csrfToken);
     };
+    introForm.hidden = !isDoctor;
+    experienceInput.value = user.experienceYears ?? '';
+    bioInput.value = user.bio ?? '';
+    introFeedback.textContent = '';
+    introForm.onsubmit = (event) => {
+      event.preventDefault();
+      saveIntroduction(csrfToken);
+    };
     loadPasskeys(csrfToken);
     loadAppointments(accountRole, csrfToken);
     startNotices(csrfToken);
@@ -76,6 +84,10 @@ const profile = document.querySelector('#profile');
 const feeForm = document.querySelector('#fee-form');
 const feeInput = document.querySelector('#fee');
 const feeFeedback = document.querySelector('#fee-feedback');
+const introForm = document.querySelector('#intro-form');
+const experienceInput = document.querySelector('#experience');
+const bioInput = document.querySelector('#bio');
+const introFeedback = document.querySelector('#intro-feedback');
 const views = [...document.querySelectorAll('#overview-view, #booking-view, #appointments-view, #calendar-view, #settings-view')];
 const settingsSections = [...document.querySelectorAll('#profile-section, #security-section, #history-section')];
 const routes = {
@@ -122,28 +134,42 @@ function addProfileField(label, value) {
   profile.append(element('dt', label), element('dd', value));
 }
 
-async function saveFee(csrfToken) {
-  if (feeForm.inert) return;
-  const fee = feeInput.value === '' ? null : Number(feeInput.value);
-  feeForm.inert = true;
-  feeFeedback.className = '';
-  feeFeedback.textContent = 'Kaydediliyor…';
+async function saveProfileForm(form, feedback, path, csrfToken, body, onSaved) {
+  if (form.inert) return;
+  form.inert = true;
+  feedback.className = '';
+  feedback.textContent = 'Kaydediliyor…';
   try {
-    const response = await fetch('/api/appointments/fee', {
+    const response = await fetch(path, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-      body: JSON.stringify({ fee }),
+      body: JSON.stringify(body),
     });
     if (response.status === 401) return leaveAccount(response);
     if (!response.ok) throw new Error((await response.json()).message);
-    showSuccess(feeFeedback, 'Muayene ücreti kaydedildi: ' + feeLabel(fee));
+    showSuccess(feedback, await onSaved(response));
   } catch (error) {
-    feeFeedback.className = 'error';
-    feeFeedback.textContent = error.name === 'Error' && error.message ? error.message : 'Ücret kaydedilemedi. Yeniden deneyin.';
+    feedback.className = 'error';
+    feedback.textContent = error.name === 'Error' && error.message ? error.message : 'Kaydedilemedi. Yeniden deneyin.';
   } finally {
-    feeForm.inert = false;
-    feeFeedback.focus();
+    form.inert = false;
+    feedback.focus();
   }
+}
+
+function saveFee(csrfToken) {
+  const fee = feeInput.value === '' ? null : Number(feeInput.value);
+  return saveProfileForm(feeForm, feeFeedback, '/api/appointments/fee', csrfToken, { fee },
+    () => 'Muayene ücreti kaydedildi: ' + feeLabel(fee));
+}
+
+function saveIntroduction(csrfToken) {
+  const experienceYears = experienceInput.value === '' ? null : Number(experienceInput.value);
+  return saveProfileForm(introForm, introFeedback, '/api/doctor/profile', csrfToken, { experienceYears, bio: bioInput.value },
+    async (response) => {
+      bioInput.value = (await response.json()).bio ?? '';
+      return 'Tanıtım kaydedildi.';
+    });
 }
 
 function markCurrent(links, hash) {

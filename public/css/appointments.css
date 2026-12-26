@@ -26,6 +26,36 @@
 .choice span { min-width: 0; }
 .choice small { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; color: var(--muted); }
 .choice small:nth-of-type(2) { color: var(--teal); font-weight: 600; }
+.doctor-card { position: relative; align-content: start; background: white; border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
+.doctor-card:hover { border-color: var(--teal); }
+.doctor-card .choice { align-items: flex-start; padding-right: 60px; background: none; border: 0; box-shadow: none; }
+.doctor-card .choice:hover:not(:disabled) { background: none; }
+.doctor-card p { padding: 0 18px 16px; font-size: 14px; }
+.favorite { position: absolute; top: 10px; right: 10px; width: 44px; padding: 0; background: white; border-color: var(--line); color: var(--muted); }
+.favorite:hover:not(:disabled) { background: var(--mint); }
+.favorite[aria-pressed=true] { color: #8a5a00; background: #fff6dd; border-color: #e3c06a; }
+.favorite[aria-pressed=true] svg { fill: currentColor; }
+#booking-message { font-weight: 600; color: var(--teal); }
+#booking-message.error { color: var(--red); }
+#booking-message:not(:empty) { margin-bottom: 16px; }
+#waitlist-note { margin-top: 6px; font-size: 14px; }
+#waitlist { display: grid; gap: 12px; padding: 0; margin: 14px 0 0; list-style: none; }
+#waitlist:empty { display: none; }
+#waitlist li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+#waitlist span { flex: 1 1 180px; color: var(--muted); font-size: 15px; }
+#waitlist .actions { margin-top: 0; }
+#waitlist-box { margin-top: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+#waitlist-box p { font-size: 15px; }
+#waitlist-box button { margin-top: 12px; }
+.rating-choices { display: flex; gap: 8px; margin-top: 8px; }
+#slot-history fieldset { min-width: 0; margin: 8px 0 0; padding: 0; border: 0; }
+#slot-history legend { padding: 0; font-size: 14px; color: var(--muted); }
+#slot-history .rating-choices label { position: relative; margin: 0; }
+.rating-choices input { position: absolute; inset: 0; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.rating-choices span { display: grid; place-items: center; width: 46px; height: 46px; border: 1px solid #b4c5d3; border-radius: 11px; font-size: 17px; }
+.rating-choices input:checked + span { background: var(--teal); border-color: var(--teal); color: white; }
+.rating-choices input:focus-visible + span { outline: 3px solid #105fc4; outline-offset: 3px; }
+#slot-history section > button { margin-top: 12px; }
 .booking-step > .step-back { margin-top: 24px; }
 #days { display: grid; grid-template-columns: repeat(14,minmax(0,1fr)); gap: 7px; margin-top: 18px; }
 .day, .slot { display: grid; justify-items: center; gap: 1px; padding: 9px 4px; background: white; color: var(--ink); border-color: #b4c5d3; }
@@ -194,6 +224,8 @@ button.overview-card small { color: var(--teal); font-weight: 600; text-decorati
   #summary strong { font-size: 22px; margin-top: 4px; }
   #summary small { font-size: 12px; }
   .overview-part { padding: 16px; }
+  #waitlist .actions { flex: 1 0 100%; margin-top: 8px; }
+  #waitlist .actions button { flex: 1 1 0; padding-inline: 8px; }
   .month-tools { width: 100%; }
   .month-tools button { flex: 1; padding-inline: 6px; font-size: 14px; }
   .month-tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }

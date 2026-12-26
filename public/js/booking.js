@@ -12,6 +12,11 @@ const availability = document.querySelector('#availability');
 const bookingSummary = document.querySelector('#booking-summary');
 const book = document.querySelector('#book');
 const visitReason = document.querySelector('#visit-reason');
+const favoriteList = document.querySelector('#favorite-list');
+const waitlistList = document.querySelector('#waitlist');
+const waitlistBox = document.querySelector('#waitlist-box');
+const waitlistToggle = document.querySelector('#waitlist-toggle');
+const bookingMessage = document.querySelector('#booking-message');
 const dayMs = 24 * 60 * 60 * 1000;
 const isoDay = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: zone });
 const longDay = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'full', timeZone: 'UTC' });
@@ -51,13 +56,27 @@ function choiceCard(icon, title, details, onChoose) {
   return item;
 }
 
-function clearBooking() {
-  search.value = '';
-  visitReason.value = '';
-  for (const node of [otherDay, departmentList, doctorResults, doctorList, days, slotList, bookingSummary]) node.replaceChildren();
+function focusBooking() {
+  bookingSteps.find((section) => !section.hidden).querySelector('h2').focus({ preventScroll: true });
 }
 
-function createBooking({ api, signal, submit }) {
+const averageLabel = new Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function ratingText({ ratingCount, ratingAverage }) {
+  if (!ratingCount) return 'Henüz puan yok';
+  if (ratingAverage === null) return ratingCount + ' puan · ortalama 3 puandan sonra görünür';
+  return 'Ortalama ' + averageLabel.format(ratingAverage) + ' / 5 · ' + ratingCount + ' puan';
+}
+
+function clearBooking() {
+  bookingMessage.textContent = '';
+  waitlistBox.hidden = true;
+  search.value = '';
+  visitReason.value = '';
+  for (const node of [favoriteList, waitlistList, otherDay, departmentList, doctorResults, doctorList, days, slotList, bookingSummary]) node.replaceChildren();
+}
+
+function createBooking({ api, patientApi, signal, submit }) {
   let today = '';
   let doctors = [];
   let ownTimes = new Set();
@@ -69,6 +88,8 @@ function createBooking({ api, signal, submit }) {
   let slotToKeep = null;
   let step = 0;
   let revision = 0;
+  let waiting = [];
+  let waitlistId = null;
 
   function nextText(entry) {
     return entry.nextSlot ? 'En yakın: ' + slotLabel.format(entry.nextSlot) : 'Uygun saat yok';
@@ -83,19 +104,138 @@ function createBooking({ api, signal, submit }) {
       else button.removeAttribute('aria-current');
     }
     if (!focus) return;
-    bookingSteps[index].querySelector('h2').focus({ preventScroll: true });
+    focusBooking();
     window.scrollTo(0, 0);
   }
 
   function doctorCard(entry) {
-    return choiceCard('user', entry.name, [entry.specialty, nextText(entry), feeLabel(entry.fee)], () => {
-      department = entry.specialty;
-      doctor = entry;
-      calendar = [];
+    const details = [entry.specialty, nextText(entry), feeLabel(entry.fee), ratingText(entry)];
+    if (entry.experienceYears !== null) details.push(entry.experienceYears + ' yıl deneyim');
+    const card = choiceCard('user', entry.name, details, () => chooseDoctor(entry));
+    card.classList.add('doctor-card');
+    if (entry.bio) card.append(element('p', entry.bio));
+    const favorite = document.createElement('button');
+    favorite.type = 'button';
+    favorite.className = 'favorite';
+    favorite.dataset.doctor = entry.id;
+    favorite.setAttribute('aria-pressed', String(entry.favorite));
+    favorite.setAttribute('aria-label', 'Favori · ' + entry.name);
+    favorite.append(uiIcon('star'));
+    favorite.onclick = () => toggleFavorite(entry, favorite);
+    card.append(favorite);
+    return card;
+  }
+
+  function chooseDoctor(entry, value) {
+    department = entry.specialty;
+    doctor = entry;
+    calendar = [];
+    bookingMessage.textContent = '';
+    showDoctors();
+    showStep(2);
+    chooseDay(value ?? (entry.nextSlot ? isoDay.format(entry.nextSlot) : today));
+  }
+
+  function say(text, failed = false) {
+    bookingMessage.className = failed ? 'error' : '';
+    bookingMessage.textContent = text;
+  }
+
+  // İşlem sürerken ikinci tıklama yok sayılır, hata aynı ekranda gösterilir.
+  async function run(button, operation) {
+    if (button.dataset.busy) return;
+    button.dataset.busy = '1';
+    try {
+      await operation();
+    } catch (error) {
+      if (!signal.aborted) say(error.name === 'Error' ? error.message : 'İşlem tamamlanamadı. Yeniden deneyin.', true);
+      bookingMessage.scrollIntoView({ block: 'nearest' });
+    } finally {
+      delete button.dataset.busy;
+    }
+  }
+
+  function toggleFavorite(entry, button) {
+    const list = button.closest('ul');
+    return run(button, async () => {
+      await patientApi('/favorites/' + entry.id, entry.favorite ? 'DELETE' : 'PUT', {});
+      if (signal.aborted) return;
+      entry.favorite = !entry.favorite;
+      showDepartments();
       showDoctors();
-      showStep(2);
-      chooseDay(entry.nextSlot ? isoDay.format(entry.nextSlot) : today);
+      say(entry.name + (entry.favorite ? ' favorilere eklendi.' : ' favorilerden çıkarıldı.'));
+      const same = list.querySelector(`[data-doctor="${entry.id}"]`);
+      (same ?? bookingSteps[step].querySelector('h2')).focus();
     });
+  }
+
+  function showWaitlist() {
+    const visible = waiting.length > 0 && !searchText(search.value);
+    for (const id of ['waitlist-heading', 'waitlist-note']) document.getElementById(id).hidden = !visible;
+    waitlistList.replaceChildren(...visible ? waiting.map((entry) => {
+      const row = document.createElement('li');
+      const label = entry.doctor + ' · ' + longDay.format(Date.parse(entry.date));
+      const open = element('button', 'Günü aç', 'secondary');
+      const leave = element('button', 'Listeden çık', 'danger');
+      for (const button of [open, leave]) {
+        button.type = 'button';
+        button.setAttribute('aria-label', button.textContent + ' · ' + label);
+      }
+      open.onclick = () => openDoctor(entry.doctorId, entry.date);
+      leave.onclick = () => run(leave, async () => {
+        await leaveWaitlist(entry.id);
+        say('Bekleme listesinden çıktınız.');
+        bookingSteps[0].querySelector('h2').focus();
+      });
+      const actions = element('div', '', 'actions');
+      actions.append(open, leave);
+      row.append(element('strong', entry.doctor), element('span', longDay.format(Date.parse(entry.date))), actions);
+      return row;
+    }) : []);
+  }
+
+  async function loadWaitlist() {
+    const { entries } = await patientApi('/waitlist');
+    if (signal.aborted) return;
+    waiting = entries;
+    showWaitlist();
+  }
+
+  async function leaveWaitlist(id) {
+    await patientApi('/waitlist/' + id, 'DELETE', {});
+    await loadWaitlist();
+  }
+
+  function showWaitlistBox(canWait) {
+    waitlistBox.hidden = !canWait && waitlistId === null;
+    waitlistToggle.textContent = waitlistId === null ? 'Bekleme listesine gir' : 'Bekleme listesinden çık';
+    waitlistToggle.className = waitlistId === null ? '' : 'danger';
+  }
+
+  waitlistToggle.onclick = () => run(waitlistToggle, async () => {
+    const chosen = { doctorId: doctor.id, date: day };
+    const current = revision;
+    try {
+      let id = null;
+      if (waitlistId === null) {
+        ({ id } = await patientApi('/waitlist', 'POST', chosen));
+        await loadWaitlist();
+      } else await leaveWaitlist(waitlistId);
+      if (current !== revision) return;
+      waitlistId = id;
+      showWaitlistBox(true);
+      say(id === null ? 'Bekleme listesinden çıktınız.' : 'Bekleme listesine girdiniz.');
+    } catch (error) {
+      // Gün bu sırada açılmış olabilir, saatler yenilenir.
+      if (current === revision && !signal.aborted) await chooseDay(day);
+      throw error;
+    }
+  });
+
+  function openDoctor(id, date) {
+    const entry = doctors.find((item) => item.id === id);
+    if (!entry) throw new Error('Doktor bulunamadı. Listeyi yenileyin.');
+    chooseDoctor(entry, date >= today ? date : undefined);
   }
 
   function showDepartments() {
@@ -110,9 +250,13 @@ function createBooking({ api, signal, submit }) {
         showStep(1);
       });
     }));
+    const favorites = query ? [] : doctors.filter((entry) => entry.favorite);
+    favoriteList.replaceChildren(...favorites.map(doctorCard));
+    document.querySelector('#favorites-heading').hidden = !favorites.length;
+    showWaitlist();
     const people = query ? doctors.filter((entry) => searchText(entry.name).includes(query)) : [];
     doctorResults.replaceChildren(...people.map(doctorCard));
-    document.querySelector('#departments-heading').hidden = !query || !matches.length;
+    document.querySelector('#departments-heading').hidden = !matches.length || !(query || favorites.length || waiting.length);
     document.querySelector('#doctors-heading').hidden = !people.length;
     if (!doctors.length) searchStatus.textContent = 'Henüz kayıtlı doktor yok.';
     else if (!query) searchStatus.textContent = '';
@@ -151,6 +295,8 @@ function createBooking({ api, signal, submit }) {
   async function chooseDay(value) {
     day = value;
     slot = null;
+    waitlistId = null;
+    waitlistBox.hidden = true;
     document.querySelector('#time-doctor').textContent = doctor.name + ' · ' + doctor.specialty;
     document.querySelector('#slots-title').textContent = longDay.format(Date.parse(day));
     showDays();
@@ -166,6 +312,8 @@ function createBooking({ api, signal, submit }) {
       showDays();
       const free = new Set(slots);
       slotList.replaceChildren(...allSlots.map((time) => slotButton(time, free.has(time), closedSlots.has(time))));
+      waitlistId = data.waitlistId;
+      showWaitlistBox(data.canWait);
       if (closed) availability.textContent = closed.reason + '. Başka bir gün seçin.';
       else availability.textContent = slots.length
         ? 'Randevu süresi 30 dakikadır. Boş bir saat seçin.'
@@ -205,11 +353,16 @@ function createBooking({ api, signal, submit }) {
 
   search.oninput = showDepartments;
   otherDay.onchange = () => chooseDay(otherDay.value);
-  for (const [index, button] of stepButtons.entries()) button.onclick = () => showStep(index);
-  for (const button of document.querySelectorAll('.step-back')) button.onclick = () => showStep(step - 1);
+  function goStep(index) {
+    bookingMessage.textContent = '';
+    showStep(index);
+  }
+  for (const [index, button] of stepButtons.entries()) button.onclick = () => goStep(index);
+  for (const button of document.querySelectorAll('.step-back')) button.onclick = () => goStep(step - 1);
   book.onclick = () => submit({ doctorId: doctor.id, startsAt: slot, visitReason: visitReason.value, expectedFee: doctor.fee });
 
   return {
+    openDoctor,
     reset() {
       clearBooking();
       department = '';
@@ -226,8 +379,9 @@ function createBooking({ api, signal, submit }) {
     async load(appointments) {
       const kept = slotToKeep;
       slotToKeep = null;
-      const data = await api('/doctors');
+      const [data, { entries }] = await Promise.all([api('/doctors'), patientApi('/waitlist')]);
       if (signal.aborted) return;
+      waiting = entries;
       today = data.today;
       doctors = data.doctors;
       ownTimes = new Set(appointments.filter((item) => ['pending', 'scheduled'].includes(item.status)).map((item) => item.startsAt));

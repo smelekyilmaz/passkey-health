@@ -1,12 +1,19 @@
 export class AppointmentRepository {
   constructor(database) {
-    const doctors = `
-      SELECT id, COALESCE(display_name, username) AS name,
-             COALESCE(specialty, 'Genel Tıp') AS specialty, consultation_fee AS fee
-      FROM users WHERE role = 'doctor'
-    `;
-    this.doctors = database.prepare(doctors + ' ORDER BY specialty, name, id');
-    this.doctor = database.prepare(doctors + ' AND id = ?');
+    // Üçten az puanda ortalama tek tek puanları açığa çıkarabileceği için döndürülmez.
+    this.doctors = database.prepare(`
+      SELECT u.id, COALESCE(u.display_name, u.username) AS name,
+             COALESCE(u.specialty, 'Genel Tıp') AS specialty, u.consultation_fee AS fee,
+             u.experience_years AS experienceYears, u.bio,
+             COALESCE(r.total, 0) AS ratingCount, CASE WHEN r.total >= 3 THEN round(r.average, 1) END AS ratingAverage,
+             EXISTS (SELECT 1 FROM favorites WHERE patient_id = ? AND doctor_id = u.id) AS favorite
+      FROM users u LEFT JOIN (
+        SELECT a.doctor_id, count(*) AS total, avg(r.score) AS average
+        FROM ratings r JOIN appointments a ON a.id = r.appointment_id GROUP BY a.doctor_id
+      ) r ON r.doctor_id = u.id
+      WHERE u.role = 'doctor' ORDER BY specialty, name, u.id
+    `);
+    this.doctor = database.prepare("SELECT 1 FROM users WHERE role = 'doctor' AND id = ?");
     this.approvalMode = database.prepare('SELECT approval_mode FROM users WHERE id = ?').pluck();
     this.fee = database.prepare('SELECT consultation_fee FROM users WHERE id = ?').pluck();
     this.setFee = database.prepare(`
@@ -48,7 +55,7 @@ export class AppointmentRepository {
              a.fee, a.paid_at AS paidAt,
              COALESCE(d.specialty, 'Genel Tıp') AS specialty
     `;
-    this.patientList = database.prepare(summary + `,
+    this.patientList = database.prepare(summary + `, a.doctor_id AS doctorId,
         COALESCE(d.display_name, d.username) AS doctor
       FROM appointments a JOIN users d ON d.id = a.doctor_id
       WHERE a.patient_id = ? ORDER BY a.starts_at, a.id

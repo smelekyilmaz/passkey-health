@@ -109,6 +109,52 @@ function noteEditor(savedNote, saveNote) {
   };
 }
 
+// Puan yalnızca hastanın kendi görünümündedir, doktora hiçbir yerde dönmez.
+function ratingEditor(score, saveRating) {
+  const group = document.createElement('fieldset');
+  const status = element('p', '', 'note-status');
+  const save = element('button', 'Puanı kaydet');
+  const choices = element('div', '', 'rating-choices');
+  status.setAttribute('role', 'status');
+  save.type = 'button';
+  for (let value = 1; value <= 5; value += 1) {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'rating';
+    input.value = value;
+    input.checked = value === score;
+    label.append(input, element('span', value));
+    choices.append(label);
+  }
+  group.append(element('legend', '1 en düşük, 5 en yüksek'), choices);
+  save.onclick = async () => {
+    const chosen = Number(group.querySelector(':checked')?.value);
+    status.className = 'note-status';
+    if (!chosen) {
+      status.classList.add('error');
+      status.textContent = 'Önce bir puan seçin.';
+      return;
+    }
+    group.disabled = true;
+    save.inert = true;
+    status.textContent = 'Kaydediliyor…';
+    try {
+      await saveRating(chosen);
+      status.textContent = 'Puanınız kaydedildi: ' + chosen + ' / 5';
+    } catch (error) {
+      status.classList.add('error');
+      status.textContent = error.name === 'Error' ? error.message : 'Puan kaydedilemedi. Yeniden deneyin.';
+    } finally {
+      group.disabled = false;
+      save.inert = false;
+      save.focus();
+    }
+  };
+  return detailPart('Puanınız', group,
+    element('p', 'Doktor puanı kimin verdiğini görmez. Kartta ortalama, en az 3 puan olunca görünür. Puanınızı sonra değiştirebilirsiniz.'), save, status);
+}
+
 function visitHistory({ events, historySince }) {
   const parts = [];
   if (historySince !== null) {
@@ -150,7 +196,7 @@ function saveFile(blob, name) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-function showVisitDetail(item, { isDoctor, change, addToCalendar, saveNote }) {
+function showVisitDetail(item, { isDoctor, change, addToCalendar, saveNote, saveRating }) {
   const time = dateLabel.format(item.startsAt);
   const payable = item.status === 'completed' && item.fee > 0;
   const mainFields = [
@@ -169,7 +215,7 @@ function showVisitDetail(item, { isDoctor, change, addToCalendar, saveNote }) {
 
   const actions = [['Yazdır', 'secondary', () => printReceipt(item, mainFields)]];
   if (item.state === 'scheduled') actions.push(['Takvime ekle', 'secondary', () => addToCalendar(item.id)]);
-  const changes = [...visitActions[isDoctor ? 'doctor' : 'patient'][item.state] || []];
+  const changes = [...visitActions[isDoctor ? 'doctor' : 'patient'][item.state] || []].filter(([action]) => action !== 'rate');
   if (isDoctor && payable) {
     changes.push(item.paidAt === null ? ['pay', 'Ödendi olarak işaretle'] : ['unpay', 'Ödendi işaretini geri al', 'secondary']);
   }
@@ -179,6 +225,7 @@ function showVisitDetail(item, { isDoctor, change, addToCalendar, saveNote }) {
   }
   const parts = [visitHistory(item)];
   let mayLeave;
+  if (!isDoctor && item.status === 'completed') parts.unshift(ratingEditor(item.score, saveRating));
   if (isDoctor) {
     const editor = noteEditor(item.doctorView.note, saveNote);
     parts.unshift(editor.part, previousVisits(item.doctorView, item.now));

@@ -14,7 +14,7 @@ if (!existsSync(config.databasePath)) {
 const database = openDatabase();
 try {
   const columns = database.pragma('table_info(users)').map((column) => column.name);
-  if (!columns.includes('consultation_fee')) {
+  if (!columns.includes('bio')) {
     throw new Error('Veritabanı güncel değil. Önce npm run db:migrate çalıştırın.');
   }
   const { added, updated, skipped } = seedDemoDoctors(database);

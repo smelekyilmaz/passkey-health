@@ -441,7 +441,7 @@ it('profil yalnızca oturum sahibinin adını ve doktorda uzmanlığını dönd�
   assert.deepEqual(await read(), { username: user.username, role: 'patient', displayName: 'Oturum Sahibi' });
   database.prepare("UPDATE users SET role = 'doctor', specialty = 'Dahiliye' WHERE id = ?").run(user.id);
   assert.deepEqual(await read(), {
-    username: user.username, role: 'doctor', displayName: 'Oturum Sahibi', specialty: 'Dahiliye', fee: null,
+    username: user.username, role: 'doctor', displayName: 'Oturum Sahibi', specialty: 'Dahiliye', fee: null, experienceYears: null, bio: null,
   });
 });
 

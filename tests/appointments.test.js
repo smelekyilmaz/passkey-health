@@ -15,7 +15,8 @@ it('oturumsuz isteklerde liste, müsaitlik, kayıt ve durum değişimi kapalıd�
 it('doktor ve uzmanlık listesi yalnızca gerekli alanları döndürür', async (t) => {
   const { patient, doctor } = await setup(t);
   const { body } = await patient.get('/doctors').expect('Cache-Control', 'no-store').expect(200);
-  assert.deepEqual(body, { today: date, doctors: [{ id: doctor.id, name: 'doctor', specialty: 'Göz', fee: null, nextSlot: startsAt }] });
+  assert.deepEqual(body, { today: date, doctors: [{ id: doctor.id, name: 'doctor', specialty: 'Göz', fee: null, nextSlot: startsAt,
+    experienceYears: null, bio: null, ratingCount: 0, ratingAverage: null, favorite: false }] });
 });
 
 it('hasta randevu oluşturur, istemci kimliği, rol ve durum yok sayılır', async (t) => {
@@ -123,7 +124,7 @@ it('hasta ve doktor yalnızca kendi randevularını görür, filtreyle sahiplik 
     id: 1, startsAt, status: 'scheduled', specialty: 'Göz', previousStartsAt: null, closedBy: null, reason: null,
     visitReason: null, fee: null, paidAt: null,
   };
-  assert.deepEqual(await list(patient), [{ ...common, doctor: 'doctor' }]);
+  assert.deepEqual(await list(patient), [{ ...common, doctorId: doctor.id, doctor: 'doctor' }]);
   assert.deepEqual(await list(doctor), [{ ...common, patient: 'patient' }]);
 });
 
