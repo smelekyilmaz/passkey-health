@@ -16,6 +16,16 @@ const labels = {
   expired: 'Süresi doldu',
   no_show: 'Gelmedi',
 };
+const stateIcons = {
+  pending: 'hourglass',
+  scheduled: 'calendar',
+  waiting: 'hourglass',
+  completed: 'check',
+  cancelled: 'close',
+  rejected: 'close',
+  expired: 'clock',
+  no_show: 'absent',
+};
 const visitTypes = { first: 'İlk muayene', control: 'Kontrol' };
 const tabs = [...document.querySelectorAll('#visit-tabs [role=tab]')];
 const statusField = document.querySelector('#status-field');
@@ -28,11 +38,11 @@ let openVisit;
 // Hastada, seçilen doktorun gün ve saat adımını açar.
 let openBooking;
 
-function element(tag, text, className) {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  if (className) node.className = className;
-  return node;
+// Durum renk, ikon ve metinle birlikte gösterilir.
+function stateBadge(state, tag = 'span') {
+  const badge = element(tag, '', 'state ' + state);
+  badge.append(uiIcon(stateIcons[state]), labels[state]);
+  return badge;
 }
 
 function clearNotice() {
@@ -66,17 +76,17 @@ function showSummary({ appointments, now }, lists, isDoctor) {
     && dayLabel.format(item.startsAt) === dayLabel.format(now));
   const next = lists.later[0];
   const data = isDoctor ? [
-    ['calendar', 'Bugün kalan', lists.today.length],
-    ['clock', 'Sonraki günler', lists.later.length],
-    ['check', 'Bugün tamamlanan', completed.length],
+    ['calendar', 'blue', 'Bugün kalan', lists.today.length],
+    ['clock', 'violet', 'Sonraki günler', lists.later.length],
+    ['check', 'green', 'Bugün tamamlanan', completed.length],
   ] : [
-    ['calendar', 'Planlanan randevular', lists.later.length],
-    ['clock', 'Sıradaki randevu', next ? timeLabel.format(next.startsAt) : 'Yok', next && dayLabel.format(next.startsAt)],
-    ['check', 'Onay bekleyen', lists.requests.length],
+    ['calendar', 'blue', 'Planlanan randevular', lists.later.length],
+    ['clock', 'teal', 'Sıradaki randevu', next ? timeLabel.format(next.startsAt) : 'Yok', next && dayLabel.format(next.startsAt)],
+    ['hourglass', 'orange', 'Onay bekleyen', lists.requests.length],
   ];
-  document.querySelector('#summary').replaceChildren(...data.map(([icon, title, value, detail]) => {
+  document.querySelector('#summary').replaceChildren(...data.map(([icon, tone, title, value, detail]) => {
     const card = document.createElement('div');
-    card.append(uiIcon(icon), element('p', title), element('strong', value));
+    card.append(toneIcon(icon, tone), element('p', title), element('strong', value));
     if (detail) card.append(element('small', detail));
     return card;
   }));
@@ -131,10 +141,7 @@ function visitRow(item, isDoctor, { change, openDetail }) {
   open.setAttribute('aria-label', name + ' · ' + time.textContent + ' · ayrıntılar');
   open.onclick = () => openDetail(item.id);
   detail.append(open, element('p', item.specialty), time, ...visitNotes(item, isDoctor));
-  const badge = element('div', '', 'date-badge');
-  badge.append(element('strong', new Intl.DateTimeFormat('tr-TR', { day: '2-digit', timeZone: zone }).format(item.startsAt)),
-    element('small', new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: zone }).format(item.startsAt)));
-  row.append(badge, detail, element('span', labels[item.state], item.state));
+  row.append(dateBadge(item.startsAt), detail, stateBadge(item.state));
   const actions = visitActions[isDoctor ? 'doctor' : 'patient'][item.state] || [];
   if (actions.length) {
     const group = element('div', '', 'visit-actions');
@@ -149,9 +156,9 @@ function visitRow(item, isDoctor, { change, openDetail }) {
   return row;
 }
 
-function emptyState(text, action) {
+function emptyState(text, action, art = 'calendar') {
   const section = element('section', '', 'empty');
-  section.append(uiIcon('calendar'), element('p', text));
+  section.append(emptyArt(art), element('p', text));
   if (action) section.append(action);
   return section;
 }
@@ -168,7 +175,7 @@ function showVisits(lists, isDoctor, handlers) {
     tab.querySelector('span').textContent = counts[name];
   }
   visits.setAttribute('aria-labelledby', 'tab-' + selectedTab);
-  statusField.hidden = selectedTab !== 'past' || !lists.past.length;
+  statusField.hidden = !counts[selectedTab];
 
   function group(title, records) {
     const section = document.createElement('section');
@@ -187,13 +194,26 @@ function showVisits(lists, isDoctor, handlers) {
     return link;
   }
 
+  const matches = (item) => !statusFilter.value || item.state === statusFilter.value;
+  const showAll = element('button', 'Tüm durumları göster', 'secondary');
+  showAll.onclick = () => {
+    statusFilter.value = '';
+    showVisits(lists, isDoctor, handlers);
+    statusFilter.focus();
+  };
+
   if (selectedTab === 'upcoming') {
+    if (upcoming.length && !upcoming.some(matches)) {
+      visits.replaceChildren(emptyState('Bu durumda yaklaşan randevu yok.', showAll, 'search'));
+      return;
+    }
     const groups = isDoctor
       ? [['Onay bekleyenler', lists.requests], ['Tamamlanmayı bekleyenler', lists.waiting],
         ['Bugün', lists.today], ['Sonraki günler', lists.later]]
       : [['', upcoming]];
+    const shown = groups.map(([title, records]) => [title, records.filter(matches)]);
     // Doktor için onay bölümü boşken de görünür.
-    visits.replaceChildren(...groups.filter(([, records], index) => records.length || (isDoctor && !index))
+    visits.replaceChildren(...shown.filter(([, records], index) => records.length || (isDoctor && !index && !statusFilter.value))
       .map(([title, records]) => group(title, records)));
     if (!upcoming.length) {
       visits.append(emptyState(isDoctor
@@ -207,21 +227,15 @@ function showVisits(lists, isDoctor, handlers) {
     visits.replaceChildren(emptyState('Geçmiş randevunuz yok. Tamamlanan, iptal edilen, reddedilen ve gelinmeyen randevular burada görünür.', bookingLink()));
     return;
   }
-  const records = lists.past.filter((item) => !statusFilter.value || item.state === statusFilter.value);
+  const records = lists.past.filter(matches);
   if (records.length) {
     visits.replaceChildren(group('', records));
     return;
   }
-  const showAll = element('button', 'Tüm durumları göster', 'secondary');
-  showAll.onclick = () => {
-    statusFilter.value = '';
-    showVisits(lists, isDoctor, handlers);
-    statusFilter.focus();
-  };
-  visits.replaceChildren(emptyState('Bu durumda geçmiş randevu yok.', showAll));
+  visits.replaceChildren(emptyState('Bu durumda geçmiş randevu yok.', showAll, 'search'));
 }
 
-function loadAppointments(role, csrfToken) {
+function loadAppointments(role, csrfToken, choice) {
   clinicRequests?.abort();
   clinicRequests = new AbortController();
   const { signal } = clinicRequests;
@@ -230,13 +244,23 @@ function loadAppointments(role, csrfToken) {
   const handlers = { change, openDetail };
   clinic.hidden = false;
   clinicLoaded = false;
-  selectedTab = 'upcoming';
+  const waitingRows = element('div', '', 'skeleton');
+  waitingRows.setAttribute('aria-hidden', 'true');
+  waitingRows.append(...Array.from({ length: 3 }, () => document.createElement('i')));
+  visits.replaceChildren(waitingRows);
   document.querySelector('#appointments-title').textContent = isDoctor ? 'Randevular' : 'Randevularım';
   document.querySelector('#new-appointment').hidden = isDoctor;
-  statusFilter.replaceChildren(new Option('Tümü', ''));
-  for (const state of ['completed', 'no_show', 'cancelled', 'rejected', 'expired', ...isDoctor ? [] : ['waiting']]) {
-    statusFilter.add(new Option(labels[state], state));
+
+  // Durum süzgeci sekmeye göre değişir, sekme değişince baştan başlar.
+  function setTab(name, status = '') {
+    selectedTab = name;
+    const states = name === 'upcoming'
+      ? ['pending', 'scheduled', ...isDoctor ? ['waiting'] : []]
+      : ['completed', 'no_show', 'cancelled', 'rejected', 'expired', ...isDoctor ? [] : ['waiting']];
+    statusFilter.replaceChildren(new Option('Tümü', ''), ...states.map((state) => new Option(labels[state], state)));
+    statusFilter.value = status;
   }
+  setTab('upcoming');
 
   async function api(path, method = 'GET', body, base = '/api/appointments') {
     const write = method !== 'GET';
@@ -268,7 +292,7 @@ function loadAppointments(role, csrfToken) {
         if (error.code === 'FEE_CHANGED') wizard.keepSlot();
         throw error;
       });
-      selectedTab = 'upcoming';
+      setTab('upcoming');
       wizard.reset();
       history.pushState(null, '', '#randevular');
       showPanel(false);
@@ -279,7 +303,7 @@ function loadAppointments(role, csrfToken) {
   });
   wizard?.reset();
   const calendar = isDoctor ? createCalendar({ api, signal, refresh, openDetail }) : null;
-  const overview = isDoctor ? createOverview({ api: doctorApi, signal, openDetail, showRequests }) : createHome({ api: patientApi, signal, openDetail });
+  const overview = isDoctor ? createOverview({ api: doctorApi, signal, openDetail, openList }) : createHome({ api: patientApi, signal, openDetail, openList });
 
   async function refresh(operation) {
     if (clinic.inert) return;
@@ -300,7 +324,7 @@ function loadAppointments(role, csrfToken) {
       showSummary(data, lists, isDoctor);
       showVisits(lists, isDoctor, handlers);
       await wizard?.load(data.appointments);
-      await Promise.all([calendar?.load(data), overview?.load()]);
+      await Promise.all([calendar?.load(data), overview?.load(data, lists)]);
       if (result && !notice.classList.contains('error')) showSuccess(notice, result);
       else notice.textContent = result;
       clinicLoaded = true;
@@ -308,12 +332,18 @@ function loadAppointments(role, csrfToken) {
       if (!signal.aborted) {
         clinicLoaded = false;
         notice.className = 'error';
+        waitingRows.remove();
         notice.textContent = result + ' Veriler güncellenemedi. Yenile düğmesini kullanın.';
       }
     } finally {
       if (!signal.aborted) {
         clinic.inert = false;
         if (operation) notice.focus();
+        // Ana sayfadaki seçim, doktorlar ilk kez yüklenince uygulanır.
+        if (choice && clinicLoaded) {
+          wizard.choose(choice);
+          choice = null;
+        }
       }
     }
   }
@@ -404,15 +434,12 @@ function loadAppointments(role, csrfToken) {
     });
   }
 
-  function showRequests() {
+  function openList(tab, status) {
     if (clinic.inert) return;
-    selectedTab = 'upcoming';
+    setTab(tab, status);
     showVisits(lists, isDoctor, handlers);
     history.pushState(null, '', '#randevular');
-    showPanel(false);
-    const heading = visits.querySelector('h2');
-    heading.tabIndex = -1;
-    heading.focus();
+    showPanel(true);
   }
 
   // Bildirim, listenin son yenilenmesinden yeni olabilir. Önce arkadaki liste güncellenir.
@@ -439,7 +466,7 @@ function loadAppointments(role, csrfToken) {
 
   function selectTab(tab) {
     if (!lists) return;
-    selectedTab = tab.id.slice(4);
+    setTab(tab.id.slice(4));
     showVisits(lists, isDoctor, handlers);
     tab.focus();
   }

@@ -106,7 +106,7 @@ async function loadNotices() {
     showUnread(unread);
     showNotices(notifications);
     noticeStatus.className = '';
-    noticeStatus.textContent = notifications.length ? '' : 'Henüz bildiriminiz yok.';
+    noticeStatus.replaceChildren(...notifications.length ? [] : [emptyArt('bell'), 'Henüz bildiriminiz yok.']);
   } catch {
     if (!signal.aborted) noticeError('Bildirimler alınamadı. Yenile düğmesiyle tekrar deneyin.');
   }
@@ -132,7 +132,7 @@ async function changeNotices(path, body) {
 }
 
 async function openNotice(item) {
-  if (noticeList.inert) return;
+  if (noticeList.inert || !await confirmLeave()) return;
   noticeList.inert = true;
   noticeStatus.className = '';
   noticeStatus.textContent = 'Açılıyor…';

@@ -13,6 +13,7 @@ export class AppointmentRepository {
       ) r ON r.doctor_id = u.id
       WHERE u.role = 'doctor' ORDER BY specialty, name, u.id
     `);
+    this.unnamedDoctors = database.prepare("SELECT id FROM users WHERE role = 'doctor' AND display_name IS NULL").pluck();
     this.doctor = database.prepare("SELECT 1 FROM users WHERE role = 'doctor' AND id = ?");
     this.approvalMode = database.prepare('SELECT approval_mode FROM users WHERE id = ?').pluck();
     this.fee = database.prepare('SELECT consultation_fee FROM users WHERE id = ?').pluck();

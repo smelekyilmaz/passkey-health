@@ -20,10 +20,10 @@ async function loadSecurityCard() {
     const { passkeys, otherSessions, lastLoginAt } = await response.json();
     if (current !== securityRevision) return;
     securityFacts.replaceChildren(
-      monthTile('Passkey sayısı', passkeys),
-      monthTile('Yedek Passkey', passkeys > 1 ? 'Var' : 'Yok'),
-      monthTile('Diğer açık oturum', otherSessions),
-      monthTile('Son giriş', lastLoginAt === null ? 'Kayıt yok' : dateLabel.format(lastLoginAt)),
+      monthTile('Passkey sayısı', passkeys, '', 'key', 'teal'),
+      monthTile('Yedek Passkey', passkeys > 1 ? 'Var' : 'Yok', '', 'shield', passkeys > 1 ? 'green' : 'amber'),
+      monthTile('Diğer açık oturum', otherSessions, '', 'user', 'blue'),
+      monthTile('Son giriş', lastLoginAt === null ? 'Kayıt yok' : dateLabel.format(lastLoginAt), '', 'clock', 'violet'),
     );
     securityAdvice.hidden = passkeys !== 1;
     securityStatus.textContent = '';

@@ -53,7 +53,7 @@ function choiceCard(icon, title, details, onChoose) {
   button.className = 'choice';
   const text = document.createElement('span');
   text.append(element('strong', title), ...details.map((detail) => element('small', detail)));
-  button.append(uiIcon(icon), text);
+  button.append(typeof icon === 'string' ? toneIcon(icon, 'teal') : icon, text);
   button.onclick = onChoose;
   item.append(button);
   return item;
@@ -95,6 +95,8 @@ function createBooking({ api, patientApi, signal, submit }) {
   let revision = 0;
   let waiting = [];
   let waitlistId = null;
+  // Ana sayfada seçilen gün, doktor seçilince açılır.
+  let preferredDay = null;
 
   function nextText(entry) {
     return entry.nextSlot ? 'En yakın: ' + slotLabel.format(entry.nextSlot) : 'Uygun saat yok';
@@ -114,10 +116,15 @@ function createBooking({ api, patientApi, signal, submit }) {
   }
 
   function doctorCard(entry) {
-    const details = [entry.specialty, nextText(entry), feeLabel(entry.fee), ratingText(entry)];
-    if (entry.experienceYears !== null) details.push(entry.experienceYears + ' yıl deneyim');
-    const card = choiceCard('user', entry.name, details, () => chooseDoctor(entry));
+    const card = choiceCard(avatar(entry.name, entry.specialty), entry.name, [], () => chooseDoctor(entry));
     card.classList.add('doctor-card');
+    const facts = element('span', '', 'facts');
+    if (entry.experienceYears !== null) facts.append(iconText('badge', entry.experienceYears + ' yıl deneyim'));
+    facts.append(iconText('wallet', feeLabel(entry.fee)));
+    const text = card.querySelector('strong').parentElement;
+    text.append(element('span', entry.specialty, 'tag tone-' + departmentLook(entry.specialty).tone),
+      iconText('star', ratingText(entry), entry.ratingAverage === null ? 'rating none' : 'rating'), facts,
+      iconText('clock', nextText(entry), 'next-time'));
     if (entry.bio) card.append(element('p', entry.bio));
     const favorite = document.createElement('button');
     favorite.type = 'button';
@@ -138,13 +145,14 @@ function createBooking({ api, patientApi, signal, submit }) {
     bookingMessage.textContent = '';
     showDoctors();
     showStep(2);
-    return chooseDay(value ?? (entry.nextSlot ? isoDay.format(entry.nextSlot) : today));
+    const preferred = preferredDay >= today ? preferredDay : null;
+    return chooseDay(value ?? preferred ?? (entry.nextSlot ? isoDay.format(entry.nextSlot) : today));
   }
 
   // Bölümdeki en erken saat doğrudan onay adımını açar. Saat bu sırada dolduysa hasta saat adımında kalır.
   async function chooseEarliest(entry) {
     const time = entry.nextSlot;
-    const free = await chooseDoctor(entry);
+    const free = await chooseDoctor(entry, isoDay.format(time));
     if (!free || doctor !== entry || step !== 2 || slot) return;
     if (!free.includes(time)) return say('Bu saat az önce doldu. Başka bir saat seçin.', true);
     slot = time;
@@ -251,7 +259,23 @@ function createBooking({ api, patientApi, signal, submit }) {
   function openDoctor(id, date) {
     const entry = doctors.find((item) => item.id === id);
     if (!entry) throw new Error('Doktor bulunamadı. Listeyi yenileyin.');
+    preferredDay = null;
     chooseDoctor(entry, date >= today ? date : undefined);
+  }
+
+  // Bilinmeyen doktor veya bölüm ve seçilemeyecek günler yok sayılır.
+  function choose({ department: name, doctorId, date }) {
+    const lastDay = isoDay.format(Date.now() + 60 * dayMs);
+    const usableDay = date >= today && date <= lastDay ? date : undefined;
+    if (doctors.some((entry) => entry.id === doctorId)) return openDoctor(doctorId, usableDay);
+    preferredDay = usableDay ?? null;
+    const known = doctors.some((entry) => entry.specialty === name);
+    if (known) {
+      department = name;
+      showDoctors();
+    }
+    showStep(known ? 1 : 0);
+    if (preferredDay) say('Seçtiğiniz gün: ' + longDay.format(Date.parse(preferredDay)) + '. Doktor seçince bu gün açılır.');
   }
 
   function showDepartments() {
@@ -260,7 +284,8 @@ function createBooking({ api, patientApi, signal, submit }) {
     const matches = names.filter((name) => searchText(name).includes(query));
     departmentList.replaceChildren(...matches.map((name) => {
       const count = doctors.filter((entry) => entry.specialty === name).length;
-      return choiceCard('calendar', name, [count + ' doktor'], () => {
+      const { icon, tone } = departmentLook(name);
+      return choiceCard(toneIcon(icon, tone), name, [count + ' doktor'], () => {
         department = name;
         showDoctors();
         showStep(1);
@@ -304,6 +329,7 @@ function createBooking({ api, patientApi, signal, submit }) {
       }
       if (closed) button.append(element('small', closedDayLabels[closed.type]));
       button.onclick = () => {
+        preferredDay = null;
         chooseDay(value);
         days.children[index].focus();
       };
@@ -373,7 +399,10 @@ function createBooking({ api, patientApi, signal, submit }) {
   }
 
   search.oninput = showDepartments;
-  otherDay.onchange = () => chooseDay(otherDay.value);
+  otherDay.onchange = () => {
+    preferredDay = null;
+    chooseDay(otherDay.value);
+  };
   function goStep(index) {
     bookingMessage.textContent = '';
     showStep(index);
@@ -387,11 +416,13 @@ function createBooking({ api, patientApi, signal, submit }) {
 
   return {
     openDoctor,
+    choose,
     reset() {
       clearBooking();
       department = '';
       doctor = null;
       slot = null;
+      preferredDay = null;
       showDepartments();
       showStep(0, false);
     },

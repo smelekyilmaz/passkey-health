@@ -8,6 +8,7 @@ const SUCCESSFUL_EVENT_TYPES = new Set([
   'SESSION_CLOSED',
   'OTHER_SESSIONS_CLOSED',
   'PASSKEY_SESSIONS_CLOSED',
+  'PROFILE_UPDATED',
 ]);
 
 // Hesap sahibine uygulama içi bildirim olarak da gösterilen olaylar.
@@ -28,6 +29,7 @@ export const SECURITY_EVENT_TYPES = Object.freeze({
   SESSION_CLOSED: 'SESSION_CLOSED',
   OTHER_SESSIONS_CLOSED: 'OTHER_SESSIONS_CLOSED',
   PASSKEY_SESSIONS_CLOSED: 'PASSKEY_SESSIONS_CLOSED',
+  PROFILE_UPDATED: 'PROFILE_UPDATED',
 });
 
 function assertOptionalUserId(userId) {

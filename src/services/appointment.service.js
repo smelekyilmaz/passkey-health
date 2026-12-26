@@ -118,6 +118,14 @@ export class AppointmentService {
     return { today: clinicDate(now), doctors };
   }
 
+  // Girişsiz ziyaretçiye yalnızca bu alanlar döner. Görünen adı olmayan doktorun kullanıcı adı yazılmaz.
+  publicDoctors() {
+    const unnamed = new Set(this.repo.unnamedDoctors.all());
+    return this.doctors().doctors.map(({ id, name, specialty, experienceYears, fee, nextSlot }) => ({
+      id, name: unnamed.has(id) ? 'Doktor' : name, specialty, experienceYears, fee, nextSlot,
+    }));
+  }
+
   patientOverview(patientId) {
     const now = Date.now();
     const favorites = this.doctors(patientId).doctors.filter((doctor) => doctor.favorite)

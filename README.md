@@ -12,6 +12,7 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 
 ## 2. Özellikler
 
+- Girişsiz görülebilen ana sayfa: bölümler, doktorlar, en yakın boş saatler ve girişten sonra korunan randevu araması
 - Passkey ile hasta kaydı ve tek kullanımlık davetle doktor kaydı
 - Kullanıcı adı veya parola istemeden Passkey ile giriş
 - Passkey ekleme, yeniden adlandırma ve yeniden doğrulamayla kaldırma
@@ -23,7 +24,9 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 - Tamamlanan randevuya 1–5 puan, doktor kartında deneyim yılı ve kısa tanıtım
 - Uygulama içi bildirimler, ertesi gün hatırlatması ve randevu ayrıntısında hareket geçmişi
 - Passkey ve oturum sayılarını gösteren Hesap güvenliği kartı
-- Kullanıcının kendi güvenlik geçmişi: kayıt, giriş, çıkış ve Passkey işlemleri
+- Görünen ad, e-posta ve 8 hazır avatar renginden birini değiştirme
+- Randevulu günleri gösteren aylık mini takvim
+- Kullanıcının kendi güvenlik geçmişi: kayıt, giriş, çıkış, profil ve Passkey işlemleri
 
 ## 3. Bilinen sınırlamalar
 
@@ -31,9 +34,12 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 - Oturumlar ve challenge'lar sunucunun belleğinde tutulur. Sunucu yeniden başlayınca açık oturumlar kapanır, yarım kalan işlemler geçersiz olur.
 - Kapatılan oturumun sonraki isteği reddedilir ve tarayıcı giriş sayfasına döner. O ana kadar ekrana yüklenmiş bilgiler, sayfa yeni bir istek yapana kadar görünmeye devam eder.
 - Açık oturum listesindeki tarayıcı ve işletim sistemi, tarayıcının gönderdiği bilgiden tahmin edilir ve yanlış olabilir.
+- Doktorların görünen adı, bölümü, deneyim yılı, ücreti ve en yakın boş saati ana sayfada giriş yapmadan görünür.
+- Ana sayfadaki tarih listesi hafta sonlarını atlar, resmî tatilleri ayırmaz. Tatil seçilirse kapalı olduğu giriş sonrasında söylenir.
 - Kayıt sınırı 15 dakikada 10 istektir. Bir kayıt 2 istek harcar; hatalı ve iptal edilen denemeler de sayılır.
 - Hesap kurtarma yoktur. Tek Passkey'ini kaybeden kullanıcı hesabına giremez.
-- E-posta sahipliği ve doktorun mesleki yeterliliği doğrulanmaz.
+- E-posta sahipliği ve doktorun mesleki yeterliliği doğrulanmaz. Profilden değiştirilen e-posta da doğrulanmaz, yalnızca başka hesapta kullanılmadığı denetlenir.
+- Avatar rengini yalnızca hesap sahibi görür. Diğer ekranlarda avatar rengi bölüme veya ada göre belirlenir.
 - Klinik takvimi yalnızca hafta sonlarını ve yedi sabit resmî tatili kapatır. Tarihi her yıl değişen dinî bayramlar ve arife günleri takvimde yoktur, doktor bu günleri kendisi kapatabilir.
 - Ödeme alınmaz ve kart bilgisi istenmez. "Ödendi" yalnızca doktorun koyduğu bir demo işaretidir. Yazdırılan fiş mali belge değildir.
 - Bildirimler yalnızca uygulama içindedir. E-posta, SMS veya anlık bildirim gönderilmez. Açık sayfa listeyi 60 saniyede bir yeniler, randevu listesi ise Yenile düğmesiyle veya bir işlemden sonra güncellenir.
@@ -46,7 +52,7 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 - "Gelmedi" işareti geri alınamaz. Doktor bir hastanın saat değişikliğini reddederse eski saat geri gelmez, ekran bunu işlemden önce söyler.
 - Migration 011'den önceki randevu hareketleri kaydedilmemiştir ve ayrıntıda bu açıklanır. Süresi dolan talep hareket veya bildirim üretmez.
 - Otomatik kayıt testlerinde başarılı doğrulama sonucu taklit edilir. Tarayıcı akışları ayrıca Chromium'da sanal doğrulayıcıyla denendi. Bunlar gerçek cihaz testi değildir.
-- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini, oturum yönetimini, muayene ücretini, bildirimleri, doktor panelini, hasta kolaylıklarını ve yeni randevu kurallarını içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
+- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini, oturum yönetimini, muayene ücretini, bildirimleri, doktor panelini, hasta kolaylıklarını, yeni randevu kurallarını, yeni görünümü ve profil düzenlemeyi içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
 
 ## 4. Kullanılan teknolojiler
 
@@ -71,7 +77,7 @@ scripts/demo-visits.js          Sunum için kurgusal hasta ve randevuları ekler
 server.js                       Başlatma, migration ve kapanış
 src/config/                     Ortam ve WebAuthn yapılandırması
 src/controllers/                Kayıt ve giriş kontrolcüleri
-src/database/migrations/        SQL migration'ları (001–014)
+src/database/migrations/        SQL migration'ları (001–015)
 src/database/repositories/      Parametreli veri erişimi
 src/middleware/                 Origin, yetki, hız sınırı ve hata middleware'leri
 src/routes/                     API rotaları
@@ -126,7 +132,7 @@ Sunum için ayrı veritabanı kullanmak isterseniz `DATABASE_PATH=./data/demo.sq
 npm run db:migrate
 ```
 
-Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "14 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
+Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "15 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
 
 ## 11. Uygulamayı çalıştırma
 
@@ -145,7 +151,7 @@ npm test
 npm audit
 ```
 
-Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 26 Aralık 2026'da 287/287 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
+Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 26 Aralık 2026'da 308/308 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
 
 ## 13. WebAuthn kayıt akışı
 
@@ -209,7 +215,8 @@ Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca ko
 
 - `GET /api/health` uygulamanın çalıştığını bildirir, oturum istemez.
 - `GET /api/auth/session` anonim kullanıcı için de 200 ve authenticated=false döndürür.
-- `GET /api/auth/profile` kullanıcı adı, güncel rol ve çıkış için CSRF token'ı sağlar.
+- `GET /api/auth/profile` oturumdaki kullanıcının profilini, güncel rolünü ve yazma istekleri için CSRF token'ını sağlar.
+- `PATCH /api/auth/profile` yalnızca oturumdaki kullanıcının görünen adını, e-postasını ve avatar rengini değiştirir. Gövdede tam olarak `displayName`, `email` ve `avatarColor` bulunur; rol, kullanıcı adı, uzmanlık veya kullanıcı numarası gönderilirse istek 400 ile reddedilir. Ad ve e-posta kuralları kayıttakiyle aynıdır, doktorun adı boş olamaz. Kullanılan e-posta 409 döner. Aynı origin ve `X-CSRF-Token` gerekir, sınır 15 dakikada 30 istektir. Değişiklik hesap hareketlerine değerler yazılmadan eklenir.
 - `GET /api/auth/patient` ve `GET /api/auth/doctor` yalnızca ilgili role açıktır. Oturum yoksa 401, rol uyuşmazsa 403 döner.
 - `GET /api/auth/sessions` hesabın açık oturumlarını döndürür: ayrı bir tanımlayıcı, tahmini tarayıcı ve işletim sistemi, giriş zamanı, son etkinlik ve mevcut oturum işareti. Gerçek oturum kimliği, IP adresi ve ham User-Agent dönmez.
 - `DELETE /api/auth/sessions/:id` hesabın başka bir oturumunu, `DELETE /api/auth/sessions` mevcut oturum dışındaki hepsini kapatır. İkisi de aynı origin ve `X-CSRF-Token` gerektirir.
@@ -296,7 +303,7 @@ Yönetim challenge’ları iki dakika geçerlidir. Bir oturumda yalnızca en son
 Yalnızca kurgusal demo hesapları kullanın. Genel kayıt hasta hesabı açar. Doktor listesi boşsa [doktor davet kodu](#doktor-davet-kodu) adımlarını uygulayın. Uzmanlık doktor kayıt formunda girilir.
 
 - Hasta, **Randevu al** ekranında bölüm, doktor, gün ve saat seçer, özeti kontrol edip talebini gönderir. Doktor elle onaylıyorsa talep "Onay bekliyor" durumunda kalır. Bölüm ve doktor adıyla arama yapabilir. Doktor kartında en yakın uygun saat görünür. **Randevularım** ekranında yaklaşan ve geçmiş kayıtlarını ayrı sekmelerde görür, geçmişi duruma göre süzer. İsterse en fazla 200 karakterlik bir randevu nedeni yazar. Nedeni yalnızca o hasta ve o doktor görür. Demoda gerçek sağlık bilgisi yazmayın. Muayene türünü (İlk muayene veya Kontrol) seçmesi zorunludur, türü iki taraf da görür. Eski randevularda "Belirtilmedi" yazar.
-- Hasta girişinde **Genel bakış** açılır: en yakın randevu, yaklaşan, bekleyen ve tamamlanan sayıları ve favori doktorlar. Bölüm seçilince o bölümdeki en erken boş saat, doktorların üstünde ayrı bir seçenek olarak görünür.
+- Hasta girişinde **Genel bakış** açılır: en yakın randevu, yaklaşan, bekleyen ve tamamlanan sayıları, bekleyen talepler, favori doktorlar ve aylık mini takvim. Sayı kartları ilgili listeyi süzülmüş açar. Takvimde güne tıklayınca o günün randevuları görünür, iptal ve ret kayıtları sayılmaz. Bölüm seçilince o bölümdeki en erken boş saat, doktorların üstünde ayrı bir seçenek olarak görünür.
 - Hasta, başlamamış randevusunu iptal edebilir, bekleyen veya planlanmış randevusunu aynı doktorun boş bir saatine taşıyabilir. Doktor elle onaylıyorsa randevu yeniden "Onay bekliyor" olur. İşlem başarısız olursa eski randevu değişmez.
 - Doktor, **Randevular** ekranında tamamlanmayı bekleyen, bugünkü, sonraki günlerdeki ve geçmiş randevularını görür. Başlangıç saati gelmiş planlı kayıtlarını tamamlandı veya "Gelmedi" olarak işaretler. Gelmedi kaydı puanlanamaz, ücret toplamına girmez ve aylık özette ayrı sayılır. En üstteki **Onay bekleyenler** bölümünde talepleri onaylar veya reddeder. Başlamamış randevusunu iptal edebilir veya boş bir saate taşıyabilir. Ret ve iptalde isteğe bağlı kısa bir neden yazabilir, hasta bu nedeni görür. İki rolde de **Yenile** düğmesi güncel durumu getirir.
 - Doktor, **Takvim** ekranında randevularını günlük veya haftalık görür, mobilde günlük görünüm kullanılır. Randevuya tıklayınca ayrıntı ve o durumda geçerli işlemler açılır. Boş bir saati veya günün kalan saatlerini kapatıp yeniden açabilir. Bekleyen veya planlanan randevusu olan saat ve gün kapatılamaz.
@@ -354,11 +361,15 @@ Tablonun dışındaki geçişler 409 döndürür. İşlemler isteğe bağlı `fr
 
 `GET /api/departments` giriş gerektirmez ve yalnızca bölüm adlarını döndürür. Ana sayfa bu ucu kullanır.
 
+`GET /api/doctors` de giriş gerektirmez ve salt okunurdur. Her doktor için yalnızca `id`, `name`, `specialty`, `experienceYears`, `fee` ve `nextSlot` döner. Görünen adı olmayan doktorun kullanıcı adı yerine "Doktor" yazılır. Aynı IP adresinden dakikada en fazla 60 istek kabul edilir, fazlası 429 döner. Doktor ve bölüm sayısı sorgu sayısını artırmaz.
+
+Ana sayfadaki bölüm, doktor ve gün seçimi `/account.html?bolum=…&doktor=…&tarih=…` adresiyle taşınır. Giriş yoksa giriş ekranı açılır ve seçim girişten sonra uygulanır. Değerler `public/js/choice.js` içinde doğrulanır, bilinmeyen doktor ve bölüm yok sayılır, doktor hesabında seçim kullanılmaz. Girişten sonra açılacak sayfa adresten okunmaz, bu yüzden başka bir siteye yönlendirme yapılamaz.
+
 Randevu uçlarında oturumsuz erişim 401, yetersiz rol veya güvenlik doğrulaması 403, bulunamayan ya da başka hesaba ait kayıt 404, geçersiz girdi 400, çakışma veya geçersiz durum geçişi 409 döndürür.
 
 ## Hesap menüsü ve güvenlik geçmişi
 
-Hasta menüsünde Genel bakış, Randevu al, Randevularım ve Ayarlar, doktor menüsünde Özet, Randevular, Takvim ve Ayarlar bulunur. Ayarlar; Profil, Giriş ve güvenlik ile Hesap hareketleri bölümlerinden oluşur. Giriş ve güvenlik bölümünün başındaki **Hesap güvenliği** kartı Passkey sayısını, yedek Passkey olup olmadığını, diğer açık oturum sayısını ve son girişi gösterir. Yeni oturum açılınca ve yeni Passkey eklenince hesap sahibine uygulama içi bildirim gider. Güvenlik geçmişi Hesap hareketleri bölümündedir. Eski `#panel`, `#passkeys` ve `#history` bağlantıları ilgili bölüme yönlenir. Görseller ve ikonlar yerel SVG dosyalarıdır.
+Hasta menüsünde Genel bakış, Randevu al, Randevularım ve Ayarlar, doktor menüsünde Özet, Takvim, Randevular ve Ayarlar bulunur. Menü üst çubuktadır, dar ekranda düğmeyle açılır. Ada tıklayınca Profilim, Ayarlar ve Çıkış yap görünür. Profil bölümünde kaydedilmemiş değişiklik varken ayrılmak istenirse uyarı çıkar. Ayarlar; Profil, Giriş ve güvenlik ile Hesap hareketleri bölümlerinden oluşur. Giriş ve güvenlik bölümünün başındaki **Hesap güvenliği** kartı Passkey sayısını, yedek Passkey olup olmadığını, diğer açık oturum sayısını ve son girişi gösterir. Yeni oturum açılınca ve yeni Passkey eklenince hesap sahibine uygulama içi bildirim gider. Güvenlik geçmişi Hesap hareketleri bölümündedir. Eski `#panel`, `#passkeys` ve `#history` bağlantıları ilgili bölüme yönlenir. Görseller ve ikonlar yerel SVG dosyalarıdır.
 
 `GET /api/auth/security-events` yalnızca geçerli oturuma bağlı hesaba ait en yeni 50 kaydı döndürür. Yanıtın `events` dizisinde her kayıt yalnızca `eventType` ve UTC milisaniye cinsinden `createdAt` içerir. İstemci bu değerleri Türkçe açıklama ve Türkiye saatiyle gösterir. Kullanıcı seçimi sorgu parametrelerinden alınmaz. Yanıt önbelleğe alınmaz.
 

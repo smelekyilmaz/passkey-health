@@ -3,75 +3,190 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#effbf9">
+    <meta name="theme-color" content="#ffffff">
     <meta name="description" content="Bölüm ve doktor seçin, uygun saati bulun ve klinik randevunuzu çevrim içi alın.">
     <title>Klinik randevu sistemi · Passkey Health</title>
     <link rel="stylesheet" href="/css/variables.css">
     <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/common.js" defer></script>
+    <script src="/js/choice.js" defer></script>
     <script src="/js/app.js" defer></script>
   </head>
   <body>
+    <a class="skip" href="#icerik">İçeriğe geç</a>
     <header class="site-header">
-      <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
-      <nav aria-label="Hesap">
-        <a class="button secondary" href="/login.html">Giriş yap</a>
-        <a class="button secondary" href="/register.html">Kayıt ol</a>
-      </nav>
+      <div class="wrap">
+        <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
+        <button type="button" id="menu-toggle" class="secondary" aria-expanded="false" aria-controls="site-menu" aria-label="Menü"><svg aria-hidden="true"><use href="/images/icons.svg#menu"/></svg></button>
+        <nav id="site-menu" aria-label="Ana menü">
+          <a href="/" aria-current="page">Ana sayfa</a>
+          <a href="#bolumler">Tıbbi bölümler</a>
+          <a href="#doktorlar">Doktorlarımız</a>
+          <a href="#sorular">Sık sorulanlar</a>
+          <a class="register-link" href="/register.html">Kayıt ol</a>
+        </nav>
+        <a class="button" id="login-link" href="/login.html"><svg aria-hidden="true"><use href="/images/icons.svg#user"/></svg> Giriş yap</a>
+      </div>
     </header>
-    <main>
+    <main id="icerik" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
-        <div>
-          <p class="eyebrow">Klinik randevu sistemi</p>
-          <h1 id="hero-title">Klinik randevunuzu çevrim içi alın.</h1>
-          <p>Doktorunuzu seçin, uygun saati bulun ve randevularınızı tek yerden takip edin.</p>
-          <a class="button" href="/account.html#randevu-al"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg> Randevu al</a>
-          <p class="hint">Randevu almak için hasta hesabınızla giriş yapmanız gerekir.</p>
+        <div class="wrap">
+          <div class="hero-text">
+            <h1 id="hero-title">Sağlığınız için doğru <span>doktor, doğru zaman.</span></h1>
+            <p>Bölümünüzü seçin, doktorların uygun saatlerini karşılaştırın ve randevunuzu kolayca alın.</p>
+          </div>
+          <svg class="hospital" viewBox="0 0 670 400" aria-hidden="true">
+            <defs>
+              <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d3e6fb"/></linearGradient>
+              <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7fe3ec"/><stop offset="1" stop-color="#1f66a8"/></linearGradient>
+              <linearGradient id="pane" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fb0d6"/><stop offset="1" stop-color="#1c5796"/></linearGradient>
+              <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ceccb"/><stop offset="1" stop-color="#17907c"/></linearGradient>
+              <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3eef8"/><stop offset="1" stop-color="#a9cbe6"/></linearGradient>
+              <clipPath id="disc"><rect x="150" y="20" width="400" height="371"/></clipPath>
+              <g id="tree"><path d="M0-128C24-104 31-72 28-50 25-25 13-14 0-14S-25-25-28-50C-31-72-24-104 0-128z" fill="url(#leaf)"/><path d="M0 0v-86M0-42l14-16M0-34l-14-16" fill="none" stroke="#0c4a57" stroke-width="3.5"/></g>
+              <g id="floor"><rect width="17" height="23" rx="1"/><rect x="28" width="17" height="23" rx="1"/><rect x="56" width="17" height="23" rx="1"/><rect x="84" width="17" height="23" rx="1"/></g>
+              <g id="storey"><rect width="28" height="42"/><rect x="33" width="28" height="42"/><rect x="66" width="28" height="42"/><rect x="99" width="28" height="42"/><rect x="132" width="28" height="42"/></g>
+            </defs>
+            <g clip-path="url(#disc)"><circle cx="348" cy="221" r="189" fill="#bfe6e6" opacity=".75"/></g>
+            <circle cx="348" cy="221" r="214" fill="none" stroke="#7fb4cf" stroke-width="1.5" stroke-dasharray="6 8" opacity=".8"/>
+            <g fill="#b9d6ea" opacity=".8"><path d="M17 235h36v96H17zM53 180h46v151H53zM168 128h30v60h-30zM570 128h38v203h-38zM608 250h45v81h-45z"/></g>
+            <path d="M32 156a13 13 0 0 1 9-19 21 21 0 0 1 39-3 14 14 0 0 1 21 8c5 2 7 8 6 14z" fill="url(#cloud)"/>
+            <path d="M446 105a16 16 0 0 1 12-18 25 25 0 0 1 47-7 17 17 0 0 1 19 11c5 3 7 8 6 14z" fill="url(#cloud)" opacity=".85"/>
+            <g fill="#2bb3a1"><path d="M530 56h8v9h9v8h-9v9h-8v-9h-9v-8h9zM113 94h7v7h7v6h-7v7h-7v-7h-7v-6h7zM624 166h5v5h5v5h-5v5h-5v-5h-5v-5h5z"/></g>
+            <ellipse cx="337" cy="342" rx="331" ry="16" fill="#a9c8dc"/>
+            <rect x="32" y="329" width="608" height="9" rx="4.5" fill="#4cc9b5"/>
+            <path d="M184 127h60v205h-60zM432 127h66v205h-66z" fill="#5c97cf"/>
+            <path d="M220 100h26v232h-26zM434 100h28v232h-28z" fill="#8fbce6"/>
+            <path d="M108 173h112v157H108zM462 173h104v157H462z" fill="url(#wall)" stroke="#a9c8e2"/>
+            <path d="M103 163h117v11H103zM462 163h110v11H462z" fill="#62e3cf"/>
+            <g fill="url(#pane)">
+              <use href="#floor" x="114" y="183"/><use href="#floor" x="114" y="214"/><use href="#floor" x="114" y="245"/><use href="#floor" x="114" y="276"/>
+              <use href="#floor" x="465" y="183"/><use href="#floor" x="465" y="214"/><use href="#floor" x="465" y="245"/><use href="#floor" x="465" y="276"/>
+            </g>
+            <path d="M245 75h190v257H245z" fill="url(#wall)" stroke="#a9c8e2"/>
+            <rect x="238" y="66" width="204" height="11" rx="2" fill="#62e3cf"/>
+            <rect x="309" y="87" width="62" height="62" rx="13" fill="#0f8a80"/>
+            <path d="M333 98h14v13h13v14h-13v13h-14v-13h-13v-14h13z" fill="#fff"/>
+            <g fill="url(#glass)"><use href="#storey" x="260" y="164"/><use href="#storey" x="260" y="212"/></g>
+            <path d="M247 278h186v52H247z" fill="#2c5f8f"/>
+            <path d="M292 278h47v52h-47zM342 278h46v52h-46z" fill="url(#glass)"/>
+            <path d="M255 278h10v52h-10zM277 278h9v52h-9zM394 278h9v52h-9zM416 278h10v52h-10z" fill="#f4f9ff"/>
+            <path d="M246 252h188l16 20H230z" fill="#4fdcc6"/>
+            <path d="M230 272h220v7H230z" fill="#1c9a8d"/>
+            <path d="M258 330h164l34 18H224z" fill="#eef6fc" stroke="#a9c8e2"/>
+            <use href="#tree" x="78" y="331"/>
+            <use href="#tree" transform="translate(44 331) scale(.6)"/>
+            <use href="#tree" transform="translate(587 331) scale(.87)"/>
+            <use href="#tree" transform="translate(624 331) scale(.6)"/>
+            <path d="M439 331c0-20 12-32 27-31 7-17 26-24 40-11 14-4 24 5 25 15 14 2 21 13 21 27z" fill="url(#leaf)"/>
+            <g>
+              <rect x="136" y="273" width="20" height="8" rx="3" fill="#ff7a7f"/>
+              <path d="M118 288a9 9 0 0 1 9-9h75v52h-84z" fill="#fff" stroke="#a9c8e2"/>
+              <path d="M202 290h22c4 0 6 1 8 4l12 18c2 3 3 5 3 8v11h-45z" fill="#fff"/>
+              <path d="M210 296h13c2 0 4 1 5 3l8 14h-26z" fill="#1c5796"/>
+              <path d="M118 314h129v7H118z" fill="#17a394"/>
+              <path d="M155 285h7v8h8v7h-8v8h-7v-8h-8v-7h8z" fill="#0f8a80"/>
+              <circle cx="142" cy="331" r="13" fill="#24476b"/><circle cx="142" cy="331" r="6" fill="#c8dcf0"/>
+              <circle cx="221" cy="331" r="13" fill="#24476b"/><circle cx="221" cy="331" r="6" fill="#c8dcf0"/>
+            </g>
+          </svg>
         </div>
-        <img src="/images/appointment.svg" alt="">
       </section>
-      <section aria-labelledby="departments-title">
-        <h2 id="departments-title">Bölümler</h2>
-        <p id="departments-status" role="status">Bölümler yükleniyor…</p>
-        <ul id="departments"></ul>
-      </section>
-      <section aria-labelledby="steps-title">
-        <h2 id="steps-title">Nasıl çalışır?</h2>
-        <ol class="steps">
-          <li><svg aria-hidden="true"><use href="/images/icons.svg#user"/></svg><h3>Doktorunuzu seçin</h3><p>Bölümü seçin, o bölümdeki doktorlardan birini belirleyin.</p></li>
-          <li><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg><h3>Saatinizi belirleyin</h3><p>Hafta içi 09.00 ile 17.00 arasındaki 30 dakikalık boş saatlerden birini alın.</p></li>
-          <li><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><h3>Randevunuzu takip edin</h3><p>Yaklaşan ve geçmiş randevularınızı görün, gerekirse başlamadan iptal edin.</p></li>
-        </ol>
-      </section>
-      <section class="login-note" aria-labelledby="login-note-title">
-        <svg aria-hidden="true"><use href="/images/icons.svg#key"/></svg>
-        <div>
-          <h2 id="login-note-title">Parolasız güvenli giriş</h2>
-          <p>Hesabınıza parola yerine geçiş anahtarıyla (Passkey) girersiniz. Parmak izi ve yüz bilginiz cihazınızda kalır.</p>
+      <div class="wrap">
+        <form id="finder" aria-label="Randevu ara">
+          <label>Tıbbi bölüm<span class="field"><svg aria-hidden="true"><use href="/images/icons.svg#stethoscope"/></svg><select id="finder-department"><option value="">Tüm bölümler</option></select></span></label>
+          <label>Doktor<span class="field"><svg aria-hidden="true"><use href="/images/icons.svg#user"/></svg><select id="finder-doctor"><option value="">Tüm doktorlar</option></select></span></label>
+          <label>Randevu tarihi<span class="field"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><select id="finder-date"></select></span></label>
+          <button><svg aria-hidden="true"><use href="/images/icons.svg#search"/></svg> Randevu bul</button>
+        </form>
+        <div class="columns">
+          <section id="bolumler" aria-labelledby="departments-title">
+            <div class="section-heading">
+              <h2 id="departments-title">Tıbbi bölümler</h2>
+              <button type="button" class="text-button" id="departments-all" aria-expanded="false" aria-controls="departments" hidden>Tümü</button>
+            </div>
+            <p id="departments-status" role="status" class="visually-hidden">Bölümler yükleniyor…</p>
+            <ul id="departments"><li class="skeleton" aria-hidden="true"><i></i></li><li class="skeleton" aria-hidden="true"><i></i></li><li class="skeleton" aria-hidden="true"><i></i></li><li class="skeleton" aria-hidden="true"><i></i></li></ul>
+          </section>
+          <section aria-labelledby="nearest-title">
+            <div class="section-heading">
+              <h2 id="nearest-title">En yakın randevular</h2>
+              <a href="#doktorlar" id="show-doctors">Tüm doktorlar</a>
+            </div>
+            <p id="nearest-status" role="status" class="visually-hidden">Randevular yükleniyor…</p>
+            <ul id="nearest"><li class="skeleton" aria-hidden="true"><i></i></li><li class="skeleton" aria-hidden="true"><i></i></li><li class="skeleton" aria-hidden="true"><i></i></li><li class="skeleton" aria-hidden="true"><i></i></li></ul>
+          </section>
         </div>
-      </section>
+        <section id="doktorlar" aria-labelledby="doctors-title">
+          <div class="section-heading">
+            <h2 id="doctors-title" tabindex="-1">Doktorlarımız</h2>
+            <button type="button" class="text-button" id="clear-filter" hidden>Tüm bölümleri göster</button>
+          </div>
+          <p id="doctors-status" role="status"></p>
+          <ul id="doctors"></ul>
+          <button type="button" class="secondary" id="doctors-all" hidden>Tüm doktorları göster</button>
+        </section>
+        <section aria-labelledby="steps-title">
+          <h2 id="steps-title">Nasıl çalışır?</h2>
+          <ol class="steps">
+            <li><span class="tone-icon tone-teal"><svg aria-hidden="true"><use href="/images/icons.svg#stethoscope"/></svg></span><h3>Doktorunuzu seçin</h3><p>Bölümü seçin, o bölümdeki doktorların ücretini, deneyimini ve en yakın boş saatini karşılaştırın.</p></li>
+            <li><span class="tone-icon tone-blue"><svg aria-hidden="true"><use href="/images/icons.svg#key"/></svg></span><h3>Parolasız giriş yapın</h3><p>Hesabınıza Passkey ile girin. Ezberlenecek veya çalınacak bir parola yoktur.</p></li>
+            <li><span class="tone-icon tone-violet"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg></span><h3>Saatinizi alın ve takip edin</h3><p>30 dakikalık boş saatlerden birini seçin. Randevunuzu başlamadan önce taşıyabilir veya iptal edebilirsiniz.</p></li>
+          </ol>
+        </section>
+        <section id="sorular" aria-labelledby="questions-title">
+          <h2 id="questions-title">Sık sorulan sorular</h2>
+          <div class="questions">
+            <details><summary>Randevu almak için hesap açmam gerekir mi?</summary><p>Evet. Bölümleri ve doktorları giriş yapmadan görebilirsiniz, randevu almak için hasta hesabı gerekir. Kayıt sırasında parola oluşturmazsınız.</p></details>
+            <details><summary>Passkey nedir?</summary><p>Passkey, parola yerine kullanılan bir geçiş anahtarıdır. Girişi cihazınızın ekran kilidiyle, örneğin parmak izi, yüz tanıma veya PIN ile onaylarsınız.</p></details>
+            <details><summary>Parmak izi veya yüz bilgim saklanıyor mu?</summary><p>Hayır. Parmak izi veya yüz bilginiz sunucuya gönderilmez. Sunucuda yalnızca anahtarınızın açık bölümü tutulur.</p></details>
+            <details><summary>Hangi gün ve saatlere randevu alabilirim?</summary><p>Hafta içi 09.00 ile 17.00 arasında, en çok 60 gün sonrasına randevu alabilirsiniz. 12.00–13.00 öğle arasıdır, sabit resmî tatillerde randevu verilmez.</p></details>
+            <details><summary>Randevumu değiştirebilir veya iptal edebilir miyim?</summary><p>Evet, randevu başlamadan önce ikisini de yapabilirsiniz. Doktorunuz talepleri kendisi onaylıyorsa taşıdığınız randevu yeniden onay bekler.</p></details>
+            <details><summary>İstediğim gün doluysa ne yapabilirim?</summary><p>O gün için bekleme listesine girebilirsiniz. Yer açılırsa uygulama içinde bildirim alırsınız. Saat kimseye ayrılmaz, ilk alan alır.</p></details>
+            <details><summary>Ücreti nasıl öderim?</summary><p>Ücret klinikte ödenir. Bu bir demodur, uygulama ödeme almaz ve kart bilgisi istemez.</p></details>
+            <details><summary>Passkey'ime erişemezsem ne olur?</summary><p>Tek Passkey'iniz varsa hesabınıza giremezsiniz. Bu yüzden giriş yaptıktan sonra Ayarlar bölümünden ikinci bir Passkey eklemeniz önerilir.</p></details>
+          </div>
+        </section>
+      </div>
     </main>
     <footer>
-      <details>
-        <summary>Sistem durumu</summary>
-        <dl class="status-list">
-          <div>
-            <dt>Sunucu bağlantısı</dt>
-            <dd id="server-status" class="status-value" data-state="pending" aria-live="polite">Kontrol ediliyor</dd>
-          </div>
-          <div>
-            <dt>WebAuthn tarayıcı desteği</dt>
-            <dd id="webauthn-status" class="status-value" data-state="pending">Kontrol ediliyor</dd>
-          </div>
-          <div>
-            <dt>Güvenli bağlam</dt>
-            <dd id="context-status" class="status-value" data-state="pending">Kontrol ediliyor</dd>
-          </div>
-          <div>
-            <dt>Uygulama sürümü</dt>
-            <dd id="version-status" class="status-value">Yükleniyor</dd>
-          </div>
-        </dl>
-      </details>
+      <div class="wrap">
+        <div>
+          <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
+          <p>Parolasız girişli klinik randevu uygulaması. Bu bir eğitim projesidir, gerçek sağlık hizmeti vermez.</p>
+        </div>
+        <nav aria-label="Alt menü">
+          <a href="#bolumler">Tıbbi bölümler</a>
+          <a href="#doktorlar">Doktorlarımız</a>
+          <a href="#sorular">Sık sorulanlar</a>
+        </nav>
+        <nav aria-label="Hesap">
+          <a href="/login.html">Giriş yap</a>
+          <a href="/register.html">Hasta kaydı</a>
+          <a href="/register.html?type=doctor">Doktor kaydı</a>
+        </nav>
+        <details>
+          <summary>Sistem durumu</summary>
+          <dl class="status-list">
+            <div>
+              <dt>Sunucu bağlantısı</dt>
+              <dd id="server-status" class="status-value" data-state="pending" aria-live="polite">Kontrol ediliyor</dd>
+            </div>
+            <div>
+              <dt>WebAuthn tarayıcı desteği</dt>
+              <dd id="webauthn-status" class="status-value" data-state="pending">Kontrol ediliyor</dd>
+            </div>
+            <div>
+              <dt>Güvenli bağlam</dt>
+              <dd id="context-status" class="status-value" data-state="pending">Kontrol ediliyor</dd>
+            </div>
+            <div>
+              <dt>Uygulama sürümü</dt>
+              <dd id="version-status" class="status-value">Yükleniyor</dd>
+            </div>
+          </dl>
+        </details>
+      </div>
     </footer>
   </body>
 </html>

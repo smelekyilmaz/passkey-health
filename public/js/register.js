@@ -6,6 +6,11 @@ const supportMessage = document.querySelector('#webauthn-status');
 const platformMessage = document.querySelector('#platform-status');
 
 const doctor = new URLSearchParams(location.search).get('type') === 'doctor';
+const keptChoice = choiceQuery(readChoice(location.search));
+if (keptChoice) {
+  document.querySelector('#login-link').href = '/login.html' + keptChoice;
+  document.querySelector('#patient-link').href = '/register.html' + keptChoice;
+}
 const inviteCode = form.querySelector('#inviteCode');
 document.querySelector(doctor ? '#doctor-link' : '#patient-link').setAttribute('aria-current', 'page');
 if (doctor) {

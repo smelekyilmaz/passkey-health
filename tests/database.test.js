@@ -75,7 +75,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 14);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 15);
   });
 
   it('004 mevcut doktoru ve hastayı korur, yalnızca doktora uzmanlık atar', () => {
@@ -423,7 +423,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     const read = (table) => database.prepare(`SELECT * FROM ${table} ORDER BY 1`).all();
     const kept = ['appointment_events', 'doctor_notes', 'ratings', 'users', 'security_events'];
     const before = Object.fromEntries([...kept, 'appointments', 'notifications'].map((table) => [table, read(table)]));
-    applyMigrations(database);
+    applyMigrations(database, loadMigrations().slice(0, 14));
 
     for (const table of kept) assert.deepEqual(read(table), before[table], table);
     assert.deepEqual(read('appointments'), before.appointments.map((row) => ({ ...row, visit_type: null })));
@@ -446,6 +446,41 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       ["INSERT INTO appointments (patient_id, doctor_id, starts_at, created_at, updated_at) VALUES (1, 2, 5400000, 1, 1)", /UNIQUE/],
       ['DELETE FROM appointments WHERE id = 9', /FOREIGN KEY/],
     ]) assert.throws(() => database.exec(sql), message, sql);
+  });
+
+  it('015 olayları ve bağlı bildirimleri korur, avatar rengini denetler', () => {
+    const database = openMemoryDatabase();
+    openDatabases.add(database);
+    applyMigrations(database, loadMigrations().slice(0, 14));
+    database.exec(`
+      INSERT INTO users (id, webauthn_user_id, username, email, role, created_at, updated_at) VALUES
+        (1, 'p', 'patient', 'patient@example.test', 'patient', 1, 1), (2, 'd', 'doctor', 'doctor@example.test', 'doctor', 1, 1);
+      INSERT INTO security_events (id, user_id, event_type, success, created_at) VALUES
+        (4, 1, 'LOGIN_SUCCESS', 1, 1), (7, NULL, 'LOGIN_FAILED', 0, 2), (9, 2, 'PASSKEY_ADDED', 1, 3);
+      INSERT INTO appointments (id, patient_id, doctor_id, starts_at, status, created_at, updated_at) VALUES (3, 1, 2, 1800000, 'scheduled', 1, 2);
+      INSERT INTO appointment_events VALUES (2, 3, 'REQUESTED', 'patient', 1800000, NULL, 2);
+      INSERT INTO notifications (id, user_id, security_event_id, read_at) VALUES (5, 1, 4, 8), (6, 2, 9, NULL);
+      INSERT INTO notifications (id, user_id, event_id) VALUES (8, 2, 2);
+      INSERT INTO notifications (id, user_id, doctor_id, open_date, created_at) VALUES (11, 1, 2, '2030-06-11', 4);
+      INSERT INTO notifications (id, user_id, appointment_id, open_date, starts_at, created_at) VALUES (12, 1, 3, '1970-01-01', 1800000, 1);
+    `);
+    const read = (table) => database.prepare(`SELECT * FROM ${table} ORDER BY 1`).all();
+    const tables = ['security_events', 'notifications', 'appointments', 'appointment_events'];
+    const before = Object.fromEntries([...tables, 'users'].map((table) => [table, read(table)]));
+    applyMigrations(database);
+
+    for (const table of tables) assert.deepEqual(read(table), before[table], table);
+    assert.deepEqual(read('users'), before.users.map((row) => ({ ...row, avatar_color: null })));
+    assert.equal(database.pragma('integrity_check', { simple: true }), 'ok');
+    assert.deepEqual(database.pragma('foreign_key_check'), []);
+    assert.equal(database.prepare("SELECT count(*) FROM sqlite_master WHERE sql LIKE '%previous_security%' OR sql LIKE '%previous_not%'").pluck().get(), 0);
+    database.exec("INSERT INTO security_events (user_id, event_type, success, created_at) VALUES (1, 'PROFILE_UPDATED', 1, 5)");
+    database.exec("UPDATE users SET avatar_color = 'violet' WHERE id = 1");
+    for (const sql of ["UPDATE users SET avatar_color = 'url(x)' WHERE id = 1",
+      "INSERT INTO security_events (user_id, event_type, success, created_at) VALUES (1, 'PROFILE_UPDATED', 0, 5)",
+      'INSERT INTO notifications (user_id) VALUES (1)']) assert.throws(() => database.exec(sql), /CHECK/, sql);
+    database.exec('DELETE FROM security_events WHERE id = 4');
+    assert.equal(database.prepare('SELECT count(*) FROM notifications WHERE id = 5').pluck().get(), 0);
   });
 
   it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {

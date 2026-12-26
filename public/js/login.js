@@ -3,6 +3,11 @@ const buttonLabel = loginButton.querySelector('.button-label');
 const message = document.querySelector('#login-message');
 const supportMessage = document.querySelector('#webauthn-status');
 const platformMessage = document.querySelector('#platform-status');
+// Ana sayfadaki seçim doğrulanarak taşınır, hedef her zaman uygulamanın kendi hesap sayfasıdır.
+const nextPath = accountPath(location.search);
+const keptChoice = choiceQuery(readChoice(location.search));
+document.querySelector('#choice-note').hidden = !keptChoice;
+document.querySelector('#register-link').href = '/register.html' + keptChoice;
 
 function showMessage(text, state) {
   message.textContent = text;
@@ -115,7 +120,7 @@ loginButton.addEventListener('click', async () => {
       throw new Error('Authenticated session doğrulanamadı.');
     }
 
-    window.location.replace('/account.html');
+    window.location.replace(nextPath);
   } catch (error) {
     showMessage(error?.status === 400 || error?.status === 409 || error?.status === 429
       ? error.message
@@ -132,7 +137,7 @@ const endMessages = {
 const endReason = new URLSearchParams(location.search).get('durum');
 if (Object.hasOwn(endMessages, endReason)) {
   showMessage(endMessages[endReason], 'info');
-  history.replaceState(null, '', '/login.html');
+  history.replaceState(null, '', '/login.html' + keptChoice);
 }
 
 window.loginSupported = false;

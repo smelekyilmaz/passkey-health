@@ -13,8 +13,10 @@ async function leaveAccount(response) {
   const body = await response.clone().json().catch(() => null);
   const wasSignedIn = localStorage.getItem('signed-in');
   localStorage.removeItem('signed-in');
-  const reason = body?.error?.code === 'SESSION_CLOSED' ? '?durum=kapatildi' : wasSignedIn ? '?durum=sona-erdi' : '';
-  location.replace('/login.html' + reason);
+  const reason = body?.error?.code === 'SESSION_CLOSED' ? 'kapatildi' : wasSignedIn ? 'sona-erdi' : '';
+  const params = new URLSearchParams(choiceQuery(readChoice(location.search)));
+  if (reason) params.set('durum', reason);
+  location.replace('/login.html' + (params.size ? '?' + params : ''));
 }
 
 async function sessionApi(path = '', method = 'GET') {

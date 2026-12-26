@@ -1,6 +1,8 @@
 import { SecurityEventRepository } from '../database/repositories/securityEvent.repository.js';
 import { cookieName, cookieOptions, requireAuth, requireRole, resolveUser } from '../middleware/authorization.js';
 import { Router } from 'express';
+import { createPublicRateLimit } from '../middleware/publicRateLimit.js';
+import { ProfileError, ProfileService } from '../services/profile.service.js';
 import { requestOrigin } from '../middleware/requestOrigin.js';
 import { createAuthenticationRateLimit } from '../middleware/authenticationRateLimit.js';
 import { createAuthenticationController } from '../controllers/authentication.controller.js';
@@ -36,11 +38,7 @@ export function createAuthenticationRouter({ authenticationService, challengeSer
 export function createSessionRouter(database) {
   const router = Router();
   const events = new SecurityEventRepository(database);
-  const profile = database.prepare(`
-    SELECT display_name AS displayName, COALESCE(specialty, 'Genel Tıp') AS specialty,
-      consultation_fee AS fee, experience_years AS experienceYears, bio
-    FROM users WHERE id = ?
-  `);
+  const profile = new ProfileService(database);
   const security = database.prepare(`
     SELECT last_login_at AS lastLoginAt, (SELECT count(*) FROM passkeys WHERE user_id = users.id) AS passkeys
     FROM users WHERE id = ?
@@ -54,8 +52,8 @@ export function createSessionRouter(database) {
     res.json({ success: true, authenticated: Boolean(req.user) });
   });
   router.get('/profile', requireAuth, (req, res) => {
-    const { displayName, ...doctorFields } = profile.get(req.session.authenticatedUserId);
-    const user = { ...req.user, displayName };
+    const { displayName, email, avatarColor, ...doctorFields } = profile.read(req.session.authenticatedUserId);
+    const user = { ...req.user, displayName, email, avatarColor };
     if (user.role === 'doctor') Object.assign(user, doctorFields);
     res.json({ success: true, user, csrfToken: req.session.logoutToken });
   });
@@ -79,6 +77,17 @@ export function createSessionRouter(database) {
     }
   }
   const write = [requireAuth, requestOrigin, checkCsrf];
+
+  // Sınır, başka hesapların e-postalarını deneyerek bulmayı zorlaştırır.
+  router.patch('/profile', write, createPublicRateLimit({ limit: 30, windowMs: 15 * 60 * 1000 }), (req, res, next) => {
+    if (!req.is('application/json')) return res.sendStatus(415);
+    try {
+      return res.json(profile.update(req.session.authenticatedUserId, req.user.role, req.body));
+    } catch (error) {
+      if (error instanceof ProfileError) return res.status(error.status).json({ message: error.message });
+      return next(error);
+    }
+  });
 
   // Yalnızca oturum sahibinin sayıları ve son giriş zamanı, güvenlik puanı veya yorumu yoktur.
   router.get('/security', requireAuth, (req, res) => {

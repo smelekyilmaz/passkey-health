@@ -3,6 +3,7 @@ import { createDepartmentRouter } from './routes/department.routes.js';
 import { createDoctorRouter } from './routes/doctor.routes.js';
 import { createNotificationRouter } from './routes/notification.routes.js';
 import { createPatientRouter } from './routes/patient.routes.js';
+import { createPublicDoctorRouter } from './routes/publicDoctor.routes.js';
 import { createPasskeyRouter } from './routes/passkey.routes.js';
 import express from 'express';
 import helmet from 'helmet';
@@ -50,6 +51,7 @@ export function createApp({
   managementWebauthn,
   registrationRateLimitOptions,
   authenticationRateLimitOptions,
+  publicRateLimitOptions,
   trustProxy = config.trustProxy,
 } = {}) {
   const app = express();
@@ -98,6 +100,7 @@ export function createApp({
     app.use(['/api/auth', '/api/passkeys', '/api/appointments', '/api/notifications', '/api/doctor', '/api/patient'],
       createSessionMiddleware(sessionStore));
     app.use('/api/departments', createDepartmentRouter(database));
+    app.use('/api/doctors', createPublicDoctorRouter(database, { rateLimitOptions: publicRateLimitOptions }));
     app.use('/api/appointments', createAppointmentRouter(database));
     app.use('/api/patient', createPatientRouter(database));
     app.use('/api/doctor', createDoctorRouter(database));

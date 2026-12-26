@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
   <title>Hesabım | Passkey Health</title>
   <link rel="stylesheet" href="/css/variables.css">
   <link rel="stylesheet" href="/css/account.css">
   <script defer src="/js/vendor/simplewebauthn-browser.js"></script>
+  <script defer src="/js/common.js"></script>
+  <script defer src="/js/choice.js"></script>
   <script defer src="/js/passkeys.js"></script>
   <script defer src="/js/sessions.js"></script>
   <link rel="stylesheet" href="/css/appointments.css">
@@ -16,55 +19,86 @@
   <script defer src="/js/calendar.js"></script>
   <script defer src="/js/visit-detail.js"></script>
   <script defer src="/js/overview.js"></script>
+  <script defer src="/js/mini-calendar.js"></script>
   <script defer src="/js/patient-home.js"></script>
   <script defer src="/js/security-card.js"></script>
   <script defer src="/js/notifications.js"></script>
+  <script defer src="/js/profile.js"></script>
+  <script defer src="/js/topbar.js"></script>
   <script defer src="/js/account.js"></script>
 </head>
 <body>
   <a class="skip" href="#workspace">İçeriğe geç</a>
-  <aside class="sidebar">
-    <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
-    <nav id="menu" aria-label="Ana menü" hidden>
-      <a href="#ozet" id="overview-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Özet</span></a>
-      <a href="#genel-bakis" id="home-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Genel bakış</span></a>
-      <a href="#randevu-al" id="booking-link"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg><span>Randevu al</span></a>
-      <a href="#randevular"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span id="appointments-label">Randevular</span></a>
-      <a href="#takvim" id="calendar-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg><span>Takvim</span></a>
-      <a href="#ayarlar"><svg aria-hidden="true"><use href="/images/icons.svg#settings"/></svg><span>Ayarlar</span></a>
-    </nav>
-  </aside>
-  <main id="workspace" tabindex="-1">
-    <header class="account-header">
-      <div class="identity"><svg aria-hidden="true"><use href="/images/icons.svg#user"/></svg><p id="status" role="status">Oturum kontrol ediliyor…</p></div>
-      <div class="header-actions">
-        <button type="button" id="bell" class="secondary" aria-label="Bildirimler" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="/images/icons.svg#bell"/></svg><span id="bell-count" aria-hidden="true" hidden></span></button>
-        <button id="logout" class="secondary" disabled><svg aria-hidden="true"><use href="/images/icons.svg#logout"/></svg> Çıkış yap</button>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
+      <button type="button" id="menu-toggle" class="secondary icon-button" aria-label="Menü" aria-expanded="false" aria-controls="menu"><svg aria-hidden="true"><use href="/images/icons.svg#menu"/></svg></button>
+      <nav id="menu" aria-label="Ana menü" hidden>
+        <a href="#ozet" id="overview-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Özet</span></a>
+        <a href="#genel-bakis" id="home-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Genel bakış</span></a>
+        <a href="#randevu-al" id="booking-link"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg><span>Randevu al</span></a>
+        <a href="#takvim" id="calendar-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg><span>Takvim</span></a>
+        <a href="#randevular"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span id="appointments-label">Randevular</span></a>
+        <a href="#ayarlar"><svg aria-hidden="true"><use href="/images/icons.svg#settings"/></svg><span>Ayarlar</span></a>
+      </nav>
+      <button type="button" id="bell" class="secondary icon-button" aria-label="Bildirimler" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="/images/icons.svg#bell"/></svg><span id="bell-count" aria-hidden="true" hidden></span></button>
+      <div id="account-menu" hidden>
+        <button type="button" id="account-button" aria-expanded="false" aria-controls="account-popup">
+          <span id="account-avatar" class="avatar" aria-hidden="true"></span><span id="account-name"></span><svg aria-hidden="true"><use href="/images/icons.svg#down"/></svg>
+        </button>
+        <div id="account-popup" hidden>
+          <p id="account-role"></p>
+          <a href="#profil"><svg aria-hidden="true"><use href="/images/icons.svg#user"/></svg>Profilim</a>
+          <a href="#ayarlar"><svg aria-hidden="true"><use href="/images/icons.svg#settings"/></svg>Ayarlar</a>
+          <button type="button" id="logout" disabled><svg aria-hidden="true"><use href="/images/icons.svg#logout"/></svg>Çıkış yap</button>
+        </div>
       </div>
       <p id="bell-news" class="visually-hidden" role="status"></p>
-    </header>
+    </div>
+  </header>
+  <main id="workspace" tabindex="-1">
+    <p id="status" role="status">Oturum kontrol ediliyor…</p>
     <div id="clinic" hidden>
       <section id="home-view" aria-labelledby="home-title" hidden>
-        <div class="view-heading">
-          <h1 id="home-title" tabindex="-1">Genel bakış</h1>
+        <div class="welcome">
+          <div>
+            <p id="home-date" class="eyebrow"></p>
+            <h1 id="home-title" tabindex="-1" data-title="Genel bakış">Genel bakış</h1>
+            <p id="home-line"></p>
+          </div>
           <div class="heading-actions">
             <a class="button" href="#randevu-al"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg> Randevu al</a>
             <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
           </div>
         </div>
-        <p id="home-greeting"></p>
         <p id="home-status" role="status"></p>
+        <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
         <div id="home-body" hidden>
-          <div id="home-next"></div>
-          <section class="overview-part" aria-labelledby="home-counts-title">
-            <h2 id="home-counts-title">Randevularınız</h2>
-            <dl id="home-counts" class="month-tiles"></dl>
-          </section>
-          <section class="overview-part" aria-labelledby="home-favorites-title">
-            <h2 id="home-favorites-title">Favori doktorlarınız</h2>
-            <p id="home-favorites-empty">Henüz favori doktorunuz yok. Randevu alırken doktor kartındaki yıldıza basarak ekleyebilirsiniz.</p>
-            <ul id="home-favorites" class="choices"></ul>
-          </section>
+          <div id="home-stats" class="stats"></div>
+          <div class="dash">
+            <div>
+              <section class="card" aria-labelledby="home-next-title">
+              <div class="card-heading">
+                <h2 id="home-next-title">En yakın randevu</h2>
+                <button type="button" class="link" id="home-all" aria-label="Tümünü gör · yaklaşan randevular">Tümünü gör</button>
+              </div>
+                <div id="home-next"></div>
+              </section>
+              <section class="card" aria-labelledby="home-requests-title">
+              <div class="card-heading">
+                <h2 id="home-requests-title">Randevu talepleri</h2>
+                <button type="button" class="link" id="home-all-requests" aria-label="Tümünü gör · randevu talepleri">Tümünü gör</button>
+              </div>
+                <div id="home-requests"></div>
+              </section>
+              <section class="card" aria-labelledby="home-favorites-title">
+                <h2 id="home-favorites-title">Favori doktorlar</h2>
+                <p id="home-favorites-empty" class="empty-line"><svg class="empty-art" aria-hidden="true"><use href="/images/empty.svg#star"/></svg>Henüz favori doktorunuz yok. Randevu alırken doktor kartındaki yıldıza basarak ekleyebilirsiniz.</p>
+                <ul id="home-favorites" class="choices"></ul>
+              </section>
+            </div>
+            <section id="home-calendar" class="card mini-calendar"></section>
+          </div>
         </div>
       </section>
       <section id="booking-view" aria-labelledby="booking-title" hidden>
@@ -142,23 +176,50 @@
             </div>
           </section>
         </div>
+        <div class="skeleton cards" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       </section>
       <section id="overview-view" aria-labelledby="overview-title" hidden>
-        <div class="view-heading">
-          <h1 id="overview-title" tabindex="-1">Özet</h1>
-          <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
+        <div class="welcome">
+          <div>
+            <p id="overview-date" class="eyebrow"></p>
+            <h1 id="overview-title" tabindex="-1" data-title="Özet">Özet</h1>
+            <p id="overview-line"></p>
+          </div>
+          <div class="heading-actions">
+            <a class="button" href="#takvim"><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg> Takvimi aç</a>
+            <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
+          </div>
         </div>
-        <p>Saatler ve aylar Türkiye saatine göredir.</p>
         <p id="overview-status" role="status"></p>
+        <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i></div>
         <div id="overview-empty"></div>
         <div id="overview-body" hidden>
-          <div id="overview-now"></div>
-          <section class="overview-part" aria-labelledby="overview-today-title">
-            <h2 id="overview-today-title">Bugün</h2>
-            <p id="overview-today-empty">Bugün randevunuz yok.</p>
-            <ul id="overview-today"></ul>
-          </section>
-          <section class="overview-part" aria-labelledby="month-title">
+          <div id="overview-stats" class="stats"></div>
+          <div class="dash">
+            <div>
+              <section class="card" aria-labelledby="overview-next-title">
+              <div class="card-heading">
+                <h2 id="overview-next-title">Sıradaki randevu</h2>
+                <button type="button" class="link" id="overview-all" aria-label="Tümünü gör · yaklaşan randevular">Tümünü gör</button>
+              </div>
+                <div id="overview-next"></div>
+              </section>
+              <section class="card" aria-labelledby="overview-today-title">
+                <h2 id="overview-today-title">Bugün</h2>
+                <p id="overview-today-empty" class="empty-line"><svg class="empty-art" aria-hidden="true"><use href="/images/empty.svg#calendar"/></svg>Bugün randevunuz yok.</p>
+                <ul id="overview-today" class="visit-lines"></ul>
+              </section>
+              <section class="card" aria-labelledby="overview-requests-title">
+              <div class="card-heading">
+                <h2 id="overview-requests-title">Bekleyen talepler</h2>
+                <button type="button" class="link" id="overview-all-requests" aria-label="Tümünü gör · bekleyen talepler">Tümünü gör</button>
+              </div>
+                <div id="overview-requests"></div>
+              </section>
+            </div>
+            <section id="overview-calendar" class="card mini-calendar"></section>
+          </div>
+          <section class="card" aria-labelledby="month-title">
             <div class="view-heading">
               <h2 id="month-title" tabindex="-1" aria-live="polite"></h2>
               <div class="month-tools">
@@ -209,7 +270,9 @@
           </div>
         </div>
         <h2 id="calendar-range" aria-live="polite"></h2>
+        <ul id="calendar-legend" aria-label="Takvim renkleri"></ul>
         <p id="calendar-status" role="status"></p>
+        <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         <table id="calendar-table" aria-labelledby="calendar-range"></table>
       </section>
     </div>
@@ -222,28 +285,52 @@
       </nav>
       <section id="profile-section" aria-labelledby="profile-title" hidden>
         <h2 id="profile-title" tabindex="-1">Profil</h2>
-        <dl id="profile"></dl>
+        <form id="profile-form" class="card">
+          <div class="profile-preview"><span id="profile-avatar" class="avatar" aria-hidden="true"></span><p><strong id="profile-name"></strong><span id="profile-role"></span></p></div>
+          <label for="display-name">Görünen ad <small id="display-name-hint">İsteğe bağlı</small></label>
+          <input id="display-name" maxlength="80" autocomplete="name">
+          <label for="profile-email">E-posta adresi</label>
+          <input type="email" id="profile-email" maxlength="254" autocomplete="email" required aria-describedby="email-note">
+          <small id="email-note">E-posta adresinizin size ait olduğu doğrulanmaz ve bu adrese ileti gönderilmez.</small>
+          <fieldset aria-describedby="color-note">
+            <legend>Avatar rengi</legend>
+            <div id="avatar-colors"></div>
+          </fieldset>
+          <small id="color-note">Seçtiğiniz rengi yalnızca siz görürsünüz.</small>
+          <p class="unsaved" hidden>Kaydedilmemiş değişiklikleriniz var.</p>
+          <div class="actions"><button type="button" class="secondary undo">Vazgeç</button><button>Kaydet</button></div>
+          <p id="profile-feedback" role="status" aria-atomic="true" tabindex="-1"></p>
+        </form>
         <form id="fee-form" hidden>
+          <h3>Ücret</h3>
           <label for="fee">Muayene ücreti (TL)</label>
-          <div class="actions">
+          <div>
             <input type="number" id="fee" min="0" max="100000" step="1" inputmode="numeric" placeholder="Belirtilmedi" aria-describedby="fee-note">
-            <button>Ücreti kaydet</button>
           </div>
           <small id="fee-note">0 ile 100.000 arasında tam sayı. Boş bırakırsanız "Ücret belirtilmedi" görünür. Değişiklik yalnızca yeni talepleri etkiler.</small>
+          <p class="unsaved" hidden>Kaydedilmemiş değişiklikleriniz var.</p>
+          <div class="actions"><button type="button" class="secondary undo">Vazgeç</button><button>Ücreti kaydet</button></div>
           <p id="fee-feedback" role="status" aria-atomic="true" tabindex="-1"></p>
         </form>
         <form id="intro-form" hidden>
+          <h3>Tanıtım</h3>
           <label for="experience">Deneyim yılı</label>
           <input type="number" id="experience" min="0" max="60" step="1" inputmode="numeric" placeholder="Belirtilmedi">
           <label for="bio">Kısa bilgi</label>
           <textarea id="bio" rows="4" maxlength="300" aria-describedby="bio-note"></textarea>
           <small id="bio-note">Hastalar doktor kartınızda görür. İki alan da boş bırakılabilir. En fazla 300 karakter.</small>
-          <div class="actions"><button>Tanıtımı kaydet</button></div>
+          <p class="unsaved" hidden>Kaydedilmemiş değişiklikleriniz var.</p>
+          <div class="actions"><button type="button" class="secondary undo">Vazgeç</button><button>Tanıtımı kaydet</button></div>
           <p id="intro-feedback" role="status" aria-atomic="true" tabindex="-1"></p>
         </form>
+        <section class="card" aria-labelledby="locked-title">
+          <h3 id="locked-title">Değiştirilemeyen bilgiler</h3>
+          <dl id="profile"></dl>
+          <p id="locked-note"></p>
+        </section>
       </section>
       <div id="security-section" hidden>
-        <section id="security-card" class="overview-part" aria-labelledby="security-title">
+        <section id="security-card" class="card" aria-labelledby="security-title">
           <h2 id="security-title" tabindex="-1">Hesap güvenliği</h2>
           <p id="security-status" role="status"></p>
           <dl id="security-facts" class="month-tiles"></dl>
@@ -281,6 +368,7 @@
         </div>
         <p>Hesabınıza ait son 50 işlem Türkiye saatiyle gösterilir.</p>
         <p id="history-status" role="status"></p>
+        <div class="skeleton" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
         <ol id="events"></ol>
       </section>
     </div>

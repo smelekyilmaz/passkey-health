@@ -3,12 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#effbf9">
+    <meta name="theme-color" content="#ffffff">
     <meta name="description" content="Klinik randevusu almak için parola kullanmadan hesap oluşturun.">
     <title>Kayıt ol · Passkey Health</title>
     <link rel="stylesheet" href="/css/variables.css">
     <link rel="stylesheet" href="/css/register.css">
     <script src="/js/vendor/simplewebauthn-browser.js" defer></script>
+    <script src="/js/choice.js" defer></script>
     <script src="/js/register.js" defer></script>
   </head>
   <body>
@@ -16,9 +17,13 @@
       <div class="identity">
         <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
         <img class="art" src="/images/protection.svg" alt="">
-        <div>
-          <h2>Randevularınız tek yerde.</h2>
-          <p>Parola gerekmez. Parmak izi ve yüz bilginiz cihazınızda kalır.</p>
+        <div class="promise">
+          <h2>Parola yok, <span>randevularınız tek yerde.</span></h2>
+          <ul>
+            <li><svg aria-hidden="true"><use href="/images/icons.svg#key"/></svg> Passkey ile parolasız giriş</li>
+            <li><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg> Randevu alma, taşıma ve iptal</li>
+            <li><svg aria-hidden="true"><use href="/images/icons.svg#bell"/></svg> Uygulama içi bildirim ve hatırlatma</li>
+          </ul>
         </div>
       </div>
       <div class="auth-content">
@@ -55,10 +60,11 @@
             <span class="button-label">Passkey ile kayıt ol</span>
             <span class="button-spinner" aria-hidden="true"></span>
           </button>
+          <p class="private"><svg aria-hidden="true"><use href="/images/icons.svg#lock"/></svg> Parmak izi veya yüz bilginiz sunucuya gönderilmez.</p>
         </form>
 
         <p id="registration-message" class="registration-message" role="status" aria-live="polite" hidden></p>
-        <p class="switch">Zaten hesabınız var mı? <a href="/login.html">Giriş yapın</a></p>
+        <p class="switch">Zaten hesabınız var mı? <a id="login-link" href="/login.html">Giriş yapın</a></p>
         <details class="support-panel">
           <summary>Tarayıcı uyumluluğu</summary>
           <p id="webauthn-status" role="status">Tarayıcı desteği kontrol ediliyor.</p>

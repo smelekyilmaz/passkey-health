@@ -1,13 +1,19 @@
 const overviewStatus = document.querySelector('#overview-status');
 const overviewBody = document.querySelector('#overview-body');
 const overviewEmpty = document.querySelector('#overview-empty');
-const overviewNow = document.querySelector('#overview-now');
+const overviewStats = document.querySelector('#overview-stats');
+const overviewNext = document.querySelector('#overview-next');
+const overviewRequests = document.querySelector('#overview-requests');
+const overviewCalendar = document.querySelector('#overview-calendar');
 const overviewToday = document.querySelector('#overview-today');
 const monthTitle = document.querySelector('#month-title');
 const monthBody = document.querySelector('#month-body');
 const monthButtons = Object.fromEntries(['previous', 'current', 'next']
   .map((name) => [name, document.querySelector('#month-' + name)]));
 const monthLabel = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const welcomeDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: zone });
+const badgeDay = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', timeZone: zone });
+const badgeMonth = new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: zone });
 const weekLabel = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 function moveMonth(month, count) {
@@ -16,26 +22,80 @@ function moveMonth(month, count) {
 }
 
 function clearOverview() {
-  for (const node of [overviewEmpty, overviewNow, overviewToday, monthBody]) node.replaceChildren();
+  for (const node of [overviewEmpty, overviewStats, overviewNext, overviewRequests, overviewToday, overviewCalendar, monthBody]) node.replaceChildren();
+  for (const id of ['#overview-status', '#overview-date', '#overview-line']) document.querySelector(id).textContent = '';
   overviewBody.hidden = true;
-  overviewStatus.textContent = '';
 }
 
-function overviewCard(icon, title, value, detail, open) {
-  const card = element(open ? 'button' : 'div', '', 'overview-card');
-  if (open) {
-    card.type = 'button';
-    card.onclick = open;
-  }
+function showWelcome(view, now, line) {
+  document.querySelector(`#${view}-date`).textContent = welcomeDay.format(now);
+  document.querySelector(`#${view}-line`).textContent = line;
+}
+
+function statCard(icon, tone, title, value, open) {
+  const card = element('button', '', 'stat-card lift');
+  card.type = 'button';
+  card.onclick = open;
   const text = document.createElement('span');
-  text.append(element('span', title), element('strong', value), element('small', detail));
-  card.append(uiIcon(icon), text);
+  text.append(element('span', title), element('strong', value));
+  card.append(toneIcon(icon, tone), text, uiIcon('right'));
   return card;
 }
 
-function monthTile(title, value, detail) {
+function dateBadge(startsAt) {
+  const badge = element('span', '', 'date-badge');
+  badge.append(element('strong', badgeDay.format(startsAt)), element('small', badgeMonth.format(startsAt)));
+  return badge;
+}
+
+function visitPerson(item, isDoctor) {
+  return isDoctor ? personAvatar(item.patient) : avatar(item.doctor, item.specialty);
+}
+
+// Özet ekranlarındaki tek satırlık randevu, tıklanınca ayrıntı açılır.
+function visitLine(item, { isDoctor, openDetail, timeOnly = false }) {
+  const row = document.createElement('li');
+  const open = element('button', '', 'visit-line');
+  open.type = 'button';
+  const text = document.createElement('span');
+  const time = (timeOnly ? timeLabel : dateLabel).format(item.startsAt);
+  text.append(element('strong', isDoctor ? item.patient : item.doctor),
+    element('small', isDoctor || timeOnly ? time : item.specialty + ' · ' + time));
+  open.append(visitPerson(item, isDoctor), text, stateBadge(item.state));
+  open.onclick = () => openDetail(item.id);
+  row.append(open);
+  return row;
+}
+
+function showLines(node, records, options, emptyText) {
+  if (!records.length) {
+    node.replaceChildren(element('p', emptyText));
+    return;
+  }
+  const rows = element('ul', '', 'visit-lines');
+  rows.append(...records.map((item) => visitLine(item, options)));
+  node.replaceChildren(rows);
+}
+
+function nextVisit(item, { isDoctor, openDetail }) {
+  if (!item) return element('p', 'Planlanmış randevunuz yok.');
+  const card = element('div', '', 'next-visit');
+  const text = document.createElement('div');
+  text.append(element('strong', isDoctor ? item.patient : item.doctor), element('p', isDoctor ? visitTypes[item.visitType] ?? 'Muayene türü belirtilmedi' : item.specialty),
+    iconText('clock', dateLabel.format(item.startsAt), 'next-time'));
+  const open = element('button', 'Ayrıntılar', 'soft');
+  open.type = 'button';
+  open.setAttribute('aria-label', 'Ayrıntılar · en yakın randevu');
+  open.onclick = () => openDetail(item.id);
+  card.append(dateBadge(item.startsAt), visitPerson(item, isDoctor), text, stateBadge(item.state), open);
+  return card;
+}
+
+function monthTile(title, value, detail, icon, tone) {
   const tile = document.createElement('div');
-  tile.append(element('dt', title), element('dd', value));
+  const term = element('dt', icon ? '' : title);
+  if (icon) term.append(toneIcon(icon, tone), title);
+  tile.append(term, element('dd', value));
   if (detail) tile.append(element('dd', detail, 'tile-detail'));
   return tile;
 }
@@ -84,15 +144,15 @@ function showMonth(data) {
   }
   const counts = element('dl', '', 'month-tiles');
   counts.append(
-    monthTile('Tamamlanan', data.completed),
-    monthTile('Planlanan', data.planned, data.waiting ? data.waiting + ' tanesi tamamlanmayı bekliyor' : ''),
-    monthTile('İptal ve ret', data.cancelled + data.rejected, `${data.cancelled} iptal, ${data.rejected} ret`),
-    monthTile('Gelmedi', data.noShow),
+    monthTile('Tamamlanan', data.completed, '', 'check', 'green'),
+    monthTile('Planlanan', data.planned, data.waiting ? data.waiting + ' tanesi tamamlanmayı bekliyor' : '', 'calendar', 'blue'),
+    monthTile('İptal ve ret', data.cancelled + data.rejected, `${data.cancelled} iptal, ${data.rejected} ret`, 'close', 'rose'),
+    monthTile('Gelmedi', data.noShow, '', 'absent', 'slate'),
   );
   const fees = element('dl', '', 'month-tiles');
   fees.append(
-    monthTile('Ödenen ücret', feeNumber.format(data.paidTotal) + ' TL'),
-    monthTile('Ödenmeyi bekleyen', feeNumber.format(data.unpaidTotal) + ' TL'),
+    monthTile('Ödenen ücret', feeNumber.format(data.paidTotal) + ' TL', '', 'wallet', 'teal'),
+    monthTile('Ödenmeyi bekleyen', feeNumber.format(data.unpaidTotal) + ' TL', '', 'hourglass', 'amber'),
   );
   const note = 'Toplamlara yalnızca tamamlanan randevular girer. ' + (data.withoutFee
     ? `Ücreti belirtilmemiş ${data.withoutFee} randevu toplama katılmadı.`
@@ -100,41 +160,44 @@ function showMonth(data) {
   monthBody.replaceChildren(counts, fees, element('p', note, 'month-note'), weekChart(data.weeks));
 }
 
-function createOverview({ api, signal, openDetail, showRequests }) {
+function createOverview({ api, signal, openDetail, openList }) {
   let month;
   let currentMonth;
   let revision = 0;
+  let clinicData;
+  let clinicLists;
+  const options = { isDoctor: true, openDetail };
+  const calendar = createMiniCalendar(overviewCalendar, options);
 
-  function todayRow(item, now) {
-    const state = visitState(item, now);
-    const row = document.createElement('li');
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.append(element('strong', timeLabel.format(item.startsAt)), element('span', item.patient), element('small', labels[state], state));
-    open.onclick = () => openDetail(item.id);
-    row.append(open);
-    return row;
-  }
-
-  function show({ now, hasAppointments, pending, next, today, month: monthData }) {
+  function show({ now, hasAppointments, today, month: monthData }) {
+    const { requests, waiting, today: remaining, later, past } = clinicLists;
+    const line = requests.length ? `${requests.length} randevu talebi onayınızı bekliyor.`
+      : waiting.length ? `${waiting.length} randevu tamamlanmayı bekliyor.`
+        : remaining.length ? `Bugün ${remaining.length} randevunuz kaldı.` : 'Bugün için bekleyen işiniz yok.';
+    showWelcome('overview', now, line);
     overviewBody.hidden = !hasAppointments;
     overviewEmpty.replaceChildren(...hasAppointments ? []
       : [emptyState('Henüz randevunuz yok. Hastalar randevu aldığında günlük programınız ve aylık özetiniz burada görünür.')]);
-    overviewNow.replaceChildren(
-      overviewCard('alert', 'Onay bekleyen talep', pending, pending ? 'Talepleri göster' : 'Bekleyen talep yok', pending ? showRequests : null),
-      next
-        ? overviewCard('clock', 'Sıradaki randevu', dateLabel.format(next.startsAt), next.patient, () => openDetail(next.id))
-        : overviewCard('clock', 'Sıradaki randevu', 'Yok', 'Planlanmış randevu yok', null),
+    overviewStats.replaceChildren(
+      statCard('calendar', 'blue', 'Yaklaşan', remaining.length + later.length, () => openList('upcoming', 'scheduled')),
+      statCard('hourglass', 'orange', 'Onay bekleyen', requests.length, () => openList('upcoming', 'pending')),
+      statCard('check', 'green', 'Tamamlanan', past.filter((item) => item.state === 'completed').length, () => openList('past', 'completed')),
     );
-    overviewToday.replaceChildren(...today.map((item) => todayRow(item, now)));
+    overviewNext.replaceChildren(nextVisit(remaining[0] ?? later[0], options));
+    overviewToday.replaceChildren(...today.map((item) => visitLine({ ...item, state: visitState(item, now) }, { ...options, timeOnly: true })));
     document.querySelector('#overview-today-empty').hidden = today.length > 0;
+    showLines(overviewRequests, requests.slice(0, 3), options, 'Onay bekleyen talep yok.');
+    calendar.load(clinicData);
     monthButtons.current.disabled = monthData.month === currentMonth;
     showMonth(monthData);
   }
 
+  document.querySelector('#overview-all').onclick = () => openList('upcoming');
+  document.querySelector('#overview-all-requests').onclick = () => openList('upcoming', 'pending');
+
   async function load() {
     const current = ++revision;
-    overviewStatus.className = '';
+    overviewStatus.className = overviewBody.hidden && !overviewEmpty.children.length ? 'loading' : '';
     overviewStatus.textContent = 'Özet yükleniyor…';
     try {
       const data = await api('/summary' + (month ? '?' + new URLSearchParams({ month }) : ''));
@@ -142,10 +205,11 @@ function createOverview({ api, signal, openDetail, showRequests }) {
       month = data.month.month;
       currentMonth = data.currentMonth;
       show(data);
+      overviewStatus.className = '';
       overviewStatus.textContent = '';
     } catch {
       if (current !== revision || signal.aborted) return;
-      clearOverview();
+      overviewBody.hidden = true;
       overviewStatus.className = 'error';
       overviewStatus.textContent = 'Özet alınamadı. Yenile düğmesini kullanın.';
     }
@@ -162,5 +226,11 @@ function createOverview({ api, signal, openDetail, showRequests }) {
     monthTitle.focus();
     go(currentMonth);
   };
-  return { load };
+  return {
+    load(data, lists) {
+      clinicData = data;
+      clinicLists = lists;
+      return load();
+    },
+  };
 }

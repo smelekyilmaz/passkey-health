@@ -4,6 +4,7 @@ const logout = document.querySelector('#logout');
 async function loadAccount() {
   leaving = false;
   logout.disabled = true;
+  const choice = readChoice(location.search);
   try {
     const response = await fetch('/api/auth/profile');
     if (response.status === 401) return leaveAccount(response);
@@ -11,41 +12,28 @@ async function loadAccount() {
     const { user, csrfToken } = await response.json();
     localStorage.setItem('signed-in', '1');
     sessionsCsrf = csrfToken;
-    message.textContent = user.username + ' · ' + (user.role === 'doctor' ? 'Doktor' : 'Hasta');
+    message.textContent = '';
     accountRole = user.role;
     const isDoctor = accountRole === 'doctor';
+    // Seçim bir kez kullanılır ve adresten silinir. Doktor hesabında yok sayılır.
+    const hasChoice = !isDoctor && Object.keys(choice).length > 0;
+    if (location.search) history.replaceState(null, '', location.pathname + (hasChoice ? '#randevu-al' : location.hash));
+    showProfile(user, csrfToken);
+    accountMenu.hidden = false;
     document.querySelector('#overview-link').hidden = !isDoctor;
     document.querySelector('#home-link').hidden = isDoctor;
     document.querySelector('#booking-link').hidden = isDoctor;
     document.querySelector('#calendar-link').hidden = !isDoctor;
     document.querySelector('#appointments-label').textContent = isDoctor ? 'Randevular' : 'Randevularım';
     menu.hidden = false;
-    profile.replaceChildren();
-    addProfileField('Ad', user.displayName || 'Belirtilmemiş');
-    addProfileField('Kullanıcı adı', user.username);
-    addProfileField('Rol', isDoctor ? 'Doktor' : 'Hasta');
-    if (isDoctor) addProfileField('Uzmanlık', user.specialty);
-    feeForm.hidden = !isDoctor;
-    feeInput.value = user.fee ?? '';
-    feeFeedback.textContent = '';
-    feeForm.onsubmit = (event) => {
-      event.preventDefault();
-      saveFee(csrfToken);
-    };
-    introForm.hidden = !isDoctor;
-    experienceInput.value = user.experienceYears ?? '';
-    bioInput.value = user.bio ?? '';
-    introFeedback.textContent = '';
-    introForm.onsubmit = (event) => {
-      event.preventDefault();
-      saveIntroduction(csrfToken);
-    };
     loadPasskeys(csrfToken);
-    loadAppointments(accountRole, csrfToken);
+    loadAppointments(accountRole, csrfToken, hasChoice ? choice : null);
     startNotices(csrfToken);
-    window.onhashchange = () => showPanel(true);
+    window.onhashchange = changePanel;
     showPanel(false);
     logout.onclick = async () => {
+      if (!await confirmLeave()) return;
+      closeMenus();
       logout.disabled = true;
       try {
         const result = await fetch('/api/auth/logout', {
@@ -55,6 +43,7 @@ async function loadAccount() {
         if (result.status === 401) return leaveAccount(result);
         if (result.ok) {
           localStorage.removeItem('signed-in');
+          leaving = true;
           return location.replace('/login.html');
         }
         throw new Error();
@@ -75,20 +64,13 @@ window.addEventListener('pagehide', () => {
   eventList.replaceChildren();
   for (const section of [...views, ...settingsSections]) section.hidden = true;
   menu.hidden = true;
-  profile.replaceChildren();
+  closeMenus();
+  accountMenu.hidden = true;
+  clearProfile();
   message.textContent = '';
   logout.disabled = true;
 });
 
-const menu = document.querySelector('#menu');
-const profile = document.querySelector('#profile');
-const feeForm = document.querySelector('#fee-form');
-const feeInput = document.querySelector('#fee');
-const feeFeedback = document.querySelector('#fee-feedback');
-const introForm = document.querySelector('#intro-form');
-const experienceInput = document.querySelector('#experience');
-const bioInput = document.querySelector('#bio');
-const introFeedback = document.querySelector('#intro-feedback');
 const views = [...document.querySelectorAll('#overview-view, #home-view, #booking-view, #appointments-view, #calendar-view, #settings-view')];
 const settingsSections = [...document.querySelectorAll('#profile-section, #security-section, #history-section')];
 const routes = {
@@ -115,6 +97,7 @@ const eventLabels = {
   PASSKEY_RENAMED: 'Geçiş anahtarının adı değiştirildi',
   PASSKEY_REMOVED: 'Geçiş anahtarı kaldırıldı',
   PASSKEY_FAILED: 'Geçiş anahtarı işlemi başarısız oldu',
+  PROFILE_UPDATED: 'Profil bilgileri güncellendi',
   LOGOUT: 'Çıkış yapıldı',
   SESSION_CLOSED: 'Başka bir oturum kapatıldı',
   OTHER_SESSIONS_CLOSED: 'Diğer oturumlar kapatıldı',
@@ -122,63 +105,22 @@ const eventLabels = {
 };
 let eventRequest;
 
-function uiIcon(name) {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  const use = document.createElementNS(ns, 'use');
-  use.setAttribute('href', '/images/icons.svg#' + name);
-  svg.setAttribute('aria-hidden', 'true');
-  svg.append(use);
-  return svg;
-}
-
-function addProfileField(label, value) {
-  profile.append(element('dt', label), element('dd', value));
-}
-
-async function saveProfileForm(form, feedback, path, csrfToken, body, onSaved) {
-  if (form.inert) return;
-  form.inert = true;
-  feedback.className = '';
-  feedback.textContent = 'Kaydediliyor…';
-  try {
-    const response = await fetch(path, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
-      body: JSON.stringify(body),
-    });
-    if (response.status === 401) return leaveAccount(response);
-    if (!response.ok) throw new Error((await response.json()).message);
-    showSuccess(feedback, await onSaved(response));
-  } catch (error) {
-    feedback.className = 'error';
-    feedback.textContent = error.name === 'Error' && error.message ? error.message : 'Kaydedilemedi. Yeniden deneyin.';
-  } finally {
-    form.inert = false;
-    feedback.focus();
-  }
-}
-
-function saveFee(csrfToken) {
-  const fee = feeInput.value === '' ? null : Number(feeInput.value);
-  return saveProfileForm(feeForm, feeFeedback, '/api/appointments/fee', csrfToken, { fee },
-    () => 'Muayene ücreti kaydedildi: ' + feeLabel(fee));
-}
-
-function saveIntroduction(csrfToken) {
-  const experienceYears = experienceInput.value === '' ? null : Number(experienceInput.value);
-  return saveProfileForm(introForm, introFeedback, '/api/doctor/profile', csrfToken, { experienceYears, bio: bioInput.value },
-    async (response) => {
-      bioInput.value = (await response.json()).bio ?? '';
-      return 'Tanıtım kaydedildi.';
-    });
-}
-
 function markCurrent(links, hash) {
   for (const link of links) {
     if (link.hash === hash) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+}
+
+// Profil ekranından ayrılırken kaydedilmemiş değişiklik varsa adres geri alınır ve sorulur.
+async function changePanel() {
+  const target = location.hash;
+  if (routes[target]?.section !== 'profile-section' && hasUnsaved()) {
+    history.replaceState(null, '', '#profil');
+    if (!await confirmLeave()) return;
+    history.replaceState(null, '', target);
+  }
+  showPanel(true);
 }
 
 function showPanel(focus) {
@@ -197,10 +139,10 @@ function showPanel(focus) {
   clearNotice();
 
   const view = document.getElementById(route.view);
-  if (!route.section) view.querySelector('.view-heading + p').after(notice);
+  if (!route.section) (view.querySelector('.welcome') ?? view.querySelector('.view-heading + p')).after(notice);
   const section = route.section && document.getElementById(route.section);
   const heading = section && !route.link ? section.querySelector('h2') : view.querySelector('h1');
-  document.title = heading.textContent + ' · Passkey Health';
+  document.title = (heading.dataset.title ?? heading.textContent) + ' · Passkey Health';
   if (focus) heading.focus({ preventScroll: true });
   window.scrollTo(0, 0);
 }
@@ -213,7 +155,7 @@ function showSuccess(region, text) {
 function eventRow({ eventType, createdAt }) {
   const row = document.createElement('li');
   const failed = eventType.endsWith('_FAILED');
-  const icon = eventType === 'REGISTER_SUCCESS' ? 'user'
+  const icon = ['REGISTER_SUCCESS', 'PROFILE_UPDATED'].includes(eventType) ? 'user'
     : failed ? 'alert' : eventType.startsWith('PASSKEY') ? 'key' : 'shield';
   row.className = icon;
   const title = document.createElement('strong');
@@ -230,6 +172,7 @@ async function loadEvents() {
   eventRequest = new AbortController();
   const { signal } = eventRequest;
   eventList.replaceChildren();
+  historyStatus.className = 'loading';
   historyStatus.textContent = 'Geçmiş yükleniyor…';
   try {
     const response = await fetch('/api/auth/security-events', { signal });
@@ -237,10 +180,13 @@ async function loadEvents() {
     if (!response.ok) throw new Error();
     const { events } = await response.json();
     if (signal.aborted) return;
+    historyStatus.className = '';
     eventList.replaceChildren(...events.map(eventRow));
     historyStatus.textContent = events.length ? '' : 'Henüz kayıtlı bir işlem yok.';
   } catch {
-    if (!signal.aborted) historyStatus.textContent = 'Geçmiş yüklenemedi. Yenile düğmesiyle tekrar deneyin.';
+    if (signal.aborted) return;
+    historyStatus.className = 'error';
+    historyStatus.textContent = 'Geçmiş yüklenemedi. Yenile düğmesiyle tekrar deneyin.';
   }
 }
 

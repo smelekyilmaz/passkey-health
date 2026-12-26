@@ -1,11 +1,4 @@
 const receipt = document.querySelector('#receipt');
-const feeNumber = new Intl.NumberFormat('tr-TR');
-
-function feeLabel(fee) {
-  if (fee === null) return 'Ücret belirtilmedi';
-  return fee === 0 ? 'Ücretsiz' : feeNumber.format(fee) + ' TL';
-}
-
 const movementLabels = {
   REQUESTED: 'Randevu istendi',
   APPROVED: 'Onaylandı',
@@ -32,7 +25,7 @@ function previousVisits({ previous, previousTotal }, now) {
   const list = document.createElement('ul');
   for (const visit of previous) {
     const row = document.createElement('li');
-    row.append(element('time', dateLabel.format(visit.startsAt)), element('span', labels[visitState(visit, now)]));
+    row.append(element('time', dateLabel.format(visit.startsAt)), stateBadge(visitState(visit, now)));
     list.append(row);
   }
   const part = detailPart(title, list);
@@ -182,7 +175,7 @@ function clearReceipt() {
 // Randevu nedeni, ret veya iptal nedeni fişe yazılmaz.
 function printReceipt(item, fields) {
   const list = document.createElement('dl');
-  for (const [label, value] of fields) list.append(element('dt', label), element('dd', value));
+  for (const [label, value] of fields) list.append(element('dt', label), element('dd', value.textContent ?? value));
   receipt.replaceChildren(element('h1', 'Passkey Health'), element('h2', 'Randevu bilgi fişi'), list,
     element('p', 'Demo amaçlıdır, mali belge değildir.'));
   document.body.classList.add('printing');
@@ -203,7 +196,7 @@ function showVisitDetail(item, { isDoctor, change, addToCalendar, saveNote, save
   const mainFields = [
     ['Randevu no', item.id], ['Hasta', item.patient], ['Bölüm', item.specialty], ['Doktor', item.doctor],
     ['Tarih', longDay.format(Date.parse(isoDay.format(item.startsAt)))], ['Saat', timeLabel.format(item.startsAt)],
-    ['Muayene türü', visitTypes[item.visitType] ?? 'Belirtilmedi'], ['Durum', labels[item.state]], ['Muayene ücreti', feeLabel(item.fee)],
+    ['Muayene türü', visitTypes[item.visitType] ?? 'Belirtilmedi'], ['Durum', stateBadge(item.state)], ['Muayene ücreti', feeLabel(item.fee)],
   ];
   // İptal, ret, gelmedi, ücretsiz ve ücreti belirtilmemiş randevuda ödeme beklenmez.
   if (item.fee > 0 && !['cancelled', 'rejected', 'expired', 'no_show'].includes(item.state)) {

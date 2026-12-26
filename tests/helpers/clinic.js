@@ -75,6 +75,8 @@ export async function setup(t, approvalMode = 'auto') {
         .set('X-CSRF-Token', profile.body.csrfToken).send(data),
       introduce: (data) => agent.patch('/api/doctor/profile').set('Origin', origin)
         .set('X-CSRF-Token', profile.body.csrfToken).send(data),
+      saveProfile: (data, headers = {}) => agent.patch('/api/auth/profile')
+        .set({ Origin: origin, 'X-CSRF-Token': profile.body.csrfToken, ...headers }).send(data),
       change: (id, action, data = {}) => write('patch', '/' + id + '/' + action, data),
     };
   }

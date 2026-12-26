@@ -31,11 +31,17 @@ slotDialog.querySelector('form').onsubmit = (event) => {
   if (!slotLeave()) event.preventDefault();
 };
 
+function detailValue(value) {
+  const detail = element('dd', '');
+  detail.append(value);
+  return detail;
+}
+
 function openSlotDialog({ title, detail, fields = [], history = [], actions, back = 'Vazgeç', mayLeave = () => true }) {
   slotLeave = mayLeave;
   document.querySelector('#slot-title').textContent = title;
   document.querySelector('#slot-detail').textContent = detail;
-  slotFields.replaceChildren(...fields.flatMap(([label, value]) => [element('dt', label), element('dd', value)]));
+  slotFields.replaceChildren(...fields.flatMap(([label, value]) => [element('dt', label), detailValue(value)]));
   slotHistory.replaceChildren(...history);
   slotActions.replaceChildren(...actions.map(([text, className, run]) => {
     const button = element('button', text, className);
@@ -57,6 +63,14 @@ function createCalendar({ api, signal, refresh, openDetail }) {
   let now = 0;
   let visitsByTime = new Map();
   let revision = 0;
+
+  document.querySelector('#calendar-legend').replaceChildren(
+    ...['pending', 'scheduled', 'completed', 'no_show'].map((state) => {
+      const item = document.createElement('li');
+      item.append(stateBadge(state));
+      return item;
+    }),
+  );
 
   const mode = () => (smallScreen.matches ? 'day' : selectedMode);
 
@@ -89,7 +103,7 @@ function createCalendar({ api, signal, refresh, openDetail }) {
     let className;
     let open;
     if (visit) {
-      parts = [element('strong', visit.patient), ' ', element('small', labels[visit.state])];
+      parts = [element('strong', visit.patient), ' ', stateBadge(visit.state, 'small')];
       className = visit.state;
       open = () => openDetail(visit.id);
     } else if (lunch && !closure) {
@@ -164,16 +178,19 @@ function createCalendar({ api, signal, refresh, openDetail }) {
     calendarTitle.textContent = length === 7
       ? rangeDay.format(Date.parse(from)) + ' – ' + rangeDay.format(Date.parse(moveDate(from, 6)))
       : longDay.format(Date.parse(from));
+    calendarStatus.className = calendarTable.children.length ? '' : 'loading';
     calendarStatus.textContent = 'Takvim yükleniyor…';
     try {
       const data = await api('/calendar?' + new URLSearchParams({ from, days: length }));
       if (current !== revision || signal.aborted) return;
       now = data.now;
       showTable(data);
+      calendarStatus.className = '';
       calendarStatus.textContent = '';
     } catch {
       if (current !== revision || signal.aborted) return;
       calendarTable.replaceChildren();
+      calendarStatus.className = 'error';
       calendarStatus.textContent = 'Takvim alınamadı. Yenile düğmesini kullanın.';
     }
   }
