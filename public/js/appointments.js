@@ -227,9 +227,9 @@ function loadAppointments(role, csrfToken) {
     statusFilter.add(new Option(labels[state], state));
   }
 
-  async function api(path, method = 'GET', body) {
+  async function api(path, method = 'GET', body, base = '/api/appointments') {
     const write = method !== 'GET';
-    const response = await fetch('/api/appointments' + path, {
+    const response = await fetch(base + path, {
       signal, method,
       headers: write ? { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken } : {},
       body: write ? JSON.stringify(body) : undefined,
@@ -243,6 +243,8 @@ function loadAppointments(role, csrfToken) {
     }
     return data;
   }
+
+  const doctorApi = (path, method, body) => api(path, method, body, '/api/doctor');
 
   const wizard = isDoctor ? null : createBooking({
     api,
@@ -263,6 +265,7 @@ function loadAppointments(role, csrfToken) {
   });
   wizard?.reset();
   const calendar = isDoctor ? createCalendar({ api, signal, refresh, openDetail }) : null;
+  const overview = isDoctor ? createOverview({ api: doctorApi, signal, openDetail, showRequests }) : null;
 
   async function refresh(operation) {
     if (clinic.inert) return;
@@ -283,7 +286,7 @@ function loadAppointments(role, csrfToken) {
       showSummary(data, lists, isDoctor);
       showVisits(lists, isDoctor, handlers);
       await wizard?.load(data.appointments);
-      await calendar?.load(data);
+      await Promise.all([calendar?.load(data), overview?.load()]);
       if (result && !notice.classList.contains('error')) showSuccess(notice, result);
       else notice.textContent = result;
       clinicLoaded = true;
@@ -360,7 +363,7 @@ function loadAppointments(role, csrfToken) {
   async function openDetail(id) {
     if (clinic.inert || slotDialog.open) return;
     try {
-      const item = await api('/' + id);
+      const item = await loadDetail(id);
       if (signal.aborted || clinic.inert || slotDialog.open) return;
       showDetail(item);
     } catch (error) {
@@ -368,14 +371,33 @@ function loadAppointments(role, csrfToken) {
     }
   }
 
+  // Doktor notu ve önceki randevular yalnızca doktora açık ayrı uçtan gelir.
+  async function loadDetail(id) {
+    const [item, doctorView] = await Promise.all([api('/' + id), isDoctor ? doctorApi('/visits/' + id) : null]);
+    return { ...item, doctorView };
+  }
+
   function showDetail(item) {
-    showVisitDetail({ ...item, state: visitState(item, item.now) }, { isDoctor, change, addToCalendar });
+    showVisitDetail({ ...item, state: visitState(item, item.now) }, {
+      isDoctor, change, addToCalendar, saveNote: (note) => doctorApi('/visits/' + item.id + '/note', 'PATCH', { note }),
+    });
+  }
+
+  function showRequests() {
+    if (clinic.inert) return;
+    selectedTab = 'upcoming';
+    showVisits(lists, isDoctor, handlers);
+    history.pushState(null, '', '#randevular');
+    showPanel(false);
+    const heading = visits.querySelector('h2');
+    heading.tabIndex = -1;
+    heading.focus();
   }
 
   // Bildirim, listenin son yenilenmesinden yeni olabilir. Önce arkadaki liste güncellenir.
   openVisit = async (id, closePanel) => {
     if (clinic.inert) throw new Error('Randevular yükleniyor. Birazdan yeniden deneyin.');
-    const item = await api('/' + id);
+    const item = await loadDetail(id);
     if (!document.querySelector('#settings-view').hidden) {
       history.pushState(null, '', '#randevular');
       showPanel(false);
@@ -421,4 +443,5 @@ window.addEventListener('pagehide', () => {
   document.querySelector('#summary').replaceChildren();
   clearBooking();
   clearCalendar();
+  clearOverview();
 });

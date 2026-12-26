@@ -140,3 +140,7 @@ Doktor muayene ücretini profilinden belirler. Ücret talep anında randevuya ka
 ## Bildirimler ve randevu hareketleri — 26 Aralık 2026
 
 Üst çubuğa okunmamış sayısını gösteren bildirim düğmesi eklendi. Hasta onay, ret, doktor iptali ve saat değişikliğini, doktor yeni talep veya randevuyu, geri çekilen talebi ve hasta iptalini görür. İşlemi yapan kişiye bildirim gitmez. Bildirime tıklayınca randevu ayrıntısı açılır. Ayrıntıdaki Hareketler bölümü işlemi, zamanı ve yapan rolü gösterir. Bildirimlerde randevu nedeni, ret veya iptal nedeni ve bölüm bulunmaz. Otomatik yenileme 30 dakikalık hareketsizlik süresini uzatmaz. Migration 011 iki tablo ekler, eski randevular için geçmiş uydurmaz. 15 test eklendi, 229/229 test geçti.
+
+## Doktor paneli — 26 Aralık 2026
+
+Doktor girişinde Özet ekranı açılır: bugünkü randevular, onay bekleyen talep sayısı ve sıradaki randevu. Seçilen ay için tamamlanan, planlanan, iptal ve ret sayıları, ödenen ve ödenmeyi bekleyen ücretler ve haftalık çubuk grafik gösterilir. Hesaplar sunucuda, Türkiye saatine göre ve yalnızca oturumdaki doktorun verisiyle yapılır. Randevu ayrıntısında doktor, hastanın kendisiyle önceki randevularını görür ve 500 karaktere kadar not yazabilir. Not hastaya hiçbir yerde gösterilmez. Migration 012 not tablosunu ekler. 11 test eklendi, 240/240 test geçti.

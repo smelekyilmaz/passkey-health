@@ -19,12 +19,102 @@ const movementLabels = {
 };
 const actorLabels = { patient: 'Hasta', doctor: 'Doktor', system: 'Sistem' };
 
+function detailPart(title, ...nodes) {
+  const part = document.createElement('section');
+  part.append(element('h3', title), ...nodes);
+  return part;
+}
+
+function previousVisits({ previous, previousTotal }, now) {
+  const title = 'Bu hastanın sizinle önceki randevuları';
+  if (!previousTotal) return detailPart(title, element('p', 'Önceki randevu yok.'));
+  const list = document.createElement('ul');
+  for (const visit of previous) {
+    const row = document.createElement('li');
+    row.append(element('time', dateLabel.format(visit.startsAt)), element('span', labels[visitState(visit, now)]));
+    list.append(row);
+  }
+  const part = detailPart(title, list);
+  if (previousTotal > previous.length) {
+    list.before(element('p', `Toplam ${previousTotal} randevudan en yeni ${previous.length} tanesi gösteriliyor.`));
+  }
+  return part;
+}
+
+function noteEditor(savedNote, saveNote) {
+  let saved = savedNote ?? '';
+  let warned = false;
+  const label = element('label', 'Not metni');
+  const input = document.createElement('textarea');
+  const hint = element('small', 'Yalnızca siz görürsünüz. Bu bir demodur, gerçek sağlık bilgisi yazmayın. En fazla 500 karakter.');
+  const status = element('p', '', 'note-status');
+  const save = element('button', 'Notu kaydet');
+  const remove = element('button', 'Notu sil', 'danger');
+  const actions = element('div', '', 'actions');
+  input.id = 'doctor-note';
+  input.maxLength = 500;
+  input.rows = 4;
+  input.autocomplete = 'off';
+  input.value = saved;
+  hint.id = 'doctor-note-hint';
+  input.setAttribute('aria-describedby', hint.id);
+  label.htmlFor = input.id;
+  status.setAttribute('role', 'status');
+  save.type = 'button';
+  remove.type = 'button';
+  remove.hidden = !saved;
+  input.oninput = () => {
+    warned = false;
+    status.textContent = '';
+  };
+
+  function say(text, failed = false) {
+    status.classList.toggle('error', failed);
+    status.textContent = text;
+  }
+
+  async function write(value, done) {
+    actions.inert = true;
+    input.readOnly = true;
+    say('Kaydediliyor…');
+    try {
+      saved = (await saveNote(value)).note ?? '';
+      input.value = saved;
+      remove.hidden = !saved;
+      say(done);
+    } catch (error) {
+      say(error.name === 'Error' ? error.message : 'Not kaydedilemedi. Yeniden deneyin.', true);
+    } finally {
+      actions.inert = false;
+      input.readOnly = false;
+      input.focus();
+      status.scrollIntoView({ block: 'nearest' });
+    }
+  }
+
+  save.onclick = () => write(input.value, 'Not kaydedildi.');
+  remove.onclick = async () => {
+    if (await ask('Not silinsin mi?', 'Doktor notu kalıcı olarak silinir.', 'Notu sil', true)) write(null, 'Not silindi.');
+  };
+  actions.append(save, remove);
+  return {
+    part: detailPart('Doktor notu', label, input, hint, actions, status),
+    mayLeave() {
+      if (warned || input.value.trim() === saved) return true;
+      warned = true;
+      say('Not kaydedilmedi. Kaydedin veya kaydetmeden çıkmak için yeniden deneyin.', true);
+      status.scrollIntoView({ block: 'nearest' });
+      return false;
+    },
+  };
+}
+
 function visitHistory({ events, historySince }) {
-  const parts = [element('h3', 'Hareketler')];
+  const parts = [];
   if (historySince !== null) {
     parts.push(element('p', dateLabel.format(historySince) + ' tarihinden önceki hareketler kaydedilmedi.'));
   }
-  if (!events.length) return parts;
+  if (!events.length) return detailPart('Hareketler', ...parts);
   const list = document.createElement('ol');
   for (const { type, actor, createdAt, startsAt, previousStartsAt } of events) {
     const row = document.createElement('li');
@@ -34,7 +124,7 @@ function visitHistory({ events, historySince }) {
     if (previousStartsAt) row.append(element('p', dateLabel.format(previousStartsAt) + ' → ' + dateLabel.format(startsAt)));
     list.append(row);
   }
-  return [...parts, list];
+  return detailPart('Hareketler', ...parts, list);
 }
 
 function clearReceipt() {
@@ -60,7 +150,7 @@ function saveFile(blob, name) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-function showVisitDetail(item, { isDoctor, change, addToCalendar }) {
+function showVisitDetail(item, { isDoctor, change, addToCalendar, saveNote }) {
   const time = dateLabel.format(item.startsAt);
   const payable = item.status === 'completed' && item.fee > 0;
   const mainFields = [
@@ -87,8 +177,15 @@ function showVisitDetail(item, { isDoctor, change, addToCalendar }) {
   for (const [action, text, className = ''] of changes) {
     actions.push([text, className, () => change(item, action, name + ' · ' + time)]);
   }
+  const parts = [visitHistory(item)];
+  let mayLeave;
+  if (isDoctor) {
+    const editor = noteEditor(item.doctorView.note, saveNote);
+    parts.unshift(editor.part, previousVisits(item.doctorView, item.now));
+    mayLeave = editor.mayLeave;
+  }
   openSlotDialog({
-    title: 'Randevu ayrıntısı', fields, history: visitHistory(item), actions, back: 'Kapat',
+    title: 'Randevu ayrıntısı', fields, history: parts, actions, back: 'Kapat', mayLeave,
     detail: item.fee > 0 ? 'Bu bir demodur. Uygulama ödeme almaz ve kart bilgisi istemez.' : '',
   });
 }

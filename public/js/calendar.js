@@ -7,6 +7,8 @@ const slotDialog = document.querySelector('#slot-dialog');
 const slotFields = document.querySelector('#slot-fields');
 const slotHistory = document.querySelector('#slot-history');
 const slotActions = document.querySelector('#slot-actions');
+// Kaydedilmemiş not varken pencerenin ilk kapatma denemesini durdurur.
+let slotLeave = () => true;
 const smallScreen = window.matchMedia('(max-width: 880px)');
 const columnDay = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 const rangeDay = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeZone: 'UTC' });
@@ -22,7 +24,15 @@ function clearCalendar() {
   calendarStatus.textContent = '';
 }
 
-function openSlotDialog({ title, detail, fields = [], history = [], actions, back = 'Vazgeç' }) {
+slotDialog.oncancel = (event) => {
+  if (event.target === slotDialog && !slotLeave()) event.preventDefault();
+};
+slotDialog.querySelector('form').onsubmit = (event) => {
+  if (!slotLeave()) event.preventDefault();
+};
+
+function openSlotDialog({ title, detail, fields = [], history = [], actions, back = 'Vazgeç', mayLeave = () => true }) {
+  slotLeave = mayLeave;
   document.querySelector('#slot-title').textContent = title;
   document.querySelector('#slot-detail').textContent = detail;
   slotFields.replaceChildren(...fields.flatMap(([label, value]) => [element('dt', label), element('dd', value)]));
@@ -31,6 +41,7 @@ function openSlotDialog({ title, detail, fields = [], history = [], actions, bac
     const button = element('button', text, className);
     button.type = 'button';
     button.onclick = () => {
+      if (!slotLeave()) return;
       slotDialog.close();
       run();
     };

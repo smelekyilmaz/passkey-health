@@ -16,6 +16,8 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 - Kullanıcı adı veya parola istemeden Passkey ile giriş
 - Passkey ekleme, yeniden adlandırma ve yeniden doğrulamayla kaldırma
 - Randevu talebi, doktor onayı veya reddi, iptal, saat değiştirme ve tamamlama
+- Doktor için günlük program, aylık sayı ve ücret özeti ile haftalık grafik
+- Yalnızca randevunun doktorunun gördüğü doktor notu ve hastanın o doktorla önceki randevuları
 - Uygulama içi bildirimler ve randevu ayrıntısında hareket geçmişi
 - Kullanıcının kendi güvenlik geçmişi: kayıt, giriş, çıkış ve Passkey işlemleri
 
@@ -31,9 +33,11 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 - Klinik takvimi yalnızca hafta sonlarını ve yedi sabit resmî tatili kapatır. Tarihi her yıl değişen dinî bayramlar ve arife günleri takvimde yoktur, doktor bu günleri kendisi kapatabilir.
 - Ödeme alınmaz ve kart bilgisi istenmez. "Ödendi" yalnızca doktorun koyduğu bir demo işaretidir. Yazdırılan fiş mali belge değildir.
 - Bildirimler yalnızca uygulama içindedir. E-posta, SMS veya anlık bildirim gönderilmez. Açık sayfa listeyi 60 saniyede bir yeniler, randevu listesi ise Yenile düğmesiyle veya bir işlemden sonra güncellenir.
+- Aylık ücret toplamları yalnızca tamamlanan randevulardan hesaplanır ve demo amaçlıdır, muhasebe kaydı değildir. Ücreti belirtilmemiş randevular toplama katılmaz, sayısı ayrıca yazılır.
+- Doktor notu veritabanında şifrelenmeden durur. Veritabanı dosyasına erişen kişi okuyabilir, bu yüzden gerçek sağlık bilgisi yazılmamalıdır.
 - Migration 011'den önceki randevu hareketleri kaydedilmemiştir ve ayrıntıda bu açıklanır. Süresi dolan talep hareket veya bildirim üretmez.
 - Otomatik kayıt testlerinde başarılı doğrulama sonucu taklit edilir. Tarayıcı akışları ayrıca Chromium'da sanal doğrulayıcıyla denendi. Bunlar gerçek cihaz testi değildir.
-- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini, oturum yönetimini, muayene ücretini ve bildirimleri içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
+- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini, oturum yönetimini, muayene ücretini, bildirimleri ve doktor panelini içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
 
 ## 4. Kullanılan teknolojiler
 
@@ -57,7 +61,7 @@ scripts/demo-seed.js            Kurgusal demo doktorlarını ekler
 server.js                       Başlatma, migration ve kapanış
 src/config/                     Ortam ve WebAuthn yapılandırması
 src/controllers/                Kayıt ve giriş kontrolcüleri
-src/database/migrations/        SQL migration'ları (001–011)
+src/database/migrations/        SQL migration'ları (001–012)
 src/database/repositories/      Parametreli veri erişimi
 src/middleware/                 Origin, yetki, hız sınırı ve hata middleware'leri
 src/routes/                     API rotaları
@@ -112,7 +116,7 @@ Sunum için ayrı veritabanı kullanmak isterseniz `DATABASE_PATH=./data/demo.sq
 npm run db:migrate
 ```
 
-Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "11 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
+Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "12 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
 
 ## 11. Uygulamayı çalıştırma
 
@@ -131,7 +135,7 @@ npm test
 npm audit
 ```
 
-Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 26 Aralık 2026'da 229/229 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
+Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 26 Aralık 2026'da 240/240 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
 
 ## 13. WebAuthn kayıt akışı
 

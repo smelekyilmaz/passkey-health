@@ -45,6 +45,7 @@ input, select {
   color: var(--ink); background: white; border-radius: 10px; font: inherit; font-size: 16px; font-weight: 400;
 }
 input::placeholder { color: #627387; }
+textarea { width: 100%; padding: 9px 12px; border: 1px solid #899eb1; color: var(--ink); background: white; border-radius: 10px; font: inherit; font-size: 16px; resize: vertical; }
 select:disabled, input:disabled { background: #f3f6f9; color: #57687a; }
 label { display: block; font-size: 14px; font-weight: 600; }
 :focus-visible { outline: 3px solid #105fc4; outline-offset: 3px; }

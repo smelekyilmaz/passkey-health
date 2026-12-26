@@ -14,6 +14,7 @@ async function loadAccount() {
     message.textContent = user.username + ' · ' + (user.role === 'doctor' ? 'Doktor' : 'Hasta');
     accountRole = user.role;
     const isDoctor = accountRole === 'doctor';
+    document.querySelector('#overview-link').hidden = !isDoctor;
     document.querySelector('#booking-link').hidden = isDoctor;
     document.querySelector('#calendar-link').hidden = !isDoctor;
     document.querySelector('#appointments-label').textContent = isDoctor ? 'Randevular' : 'Randevularım';
@@ -75,9 +76,10 @@ const profile = document.querySelector('#profile');
 const feeForm = document.querySelector('#fee-form');
 const feeInput = document.querySelector('#fee');
 const feeFeedback = document.querySelector('#fee-feedback');
-const views = [...document.querySelectorAll('#booking-view, #appointments-view, #calendar-view, #settings-view')];
+const views = [...document.querySelectorAll('#overview-view, #booking-view, #appointments-view, #calendar-view, #settings-view')];
 const settingsSections = [...document.querySelectorAll('#profile-section, #security-section, #history-section')];
 const routes = {
+  '#ozet': { view: 'overview-view', role: 'doctor' },
   '#randevu-al': { view: 'booking-view', role: 'patient' },
   '#randevular': { view: 'appointments-view' },
   '#takvim': { view: 'calendar-view', role: 'doctor' },
@@ -153,7 +155,9 @@ function markCurrent(links, hash) {
 
 function showPanel(focus) {
   let hash = oldRoutes[location.hash] || location.hash;
-  if (!Object.hasOwn(routes, hash) || (routes[hash].role && routes[hash].role !== accountRole)) hash = '#randevular';
+  if (!Object.hasOwn(routes, hash) || (routes[hash].role && routes[hash].role !== accountRole)) {
+    hash = accountRole === 'doctor' ? '#ozet' : '#randevular';
+  }
   if (hash !== location.hash) history.replaceState(null, '', hash);
   const route = routes[hash];
   for (const view of views) view.hidden = view.id !== route.view;

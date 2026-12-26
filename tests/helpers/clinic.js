@@ -67,6 +67,8 @@ export async function setup(t, approvalMode = 'auto') {
       raw: (path) => agent.get(path),
       read: (path, data = {}) => agent.patch('/api/notifications' + path).set('Origin', origin)
         .set('X-CSRF-Token', profile.body.csrfToken).send(data),
+      note: (id, note) => agent.patch(`/api/doctor/visits/${id}/note`).set('Origin', origin)
+        .set('X-CSRF-Token', profile.body.csrfToken).send({ note }),
       change: (id, action, data = {}) => write('patch', '/' + id + '/' + action, data),
     };
   }

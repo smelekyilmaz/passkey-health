@@ -15,6 +15,7 @@
   <script defer src="/js/visit-dialog.js"></script>
   <script defer src="/js/calendar.js"></script>
   <script defer src="/js/visit-detail.js"></script>
+  <script defer src="/js/overview.js"></script>
   <script defer src="/js/notifications.js"></script>
   <script defer src="/js/account.js"></script>
 </head>
@@ -23,6 +24,7 @@
   <aside class="sidebar">
     <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
     <nav id="menu" aria-label="Ana menü" hidden>
+      <a href="#ozet" id="overview-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Özet</span></a>
       <a href="#randevu-al" id="booking-link"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg><span>Randevu al</span></a>
       <a href="#randevular"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span id="appointments-label">Randevular</span></a>
       <a href="#takvim" id="calendar-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg><span>Takvim</span></a>
@@ -89,6 +91,34 @@
               <button type="button" class="secondary step-back">Geri</button>
               <button type="button" id="book">Randevu iste</button>
             </div>
+          </section>
+        </div>
+      </section>
+      <section id="overview-view" aria-labelledby="overview-title" hidden>
+        <div class="view-heading">
+          <h1 id="overview-title" tabindex="-1">Özet</h1>
+          <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
+        </div>
+        <p>Saatler ve aylar Türkiye saatine göredir.</p>
+        <p id="overview-status" role="status"></p>
+        <div id="overview-empty"></div>
+        <div id="overview-body" hidden>
+          <div id="overview-now"></div>
+          <section class="overview-part" aria-labelledby="overview-today-title">
+            <h2 id="overview-today-title">Bugün</h2>
+            <p id="overview-today-empty">Bugün randevunuz yok.</p>
+            <ul id="overview-today"></ul>
+          </section>
+          <section class="overview-part" aria-labelledby="month-title">
+            <div class="view-heading">
+              <h2 id="month-title" tabindex="-1" aria-live="polite"></h2>
+              <div class="month-tools">
+                <button type="button" class="secondary" id="month-previous">Önceki ay</button>
+                <button type="button" class="secondary" id="month-current">Bu ay</button>
+                <button type="button" class="secondary" id="month-next">Sonraki ay</button>
+              </div>
+            </div>
+            <div id="month-body"></div>
           </section>
         </div>
       </section>
@@ -208,7 +238,7 @@
     </dialog>
     <dialog id="slot-dialog" aria-labelledby="slot-title" aria-describedby="slot-detail">
       <form method="dialog">
-        <h2 id="slot-title"></h2>
+        <h2 id="slot-title" tabindex="-1" autofocus></h2>
         <p id="slot-detail"></p>
         <dl id="slot-fields"></dl>
         <div id="slot-history"></div>
