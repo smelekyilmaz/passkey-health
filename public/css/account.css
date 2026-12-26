@@ -19,6 +19,10 @@ body { display: grid; grid-template-columns: 242px minmax(0,1fr); }
 .account-header { padding: 22px 0; border-bottom: 1px solid var(--line); margin-bottom: 32px; }
 .identity svg, #keys svg, #events svg { border-radius: 12px; background: var(--mint); color: var(--teal); width: 42px; height: 42px; padding: 10px; }
 .identity p { color: var(--ink); font-weight: 600; }
+.header-actions { display: flex; gap: 10px; flex-shrink: 0; }
+#bell { position: relative; padding-inline: 12px; }
+#bell-count { position: absolute; top: -7px; right: -7px; min-width: 22px; padding: 2px 5px; border-radius: 11px; background: var(--red); color: white; font-size: 12px; line-height: 18px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .view-heading { flex-wrap: wrap; }
 h1 + p, h2 + p, .view-heading + p { margin-top: 8px; }
 .heading-actions { display: flex; flex-wrap: wrap; gap: 10px; }
@@ -62,6 +66,16 @@ h1 + p, h2 + p, .view-heading + p { margin-top: 8px; }
 #feedback:not(:empty), #session-feedback:not(:empty), #clinic-message:not(:empty), #history-status:not(:empty) { margin-block: 14px; }
 dialog { width: min(460px,94vw); color: var(--ink); }
 dialog p { margin-block: 16px; }
+#notifications { width: min(560px,94vw); max-height: 92vh; overflow: auto; }
+#notifications > p { margin-block: 8px 0; font-size: 15px; }
+#notifications #notification-status:not(:empty) { margin-top: 14px; font-weight: 600; }
+#notification-status.error { color: var(--red); }
+#notification-list { padding: 0; margin-block: 14px; list-style: none; }
+#notification-list li { display: flex; align-items: center; gap: 10px; padding-block: 8px; border-top: 1px solid var(--line); }
+#notification-list .unread .notification-open { background: #eaf6f5; border-left-color: var(--teal); }
+.notification-open { flex: 1; display: grid; justify-items: start; gap: 2px; min-width: 0; padding: 10px 12px; background: white; color: var(--ink); border: 0; border-left: 4px solid transparent; font-size: 15px; font-weight: 500; text-align: left; }
+.notification-open:hover:not(:disabled) { background: var(--mint); }
+.notification-open small { color: var(--muted); font-size: 13px; }
 dialog::backdrop { background: #112a46a8; }
 #events { padding-block: 4px; }
 #events:empty { display: none; }
@@ -89,6 +103,9 @@ time { font-size: 14px; color: var(--muted); }
   .sidebar nav a { flex-direction: column; font-size: 13px; padding: 9px 3px; line-height: 1.25; }
   .account-header, .identity { gap: 6px; font-size: 14px; }
   .identity svg { display: none; }
+  .header-actions { gap: 8px; }
+  #notifications .actions > * { flex: 1 1 auto; }
+  #notification-list .secondary { padding-inline: 12px; }
   #settings-menu { gap: 0; justify-content: space-between; }
   #settings-menu a { font-size: 14px; padding-inline: 6px; }
   .account-header button, .refresh, #reload-events, #reload-sessions { padding: 9px; font-size: 14px; flex-shrink: 0; }

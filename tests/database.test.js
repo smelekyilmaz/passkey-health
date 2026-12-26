@@ -40,7 +40,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name
     `).all().map((row) => row.name);
 
-    assert.deepEqual(tableNames, ['appointments', 'doctor_blocks', 'doctor_invites', 'passkeys', 'schema_migrations', 'security_events', 'users']);
+    assert.deepEqual(tableNames, ['appointment_events', 'appointments', 'doctor_blocks', 'doctor_invites', 'notifications', 'passkeys', 'schema_migrations', 'security_events', 'users']);
     assert.equal(database.prepare(
       'SELECT COUNT(*) AS count FROM schema_migrations WHERE version = 1 AND name = ?',
     ).get('initial_schema').count, 1);
@@ -74,7 +74,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 10);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 11);
   });
 
   it('004 mevcut doktoru ve hastayı korur, yalnızca doktora uzmanlık atar', () => {
@@ -305,6 +305,39 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.throws(() => doctorFee.run(5, 1), /CHECK/);
     assert.throws(() => database.prepare('UPDATE appointments SET paid_at = 1 WHERE id = 4').run(), /CHECK/);
     database.prepare('UPDATE appointments SET fee = 5, paid_at = 1 WHERE id = 4').run();
+  });
+
+  it('011 eski randevulara hareket veya bildirim uydurmaz, geçersiz hareketi reddeder', () => {
+    const database = openMemoryDatabase();
+    openDatabases.add(database);
+    applyMigrations(database, loadMigrations().slice(0, 10));
+    database.exec(`
+      INSERT INTO users (id, webauthn_user_id, username, email, role, created_at, updated_at) VALUES
+        (1, 'p', 'patient', 'patient@example.test', 'patient', 1, 1), (2, 'd', 'doctor', 'doctor@example.test', 'doctor', 1, 1);
+      INSERT INTO appointments (id, patient_id, doctor_id, starts_at, status, created_at, updated_at, fee, paid_at) VALUES
+        (4, 1, 2, 1800000, 'completed', 1, 2, 5, 3), (6, 1, 2, 3600000, 'scheduled', 1, 3, NULL, NULL);
+    `);
+    const read = () => ['users', 'appointments'].map((table) => database.prepare(`SELECT * FROM ${table}`).all());
+    const before = read();
+    applyMigrations(database);
+
+    assert.deepEqual(read(), before);
+    for (const table of ['appointment_events', 'notifications']) {
+      assert.equal(database.prepare(`SELECT count(*) FROM ${table}`).pluck().get(), 0);
+    }
+    assert.equal(database.pragma('integrity_check', { simple: true }), 'ok');
+    assert.deepEqual(database.pragma('foreign_key_check'), []);
+    const insert = database.prepare(`INSERT INTO appointment_events
+      (appointment_id, event_type, actor, starts_at, previous_starts_at, created_at) VALUES (?, ?, ?, 1800000, ?, 1)`);
+    for (const values of [[4, 'OTHER', 'doctor', null], [4, 'REJECTED', 'patient', null], [4, 'PAID', 'system', null],
+      [4, 'RESCHEDULED', 'doctor', null], [4, 'APPROVED', 'doctor', 1800000]]) {
+      assert.throws(() => insert.run(...values), /CHECK/);
+    }
+    assert.throws(() => insert.run(99, 'PAID', 'doctor', null), /FOREIGN KEY/);
+    insert.run(4, 'COMPLETED', 'doctor', null);
+    const notify = database.prepare('INSERT INTO notifications (user_id, event_id) VALUES (?, 1)');
+    notify.run(1);
+    assert.throws(() => notify.run(2), /UNIQUE/);
   });
 
   it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {

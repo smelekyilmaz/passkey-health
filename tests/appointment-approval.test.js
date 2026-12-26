@@ -63,7 +63,7 @@ it('durum geçiş tablosunun dışındaki her işlem reddedilir ve kaydı deği�
     if (time === 'after') t.mock.timers.setTime(startsAt);
     for (const status of ['pending', 'scheduled', 'completed', 'cancelled', 'rejected']) {
       for (const action of actions) {
-        database.prepare('DELETE FROM appointments').run();
+        database.exec('DELETE FROM notifications; DELETE FROM appointment_events; DELETE FROM appointments');
         database.prepare(`
           INSERT INTO appointments (id, patient_id, doctor_id, starts_at, status, created_at, updated_at)
           VALUES (1, ?, ?, ?, ?, 1, 1)
@@ -76,6 +76,7 @@ it('durum geçiş tablosunun dışındaki her işlem reddedilir ve kaydı deği�
         assert.equal(response.status, expected ? 204 : 409, [time, status, action].join(' '));
         if (expected) assert.equal(row(database).status, expected);
         else assert.deepEqual(row(database), before);
+        assert.equal(database.prepare('SELECT count(*) FROM appointment_events').pluck().get(), expected ? 1 : 0);
         checked += 1;
       }
     }

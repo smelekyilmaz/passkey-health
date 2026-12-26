@@ -32,6 +32,7 @@ async function loadAccount() {
     };
     loadPasskeys(csrfToken);
     loadAppointments(accountRole, csrfToken);
+    startNotices(csrfToken);
     window.onhashchange = () => showPanel(true);
     showPanel(false);
     logout.onclick = async () => {

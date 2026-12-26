@@ -8,7 +8,8 @@ export const cookieOptions = {
   path: '/',
 };
 
-export function resolveUser(database) {
+// passive istek oturumu aynı kurallarla doğrular ama süresini, son etkinliğini ve cookie'sini yenilemez.
+export function resolveUser(database, { passive = false } = {}) {
   const lookup = database.prepare('SELECT username, role FROM users WHERE id = ? AND webauthn_user_id = ?');
   return (req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -28,6 +29,11 @@ export function resolveUser(database) {
     if (Number.isSafeInteger(id) && id > 0 && Number.isSafeInteger(startedAt)
       && remaining > 0 && cookie.expires?.getTime() > now && req.sessionStore.isOpen(req.sessionID)) {
       req.user = lookup.get(id, req.session.webAuthnUserId);
+      if (req.user && passive) {
+        req.user.id = id;
+        req.session = null;
+        return next();
+      }
       if (req.user) {
         cookie.maxAge = Math.min(config.sessionIdleMs, remaining);
         req.sessionStore.recordActivity(req.sessionID, now + Math.min(config.sessionIdleMs, remaining));

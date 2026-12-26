@@ -30,6 +30,7 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 | 008 | `doctor_blocks` ve randevu nedeni |
 | 009 | Oturum kapatma olay türleri |
 | 010 | Muayene ücreti ve ödeme işareti |
+| 011 | `appointment_events` ve `notifications` |
 
 ### Yedek alma
 
@@ -52,6 +53,9 @@ erDiagram
     USERS ||--o{ APPOINTMENTS : patient
     USERS ||--o{ APPOINTMENTS : doctor
     USERS ||--o{ DOCTOR_BLOCKS : closes
+    APPOINTMENTS ||--o{ APPOINTMENT_EVENTS : records
+    APPOINTMENT_EVENTS ||--o| NOTIFICATIONS : notifies
+    USERS ||--o{ NOTIFICATIONS : receives
     USERS o|--o{ SECURITY_EVENTS : relates_to
 
     USERS {
@@ -82,6 +86,21 @@ erDiagram
         TEXT visit_reason
         INTEGER fee
         INTEGER paid_at
+    }
+    APPOINTMENT_EVENTS {
+        INTEGER id PK
+        INTEGER appointment_id FK
+        TEXT event_type
+        TEXT actor
+        INTEGER starts_at
+        INTEGER previous_starts_at
+        INTEGER created_at
+    }
+    NOTIFICATIONS {
+        INTEGER id PK
+        INTEGER user_id FK
+        INTEGER event_id FK, UK
+        INTEGER read_at
     }
     DOCTOR_BLOCKS {
         INTEGER doctor_id PK, FK
@@ -187,6 +206,14 @@ Süresi dolan talep ayrı bir durum olarak saklanmaz. `pending` kaydın başlang
 
 010 migration’ı `fee` ve `paid_at` sütunlarını ekler. `fee`, talep anında doktorun ücretinden aynı transaction içinde kopyalanır, 0–100000 TL’dir ve null belirtilmedi demektir. `paid_at`, doktorun ödendi işaretinin zamanıdır. `CHECK` kısıtı bu işarete yalnızca tamamlanmış ve ücreti 0’dan büyük randevuda izin verir. Eski doktor ve randevularda üç sütun da null kalır.
 
+### `appointment_events` ve `notifications`
+
+011 migration’ı iki tabloyu boş ekler. `appointment_events`, randevudaki her değişikliği türü, yapan rolü (`patient`, `doctor`, `system`), o andaki randevu saati ve zamanıyla tutar. Türler: `REQUESTED`, `APPROVED`, `REJECTED`, `WITHDRAWN`, `CANCELLED`, `RESCHEDULED`, `COMPLETED`, `PAID`, `UNPAID`. `CHECK` kısıtı tür ve rol eşleşmesini denetler. `previous_starts_at` yalnızca saat değişikliğinde doludur. Otomatik onay `system` rolüyle yazılır.
+
+`notifications` metin saklamaz, hareketi ve alıcısını gösterir. `event_id` benzersizdir, bu yüzden bir hareket en fazla bir kişiye bildirilir. `read_at` null ise bildirim okunmamıştır. Randevu değişikliği, hareketi ve bildirimi aynı IMMEDIATE transaction içinde yazılır.
+
+Eski randevular için kayıt üretilmez. İlk hareketi `REQUESTED` olmayan randevunun ayrıntısında, `schema_migrations` içindeki 011 uygulama zamanından önceki hareketlerin kaydedilmediği yazar. Neden metinleri bu tablolarda tutulmaz.
+
 ### `doctor_blocks`
 
 008 migration’ı bu tabloyu ekler. Her satır, doktorun kapattığı yarım saatlik bir başlangıçtır. `doctor_id` ve `starts_at` birlikte birincil anahtardır. Tam gün kapatma, günün kalan saatlerini tek transaction içinde ekler. Yeniden açma satırları siler. Hafta sonu, tatil ve 60 gün kuralları tabloda tutulmaz, `src/services/clinicCalendar.js` içinde hesaplanır.
@@ -227,6 +254,7 @@ Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FA
 - `PasskeyRepository`: credential oluşturma, teknik credential sorgusu, güvenli Passkey özeti, sayım, kullanım güncelleme, sahiplik kontrollü ad değiştirme/kaldırma.
 - `SecurityEventRepository`: olay türü-success tutarlılığını doğrulayarak kayıt ve kullanıcıya göre en yeni önce, 1-100 limitli liste.
 - `AppointmentRepository`: doktor listesi, dolu saatler, kapalı saatler, randevu talebi ekleme ve sahiplik, durum ve zaman koşullu geçişler.
+- `AppointmentEventRepository`: hareket ve bildirim yazma, randevu geçmişi, kullanıcının bildirim listesi ve okundu işaretleri.
 - `DoctorInviteRepository`: davet üretme, geçerlilik denetimi ve tek kullanımlık tüketim.
 
 Passkey kaydında user, credential ve `REGISTER_SUCCESS` olayı tek `better-sqlite3` transaction'ında eklenir. `UserRepository.createUser({ webAuthnUserId })` options sırasında üretilen aynı ID'yi kaydeder; parametre verilmezse repository rastgele ID üretmeye devam eder. Credential veya event yazımı başarısız olursa user da rollback edilir. `REGISTER_FAILED` anonim kayıt olayları hassas kayıt bilgisi taşımadan best-effort yazılır.
@@ -237,4 +265,4 @@ Kurulu paket `@simplewebauthn/server 14.2.0`'dır. Kurulu `esm/types/index.d.ts`
 
 ## Test ve doğrulama
 
-`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005–009 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.
+`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005–010 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.

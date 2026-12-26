@@ -21,6 +21,8 @@ const statusFilter = document.querySelector('#status-filter');
 let clinicRequests;
 let selectedTab = 'upcoming';
 let clinicLoaded = false;
+// Bildirimden randevu ayrıntısı açar, oturumdaki role göre loadAppointments içinde kurulur.
+let openVisit;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -360,11 +362,30 @@ function loadAppointments(role, csrfToken) {
     try {
       const item = await api('/' + id);
       if (signal.aborted || clinic.inert || slotDialog.open) return;
-      showVisitDetail({ ...item, state: visitState(item, item.now) }, { isDoctor, change, addToCalendar });
+      showDetail(item);
     } catch (error) {
       showError(error);
     }
   }
+
+  function showDetail(item) {
+    showVisitDetail({ ...item, state: visitState(item, item.now) }, { isDoctor, change, addToCalendar });
+  }
+
+  // Bildirim, listenin son yenilenmesinden yeni olabilir. Önce arkadaki liste güncellenir.
+  openVisit = async (id, closePanel) => {
+    if (clinic.inert) throw new Error('Randevular yükleniyor. Birazdan yeniden deneyin.');
+    const item = await api('/' + id);
+    if (!document.querySelector('#settings-view').hidden) {
+      history.pushState(null, '', '#randevular');
+      showPanel(false);
+    }
+    wizard?.keepSlot();
+    await refresh();
+    if (signal.aborted) return;
+    closePanel();
+    showDetail(item);
+  };
 
   function selectTab(tab) {
     if (!lists) return;

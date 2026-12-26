@@ -63,6 +63,10 @@ export async function setup(t, approvalMode = 'auto') {
       setFee: (fee) => write('patch', '/fee', { fee }),
       close: (data) => write('patch', '/calendar/close', data),
       open: (data) => write('patch', '/calendar/open', data),
+      notices: async () => (await agent.get('/api/notifications').expect(200)).body,
+      raw: (path) => agent.get(path),
+      read: (path, data = {}) => agent.patch('/api/notifications' + path).set('Origin', origin)
+        .set('X-CSRF-Token', profile.body.csrfToken).send(data),
       change: (id, action, data = {}) => write('patch', '/' + id + '/' + action, data),
     };
   }

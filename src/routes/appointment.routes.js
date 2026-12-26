@@ -3,19 +3,24 @@ import { resolveUser, requireAuth, requireRole } from '../middleware/authorizati
 import { requestOrigin } from '../middleware/requestOrigin.js';
 import { AppointmentService, AppointmentError } from '../services/appointment.service.js';
 
-function parseId(value) {
+export function parseId(value) {
   if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) {
     throw new AppointmentError(400, 'Geçersiz kayıt numarası.');
   }
   return Number(value);
 }
 
-function checkWrite(req, res, next) {
+export function checkWrite(req, res, next) {
   if (!req.session.logoutToken || req.get('x-csrf-token') !== req.session.logoutToken) {
     return res.status(403).json({ message: 'Güvenlik kontrolü başarısız. Sayfayı yenileyin.' });
   }
   if (!req.is('application/json')) return res.sendStatus(415);
   return next();
+}
+
+export function sendAppointmentError(error, req, res, next) {
+  if (error instanceof AppointmentError) return res.status(error.status).json({ message: error.message, code: error.code });
+  return next(error);
 }
 
 export function createAppointmentRouter(database) {
@@ -78,9 +83,6 @@ export function createAppointmentRouter(database) {
       res.sendStatus(204);
     });
   }
-  router.use((error, req, res, next) => {
-    if (error instanceof AppointmentError) return res.status(error.status).json({ message: error.message, code: error.code });
-    return next(error);
-  });
+  router.use(sendAppointmentError);
   return router;
 }

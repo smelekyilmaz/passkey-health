@@ -72,6 +72,7 @@ export class AppointmentRepository {
     // Durum ve zaman koşulu UPDATE içindedir, eş zamanlı isteklerden yalnızca biri satırı değiştirir.
     const update = (changes, condition) => database.prepare(`
       UPDATE appointments SET ${changes}, updated_at = @now WHERE id = @id AND ${condition}
+      RETURNING patient_id AS patientId, doctor_id AS doctorId, starts_at AS startsAt
     `);
     this.transitions = {
       patient: {

@@ -1,4 +1,5 @@
 import { AppointmentRepository } from '../database/repositories/appointment.repository.js';
+import { AppointmentEventRepository } from '../database/repositories/appointmentEvent.repository.js';
 import { createCalendarFile } from './appointmentCalendarFile.js';
 import {
   addDays, bookingClosure, bookingDates, clinicClosure, clinicDate, daySlots,
@@ -26,6 +27,17 @@ function readReason(value) {
   return reason || null;
 }
 
+// İşlemi yapan kişiye bildirim gitmez. Tamamlama ve ödeme yalnızca hareketlere yazılır.
+const transitionEvents = {
+  approve: { type: 'APPROVED', notifies: true },
+  reject: { type: 'REJECTED', notifies: true },
+  withdraw: { type: 'WITHDRAWN', notifies: true },
+  cancel: { type: 'CANCELLED', notifies: true },
+  complete: { type: 'COMPLETED' },
+  pay: { type: 'PAID' },
+  unpay: { type: 'UNPAID' },
+};
+
 const maxFee = 100000;
 
 function feeText(fee) {
@@ -49,6 +61,7 @@ export class AppointmentService {
   constructor(database) {
     this.database = database;
     this.repo = new AppointmentRepository(database);
+    this.events = new AppointmentEventRepository(database);
   }
 
   list(userId, role) {
@@ -59,7 +72,10 @@ export class AppointmentService {
   detail(userId, id) {
     const appointment = this.repo.detail.get({ id, userId });
     if (!appointment) throw new AppointmentError(404, 'Randevu bulunamadı.');
-    return { now: Date.now(), ...appointment };
+    const events = this.events.history.all(id);
+    // Talebi kayıtlı olmayan randevu, hareketler tutulmaya başlamadan önce alınmıştır.
+    const historySince = events[0]?.type === 'REQUESTED' ? null : this.events.recordingSince.get();
+    return { now: Date.now(), ...appointment, events, historySince };
   }
 
   calendarFile(userId, id) {
@@ -176,6 +192,10 @@ export class AppointmentService {
       const status = this.repo.approvalMode.get(doctorId) === 'auto' ? 'scheduled' : 'pending';
       const result = this.repo.insert.get({ patientId, doctorId, startsAt, status, visitReason, fee, now });
       if (!result) throw new AppointmentError(409, 'Bu saat artık dolu. Başka bir saat seçin.');
+      const event = { appointmentId: result.id, startsAt, now };
+      const automatic = status === 'scheduled';
+      this.events.record({ ...event, type: 'REQUESTED', actor: 'patient', notify: automatic ? null : doctorId });
+      if (automatic) this.events.record({ ...event, type: 'APPROVED', actor: 'system', notify: doctorId });
       return result;
     }).immediate();
   }
@@ -186,7 +206,15 @@ export class AppointmentService {
     this.database.transaction(() => {
       const now = Date.now();
       if (action === 'approve') this.checkApproval(userId, id, now);
-      if (update.run({ id, userId, reason, now }).changes) return;
+      const changed = update.get({ id, userId, reason, now });
+      if (changed) {
+        const { type, notifies } = transitionEvents[action];
+        const other = role === 'doctor' ? changed.patientId : changed.doctorId;
+        this.events.record({
+          type, actor: role, appointmentId: id, startsAt: changed.startsAt, now, notify: notifies ? other : null,
+        });
+        return;
+      }
       const owned = role === 'doctor' ? this.repo.doctorAppointment : this.repo.patientOwns;
       if (!owned.get(id, userId)) throw new AppointmentError(404, 'Randevu bulunamadı.');
       throw invalidTransition();
@@ -230,7 +258,10 @@ export class AppointmentService {
       if (this.repo.busy.get(doctorId, startsAt, startsAt) || this.repo.patientBusy.get(patientId, startsAt)) {
         throw new AppointmentError(409, 'Bu saat artık dolu. Başka bir saat seçin.');
       }
-      if (!this.repo.move.run({ id, userId: doctorId, from, startsAt, now }).changes) throw invalidTransition();
+      if (!this.repo.move.get({ id, userId: doctorId, from, startsAt, now })) throw invalidTransition();
+      this.events.record({
+        type: 'RESCHEDULED', actor: 'doctor', appointmentId: id, startsAt, previousStartsAt: from, now, notify: patientId,
+      });
     }).immediate();
   }
 

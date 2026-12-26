@@ -5,6 +5,7 @@ const calendarStatus = document.querySelector('#calendar-status');
 const calendarModes = [...document.querySelectorAll('#calendar-modes button')];
 const slotDialog = document.querySelector('#slot-dialog');
 const slotFields = document.querySelector('#slot-fields');
+const slotHistory = document.querySelector('#slot-history');
 const slotActions = document.querySelector('#slot-actions');
 const smallScreen = window.matchMedia('(max-width: 880px)');
 const columnDay = new Intl.DateTimeFormat('tr-TR', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -16,15 +17,16 @@ function moveDate(date, count) {
 
 function clearCalendar() {
   slotDialog.close();
-  for (const node of [calendarTable, slotFields, slotActions]) node.replaceChildren();
+  for (const node of [calendarTable, slotFields, slotHistory, slotActions]) node.replaceChildren();
   calendarTitle.textContent = '';
   calendarStatus.textContent = '';
 }
 
-function openSlotDialog({ title, detail, fields = [], actions, back = 'Vazgeç' }) {
+function openSlotDialog({ title, detail, fields = [], history = [], actions, back = 'Vazgeç' }) {
   document.querySelector('#slot-title').textContent = title;
   document.querySelector('#slot-detail').textContent = detail;
   slotFields.replaceChildren(...fields.flatMap(([label, value]) => [element('dt', label), element('dd', value)]));
+  slotHistory.replaceChildren(...history);
   slotActions.replaceChildren(...actions.map(([text, className, run]) => {
     const button = element('button', text, className);
     button.type = 'button';

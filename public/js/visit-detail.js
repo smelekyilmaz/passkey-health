@@ -6,6 +6,37 @@ function feeLabel(fee) {
   return fee === 0 ? 'Ücretsiz' : feeNumber.format(fee) + ' TL';
 }
 
+const movementLabels = {
+  REQUESTED: 'Randevu istendi',
+  APPROVED: 'Onaylandı',
+  REJECTED: 'Reddedildi',
+  WITHDRAWN: 'Talep geri çekildi',
+  CANCELLED: 'İptal edildi',
+  RESCHEDULED: 'Saat değişti',
+  COMPLETED: 'Tamamlandı',
+  PAID: 'Ödendi olarak işaretlendi',
+  UNPAID: 'Ödendi işareti geri alındı',
+};
+const actorLabels = { patient: 'Hasta', doctor: 'Doktor', system: 'Sistem' };
+
+function visitHistory({ events, historySince }) {
+  const parts = [element('h3', 'Hareketler')];
+  if (historySince !== null) {
+    parts.push(element('p', dateLabel.format(historySince) + ' tarihinden önceki hareketler kaydedilmedi.'));
+  }
+  if (!events.length) return parts;
+  const list = document.createElement('ol');
+  for (const { type, actor, createdAt, startsAt, previousStartsAt } of events) {
+    const row = document.createElement('li');
+    const time = element('time', dateLabel.format(createdAt));
+    time.dateTime = new Date(createdAt).toISOString();
+    row.append(element('strong', movementLabels[type]), element('span', actorLabels[actor]), time);
+    if (previousStartsAt) row.append(element('p', dateLabel.format(previousStartsAt) + ' → ' + dateLabel.format(startsAt)));
+    list.append(row);
+  }
+  return [...parts, list];
+}
+
 function clearReceipt() {
   document.body.classList.remove('printing');
   receipt.replaceChildren();
@@ -57,7 +88,7 @@ function showVisitDetail(item, { isDoctor, change, addToCalendar }) {
     actions.push([text, className, () => change(item, action, name + ' · ' + time)]);
   }
   openSlotDialog({
-    title: 'Randevu ayrıntısı', fields, actions, back: 'Kapat',
+    title: 'Randevu ayrıntısı', fields, history: visitHistory(item), actions, back: 'Kapat',
     detail: item.fee > 0 ? 'Bu bir demodur. Uygulama ödeme almaz ve kart bilgisi istemez.' : '',
   });
 }

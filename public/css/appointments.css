@@ -123,6 +123,13 @@ button.calendar-slot:hover { text-decoration: underline; }
 #slot-fields { display: grid; grid-template-columns: auto 1fr; gap: 10px 20px; margin-top: 16px; }
 #slot-fields dt { color: var(--muted); }
 #slot-fields dd { font-weight: 600; overflow-wrap: anywhere; }
+#slot-history:empty { display: none; }
+#slot-history { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
+#slot-history p { margin-block: 6px 0; font-size: 14px; }
+#slot-history ol { padding: 0; margin: 10px 0 0; list-style: none; }
+#slot-history li { display: grid; grid-template-columns: 1fr auto; gap: 1px 12px; padding: 8px 0 8px 14px; border-left: 3px solid #b9ddd9; font-size: 15px; }
+#slot-history li span { color: var(--muted); }
+#slot-history li time, #slot-history li p { grid-column: 1 / -1; margin: 0; }
 @media (max-width: 1140px) {
   #summary { gap: 10px; }
   #summary div { padding: 15px; }

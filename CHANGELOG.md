@@ -136,3 +136,7 @@ Passkey kaldırılınca onunla açılmış diğer oturumlar hemen sonlanır, iş
 ## Muayene ücreti ve randevu ayrıntısı — 25 Aralık 2026
 
 Doktor muayene ücretini profilinden belirler. Ücret talep anında randevuya kaydedilir ve sonradan değişmez. Ücret bu sırada değiştiyse hasta yeni ücreti görüp yeniden onaylar. Randevuya tıklayınca ayrıntı açılır, fiş yazdırılabilir ve planlanmış randevu takvime eklenebilir. Doktor tamamlanan ücretli randevuyu ödendi olarak işaretler ve geri alabilir. Gerçek ödeme ve kart bilgisi yoktur. `demo:seed` kendi kurgusal doktorlarına ücret yazar. Migration 010 ücret ve ödeme sütunlarını ekler, eski kayıtlar "belirtilmedi" sayılır. 12 test eklendi, 214/214 test geçti.
+
+## Bildirimler ve randevu hareketleri — 26 Aralık 2026
+
+Üst çubuğa okunmamış sayısını gösteren bildirim düğmesi eklendi. Hasta onay, ret, doktor iptali ve saat değişikliğini, doktor yeni talep veya randevuyu, geri çekilen talebi ve hasta iptalini görür. İşlemi yapan kişiye bildirim gitmez. Bildirime tıklayınca randevu ayrıntısı açılır. Ayrıntıdaki Hareketler bölümü işlemi, zamanı ve yapan rolü gösterir. Bildirimlerde randevu nedeni, ret veya iptal nedeni ve bölüm bulunmaz. Otomatik yenileme 30 dakikalık hareketsizlik süresini uzatmaz. Migration 011 iki tablo ekler, eski randevular için geçmiş uydurmaz. 15 test eklendi, 229/229 test geçti.

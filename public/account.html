@@ -15,6 +15,7 @@
   <script defer src="/js/visit-dialog.js"></script>
   <script defer src="/js/calendar.js"></script>
   <script defer src="/js/visit-detail.js"></script>
+  <script defer src="/js/notifications.js"></script>
   <script defer src="/js/account.js"></script>
 </head>
 <body>
@@ -31,7 +32,11 @@
   <main id="workspace" tabindex="-1">
     <header class="account-header">
       <div class="identity"><svg aria-hidden="true"><use href="/images/icons.svg#user"/></svg><p id="status" role="status">Oturum kontrol ediliyor…</p></div>
-      <button id="logout" class="secondary" disabled><svg aria-hidden="true"><use href="/images/icons.svg#logout"/></svg> Çıkış yap</button>
+      <div class="header-actions">
+        <button type="button" id="bell" class="secondary" aria-label="Bildirimler" aria-haspopup="dialog" disabled><svg aria-hidden="true"><use href="/images/icons.svg#bell"/></svg><span id="bell-count" aria-hidden="true" hidden></span></button>
+        <button id="logout" class="secondary" disabled><svg aria-hidden="true"><use href="/images/icons.svg#logout"/></svg> Çıkış yap</button>
+      </div>
+      <p id="bell-news" class="visually-hidden" role="status"></p>
     </header>
     <div id="clinic" hidden>
       <section id="booking-view" aria-labelledby="booking-title" hidden>
@@ -206,11 +211,23 @@
         <h2 id="slot-title"></h2>
         <p id="slot-detail"></p>
         <dl id="slot-fields"></dl>
+        <div id="slot-history"></div>
         <div class="actions">
           <button id="slot-back" class="secondary"></button>
           <div id="slot-actions" class="actions"></div>
         </div>
       </form>
+    </dialog>
+    <dialog id="notifications" aria-labelledby="notifications-title">
+      <h2 id="notifications-title" tabindex="-1">Bildirimler</h2>
+      <p>En yeni 50 bildirim, Türkiye saatiyle.</p>
+      <div class="actions">
+        <button type="button" class="secondary" id="read-all" disabled>Tümünü okundu yap</button>
+        <button type="button" class="secondary" id="reload-notifications"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
+      </div>
+      <p id="notification-status" role="status"></p>
+      <ul id="notification-list" aria-label="Bildirim listesi"></ul>
+      <form method="dialog" class="actions"><button class="secondary">Kapat</button></form>
     </dialog>
     <dialog id="confirm" aria-labelledby="question" aria-describedby="detail">
       <form method="dialog">
