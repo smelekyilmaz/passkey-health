@@ -11,7 +11,9 @@
     "dev": "node --watch server.js",
     "test": "node --test",
     "db:migrate": "node src/database/migrate.js",
-    "demo:seed": "node scripts/demo-seed.js"
+    "demo:seed": "node scripts/demo-seed.js",
+    "demo:visits": "node scripts/demo-visits.js",
+    "demo:visits:clean": "node scripts/demo-visits.js --clean"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.2.0",

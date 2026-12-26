@@ -63,6 +63,7 @@ Tarayıcı aynı kaynaktaki Express API'siyle konuşur. Rotalar Origin, CSRF, h�
 public/                         HTML, CSS, JS, görseller ve WebAuthn tarayıcı paketi
 scripts/demo-doctor.js          Doktor davet kodu üretir
 scripts/demo-seed.js            Kurgusal demo doktorlarını ekler
+scripts/demo-visits.js          Sunum için kurgusal hasta ve randevuları ekler, siler
 server.js                       Başlatma, migration ve kapanış
 src/config/                     Ortam ve WebAuthn yapılandırması
 src/controllers/                Kayıt ve giriş kontrolcüleri
@@ -140,7 +141,7 @@ npm test
 npm audit
 ```
 
-Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 26 Aralık 2026'da 256/256 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
+Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 26 Aralık 2026'da 267/267 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
 
 ## 13. WebAuthn kayıt akışı
 
@@ -227,6 +228,24 @@ Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca ko
 - Veritabanı yoksa önce `npm run db:migrate` çalıştırın.
 
 Komuttan önce `data/passkey.sqlite` dosyasının yedeğini alın.
+
+## Sunum için örnek veri
+
+`npm run demo:visits` komutu bir doktor hesabına sunumda gösterilecek örnek hastalar ve randevular ekler. **Bu hastaların, randevuların, ödeme işaretlerinin ve puanların tamamı kurgusaldır.** Gerçek kişileri, muayeneleri veya hasta görüşlerini göstermez.
+
+```sh
+npm run demo:visits -- <doktor kullanıcı adı>
+npm run demo:visits:clean
+```
+
+- Komuttan önce doktor hesabıyla muayene ücretini girin ve `data/passkey.sqlite` dosyasının yedeğini alın. Ücret boşsa komut yazmadan durur.
+- 5 hasta eklenir. Passkey'leri olmadığı için bu hesaplarla giriş yapılamaz. E-postaları `example.test` alan adındadır.
+- Son 6 haftaya 14 tamamlanmış, 2 iptal ve 1 ret randevu yazılır. Tamamlananların 10'u ödenmiş, 4'ü ödeme bekler, 5'inde puan vardır. Bu tarihler doktor hesabının açılışından eski olabilir.
+- Sonraki iş gününe 4, izleyen iş günlerine 4 planlanmış randevu ve 3 onay bekleyen talep yazılır. Tarihler komutun çalıştığı güne göre hesaplanır. 09.00 veya 09.30 dolu ya da kapalıysa sonraki boş saat kullanılır.
+- Kurgusal puanlar doktorun ortalamasına katılır. Temizleme komutu onları da siler.
+- Komut yeniden çalışınca kopya oluşmaz. Tarihleri yenilemek için önce temizleme komutunu çalıştırın.
+- Temizleme yalnızca bu 5 hastayı ve onlara ait kayıtları siler. Sunumda bu randevulara yazılan notlar da silinir.
+- Doktorun profili ve gerçek kullanıcıların kayıtları değişmez. Komutlar talepleri elle onaylayan doktor hesabı içindir, üretim ortamında çalışmaz ve sunucu açılırken kendiliğinden başlamaz.
 
 ## Doktor davet kodu
 

@@ -148,3 +148,7 @@ Doktor girişinde Özet ekranı açılır: bugünkü randevular, onay bekleyen t
 ## Hasta kolaylıkları — 26 Aralık 2026
 
 Hasta doktorları favorilerine ekler, geçmiş randevusundan aynı doktorun saatlerini açar ve dolu gün için bekleme listesine girer. Dolu günde yer açılınca listedekilere uygulama içi bildirim gider. Saat kimseye ayrılmaz. Hasta tamamlanan randevusuna 1–5 puan verir ve değiştirebilir. Ortalama en az 3 puanla görünür, doktor puanı kimin verdiğini göremez. Doktor deneyim yılını ve kısa bilgisini profilinden düzenler. `demo:seed` kendi kurgusal doktorlarına kurgusal tanıtım yazar, puan eklemez. Migration 013 üç tablo ve iki sütun ekler, bildirim tablosunu eski kayıtları koruyarak yeniler. Ardından `npm run demo:seed` yeniden çalıştırılmalıdır. 16 test eklendi, 256/256 test geçti.
+
+## Sunum için örnek veri — 26 Aralık 2026
+
+`npm run demo:visits -- <doktor kullanıcı adı>` komutu 5 kurgusal hasta ve verilen doktor için 28 kurgusal randevu ekler: 14 tamamlanmış, 2 iptal, 1 ret, 8 planlanmış ve 3 onay bekleyen. Tamamlananların 5'ine kurgusal puan yazılır. Kayıtlar klinik kurallarına uyar ve tek transaction içinde eklenir. Ücret boşsa veya ortam üretimse komut yazmadan durur, yeniden çalışınca kopya oluşmaz. `npm run demo:visits:clean` yalnızca bu hastaları ve onlara ait kayıtları siler. Migration gerekmedi. 11 test eklendi, 267/267 test geçti.
