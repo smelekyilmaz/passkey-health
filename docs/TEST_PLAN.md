@@ -6,7 +6,7 @@
 npm test
 ```
 
-25 Aralık 2026'da **202/202** test geçti. `.env` içinde en az 32 baytlık `SESSION_SECRET` bulunmalıdır. Testler bellek veya geçici dosya veritabanı kullanır.
+25 Aralık 2026'da **214/214** test geçti. `.env` içinde en az 32 baytlık `SESSION_SECRET` bulunmalıdır. Testler bellek veya geçici dosya veritabanı kullanır.
 
 Aşağıdaki aşama bölümlerindeki test sayıları ve manuel denemeler o günkü sürüme aittir. Güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç deneme yapılmadı.
 
@@ -21,6 +21,8 @@ Aşama 8C'den sonra şunlar eklendi:
 - 008 migration’ı temiz kurulumda ve örnek verili 007 şemasından yükseltmede sınanır.
 - Passkey kaldırılınca ilgili oturumların 401 alması, diğer Passkey'lerin oturumlarının ve mevcut oturumun açık kalması, sahiplik, CSRF ve Origin sınırları, gerçek oturum kimliğinin gizliliği, eş zamanlı kapatma ve istek, süre sınırları ve temizlik sınanır. Her koruma geçici bir kopyada geri alındığında ilgili test başarısız oldu.
 - 009 migration’ı temiz kurulumda ve örnek verili 008 şemasından yükseltmede sınanır.
+- Geçersiz ücret, hastanın ücret değiştirme denemesi, istemciden gelen sahte ücret, ücret değişince eski randevunun korunması, başka doktorun ve tamamlanmamış randevunun ödeme işareti, başkasının ayrıntısı ve `.ics` dosyası, `.ics` kaçışları ve seed'in diğer doktorlara dokunmaması veritabanı sonucuyla birlikte sınanır.
+- 010 migration’ı temiz kurulumda ve örnek verili 009 şemasından yükseltmede sınanır.
 - Çıkış yalnızca oturum sahibine tek olay yazar. Olay yazılamazsa oturum yine kapanır.
 - Bu değişiklikler Chromium'da sanal doğrulayıcı ve geçici veritabanıyla da denendi. Sayfaların yüklenmesi ayrıca WebKit motorunda kontrol edildi.
 

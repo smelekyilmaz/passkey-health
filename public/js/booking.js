@@ -66,6 +66,7 @@ function createBooking({ api, signal, submit }) {
   let day = '';
   let calendar = [];
   let slot = null;
+  let slotToKeep = null;
   let step = 0;
   let revision = 0;
 
@@ -87,7 +88,7 @@ function createBooking({ api, signal, submit }) {
   }
 
   function doctorCard(entry) {
-    return choiceCard('user', entry.name, [entry.specialty, nextText(entry)], () => {
+    return choiceCard('user', entry.name, [entry.specialty, nextText(entry), feeLabel(entry.fee)], () => {
       department = entry.specialty;
       doctor = entry;
       calendar = [];
@@ -169,6 +170,7 @@ function createBooking({ api, signal, submit }) {
       else availability.textContent = slots.length
         ? 'Randevu süresi 30 dakikadır. Boş bir saat seçin.'
         : 'Bu gün uygun saat yok. Başka bir gün seçin.';
+      return slots;
     } catch {
       if (current === revision && !signal.aborted) {
         availability.textContent = 'Saatler alınamadı. Tarihi kontrol edip yenileyin.';
@@ -197,6 +199,7 @@ function createBooking({ api, signal, submit }) {
     for (const [label, value] of [
       ['Bölüm', doctor.specialty], ['Doktor', doctor.name],
       ['Tarih', longDay.format(Date.parse(day))], ['Saat', timeLabel.format(slot)], ['Süre', '30 dakika'],
+      ['Muayene ücreti', feeLabel(doctor.fee)],
     ]) bookingSummary.append(element('dt', label), element('dd', value));
   }
 
@@ -204,7 +207,7 @@ function createBooking({ api, signal, submit }) {
   otherDay.onchange = () => chooseDay(otherDay.value);
   for (const [index, button] of stepButtons.entries()) button.onclick = () => showStep(index);
   for (const button of document.querySelectorAll('.step-back')) button.onclick = () => showStep(step - 1);
-  book.onclick = () => submit({ doctorId: doctor.id, startsAt: slot, visitReason: visitReason.value });
+  book.onclick = () => submit({ doctorId: doctor.id, startsAt: slot, visitReason: visitReason.value, expectedFee: doctor.fee });
 
   return {
     reset() {
@@ -215,8 +218,14 @@ function createBooking({ api, signal, submit }) {
       showDepartments();
       showStep(0, false);
     },
+    // Ücret değiştiyse hasta aynı onay adımında kalır ve yeni ücreti görür.
+    keepSlot() {
+      slotToKeep = slot;
+    },
     // Liste yenilenince seçimler korunur, saat yeniden seçilir.
     async load(appointments) {
+      const kept = slotToKeep;
+      slotToKeep = null;
       const data = await api('/doctors');
       if (signal.aborted) return;
       today = data.today;
@@ -230,7 +239,12 @@ function createBooking({ api, signal, submit }) {
       if (step > 1 && !doctor) return showStep(1, false);
       if (step > 1) {
         showStep(2, false);
-        await chooseDay(day < today ? today : day);
+        const free = await chooseDay(day < today ? today : day);
+        if (kept && free?.includes(kept)) {
+          slot = kept;
+          showSummary();
+          showStep(3, false);
+        }
       }
     },
   };

@@ -59,7 +59,8 @@ export async function setup(t, approvalMode = 'auto') {
     return {
       id: user.id,
       get: (path = '') => agent.get(base + path),
-      book: (data = {}) => write('post', '', { doctorId: doctor.id, startsAt, ...data }),
+      book: (data = {}) => write('post', '', { doctorId: doctor.id, startsAt, expectedFee: null, ...data }),
+      setFee: (fee) => write('patch', '/fee', { fee }),
       close: (data) => write('patch', '/calendar/close', data),
       open: (data) => write('patch', '/calendar/open', data),
       change: (id, action, data = {}) => write('patch', '/' + id + '/' + action, data),

@@ -21,7 +21,7 @@ function clearCalendar() {
   calendarStatus.textContent = '';
 }
 
-function openSlotDialog({ title, detail, fields = [], actions }) {
+function openSlotDialog({ title, detail, fields = [], actions, back = 'Vazgeç' }) {
   document.querySelector('#slot-title').textContent = title;
   document.querySelector('#slot-detail').textContent = detail;
   slotFields.replaceChildren(...fields.flatMap(([label, value]) => [element('dt', label), element('dd', value)]));
@@ -34,11 +34,11 @@ function openSlotDialog({ title, detail, fields = [], actions }) {
     };
     return button;
   }));
-  document.querySelector('#slot-back').textContent = actions.length ? 'Vazgeç' : 'Tamam';
+  document.querySelector('#slot-back').textContent = back;
   slotDialog.showModal();
 }
 
-function createCalendar({ api, signal, refresh, change }) {
+function createCalendar({ api, signal, refresh, openDetail }) {
   let selectedMode = 'week';
   let day = '';
   let now = 0;
@@ -68,21 +68,6 @@ function createCalendar({ api, signal, refresh, change }) {
     });
   }
 
-  function openVisit(item) {
-    const time = dateLabel.format(item.startsAt);
-    const fields = [['Hasta', item.patient], ['Tarih', time], ['Durum', labels[item.state]]];
-    if (item.visitReason) fields.push(['Randevu nedeni', item.visitReason]);
-    if (item.previousStartsAt) fields.push(['Önceki saat', dateLabel.format(item.previousStartsAt)]);
-    openSlotDialog({
-      title: 'Randevu ayrıntısı',
-      detail: '',
-      fields,
-      actions: (visitActions.doctor[item.state] || []).map(([action, text, className]) => [
-        text, className ?? '', () => change(item, action, item.patient + ' · ' + time),
-      ]),
-    });
-  }
-
   function slotCell(time, closure, closedSlots) {
     const cell = document.createElement('td');
     const visit = visitsByTime.get(time);
@@ -93,7 +78,7 @@ function createCalendar({ api, signal, refresh, change }) {
     if (visit) {
       parts = [element('strong', visit.patient), ' ', element('small', labels[visit.state])];
       className = visit.state;
-      open = () => openVisit(visit);
+      open = () => openDetail(visit.id);
     } else if (closure || closedSlots.has(time)) {
       parts = ['Kapalı'];
       className = 'closed';

@@ -1,4 +1,5 @@
 import { AppointmentRepository } from '../database/repositories/appointment.repository.js';
+import { createCalendarFile } from './appointmentCalendarFile.js';
 import {
   addDays, bookingClosure, bookingDates, clinicClosure, clinicDate, daySlots,
 } from './clinicCalendar.js';
@@ -25,6 +26,13 @@ function readReason(value) {
   return reason || null;
 }
 
+const maxFee = 100000;
+
+function feeText(fee) {
+  if (fee === null) return 'Ücret belirtilmedi';
+  return fee === 0 ? 'Ücretsiz' : fee.toLocaleString('tr-TR') + ' TL';
+}
+
 function freeSlots(times, busy, now) {
   return times.filter((time) => time > now && !busy.has(time));
 }
@@ -46,6 +54,26 @@ export class AppointmentService {
   list(userId, role) {
     const query = role === 'doctor' ? this.repo.doctorList : this.repo.patientList;
     return { now: Date.now(), appointments: query.all(userId) };
+  }
+
+  detail(userId, id) {
+    const appointment = this.repo.detail.get({ id, userId });
+    if (!appointment) throw new AppointmentError(404, 'Randevu bulunamadı.');
+    return { now: Date.now(), ...appointment };
+  }
+
+  calendarFile(userId, id) {
+    const appointment = this.detail(userId, id);
+    if (appointment.status !== 'scheduled' || appointment.startsAt <= appointment.now) throw invalidTransition();
+    return createCalendarFile(appointment, appointment.now);
+  }
+
+  // Boş ücret null gönderilir ve "belirtilmedi" anlamına gelir.
+  setFee(doctorId, fee) {
+    if (fee !== null && (!Number.isSafeInteger(fee) || fee < 0 || fee > maxFee)) {
+      throw new AppointmentError(400, 'Ücret 0 ile 100.000 TL arasında bir tam sayı olmalıdır.');
+    }
+    this.repo.setFee.run(fee, Date.now(), doctorId);
   }
 
   doctors() {
@@ -128,8 +156,10 @@ export class AppointmentService {
     }
   }
 
-  book(patientId, doctorId, startsAt, visitReasonText) {
+  // expectedFee yalnızca hastanın gördüğü ücreti karşılaştırır, kaydedilen ücret veritabanından okunur.
+  book(patientId, { doctorId, startsAt, visitReason: visitReasonText, expectedFee }) {
     const visitReason = readReason(visitReasonText);
+    if (expectedFee === undefined) throw new AppointmentError(400, 'Ücret bilgisi eksik. Sayfayı yenileyin.');
     return this.database.transaction(() => {
       this.checkDoctor(doctorId);
       const now = Date.now();
@@ -137,8 +167,14 @@ export class AppointmentService {
       if (this.repo.patientBusy.get(patientId, startsAt)) {
         throw new AppointmentError(409, 'Bu saatte başka bir randevunuz var.');
       }
+      const fee = this.repo.fee.get(doctorId);
+      if (expectedFee !== fee) {
+        const error = new AppointmentError(409,
+          `Muayene ücreti değişti. Yeni ücret: ${feeText(fee)}. Kabul ediyorsanız talebi yeniden gönderin.`);
+        throw Object.assign(error, { code: 'FEE_CHANGED' });
+      }
       const status = this.repo.approvalMode.get(doctorId) === 'auto' ? 'scheduled' : 'pending';
-      const result = this.repo.insert.get({ patientId, doctorId, startsAt, status, visitReason, now });
+      const result = this.repo.insert.get({ patientId, doctorId, startsAt, status, visitReason, fee, now });
       if (!result) throw new AppointmentError(409, 'Bu saat artık dolu. Başka bir saat seçin.');
       return result;
     }).immediate();

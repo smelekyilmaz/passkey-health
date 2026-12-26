@@ -23,6 +23,13 @@ async function loadAccount() {
     addProfileField('Kullanıcı adı', user.username);
     addProfileField('Rol', isDoctor ? 'Doktor' : 'Hasta');
     if (isDoctor) addProfileField('Uzmanlık', user.specialty);
+    feeForm.hidden = !isDoctor;
+    feeInput.value = user.fee ?? '';
+    feeFeedback.textContent = '';
+    feeForm.onsubmit = (event) => {
+      event.preventDefault();
+      saveFee(csrfToken);
+    };
     loadPasskeys(csrfToken);
     loadAppointments(accountRole, csrfToken);
     window.onhashchange = () => showPanel(true);
@@ -64,6 +71,9 @@ window.addEventListener('pagehide', () => {
 
 const menu = document.querySelector('#menu');
 const profile = document.querySelector('#profile');
+const feeForm = document.querySelector('#fee-form');
+const feeInput = document.querySelector('#fee');
+const feeFeedback = document.querySelector('#fee-feedback');
 const views = [...document.querySelectorAll('#booking-view, #appointments-view, #calendar-view, #settings-view')];
 const settingsSections = [...document.querySelectorAll('#profile-section, #security-section, #history-section')];
 const routes = {
@@ -107,6 +117,30 @@ function uiIcon(name) {
 
 function addProfileField(label, value) {
   profile.append(element('dt', label), element('dd', value));
+}
+
+async function saveFee(csrfToken) {
+  if (feeForm.inert) return;
+  const fee = feeInput.value === '' ? null : Number(feeInput.value);
+  feeForm.inert = true;
+  feeFeedback.className = '';
+  feeFeedback.textContent = 'Kaydediliyor…';
+  try {
+    const response = await fetch('/api/appointments/fee', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+      body: JSON.stringify({ fee }),
+    });
+    if (response.status === 401) return leaveAccount(response);
+    if (!response.ok) throw new Error((await response.json()).message);
+    showSuccess(feeFeedback, 'Muayene ücreti kaydedildi: ' + feeLabel(fee));
+  } catch (error) {
+    feeFeedback.className = 'error';
+    feeFeedback.textContent = error.name === 'Error' && error.message ? error.message : 'Ücret kaydedilemedi. Yeniden deneyin.';
+  } finally {
+    feeForm.inert = false;
+    feeFeedback.focus();
+  }
 }
 
 function markCurrent(links, hash) {

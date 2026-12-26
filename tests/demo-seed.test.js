@@ -147,7 +147,7 @@ it('komut yerelde çalışır, üretimde ve olmayan veritabanında yazmadan duru
   assert.match(production.stderr, /yalnızca yerel geliştirme/);
   assert.equal(count(), 0);
 
-  assert.match(run().stdout, /36 eklendi, 0 otomatik onaya geçti, 0 zaten/);
-  assert.match(run().stdout, /0 eklendi, 0 otomatik onaya geçti, 36 zaten/);
+  assert.match(run().stdout, /36 eklendi, 0 güncellendi, 0 zaten/);
+  assert.match(run().stdout, /0 eklendi, 0 güncellendi, 36 zaten/);
   assert.equal(count(), 36);
 });

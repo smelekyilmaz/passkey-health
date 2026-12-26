@@ -39,8 +39,8 @@ it('elle onaylayan doktora talep bekler, onaydan sonra planlanır', async (t) =>
 it('kurgusal doktor otomatik onaylar, Dr. Ece Demo gibi normal doktor onaylamaz', async (t) => {
   const { patient, doctor, database } = await manual(t);
   seedDemoDoctors(database);
-  const demo = database.prepare("SELECT id FROM users WHERE username = 'demo.defne.karacay'").get();
-  assert.equal((await patient.book({ doctorId: demo.id }).expect(201)).body.status, 'scheduled');
+  const demo = database.prepare("SELECT id, consultation_fee AS fee FROM users WHERE username = 'demo.defne.karacay'").get();
+  assert.equal((await patient.book({ doctorId: demo.id, expectedFee: demo.fee }).expect(201)).body.status, 'scheduled');
   assert.equal((await patient.book({ startsAt: later }).expect(201)).body.status, 'pending');
   assert.deepEqual(rows(database).map((item) => [item.doctor_id, item.status]),
     [[demo.id, 'scheduled'], [doctor.id, 'pending']]);

@@ -14,6 +14,7 @@
   <script defer src="/js/booking.js"></script>
   <script defer src="/js/visit-dialog.js"></script>
   <script defer src="/js/calendar.js"></script>
+  <script defer src="/js/visit-detail.js"></script>
   <script defer src="/js/account.js"></script>
 </head>
 <body>
@@ -74,6 +75,7 @@
           <section class="booking-step" aria-labelledby="confirm-step-title" hidden>
             <h2 id="confirm-step-title" tabindex="-1">Randevunuzu kontrol edin</h2>
             <dl id="booking-summary"></dl>
+            <p class="booking-note">Ücret klinikte ödenir. Bu bir demodur, uygulama ödeme almaz ve kart bilgisi istemez.</p>
             <label id="visit-reason-field" for="visit-reason">Randevu nedeni (isteğe bağlı)</label>
             <input id="visit-reason" maxlength="200" autocomplete="off" aria-describedby="visit-reason-note">
             <small id="visit-reason-note">Bu bir demodur, gerçek sağlık bilgisi yazmayın. Metni yalnızca siz ve doktorunuz görür. En fazla 200 karakter.</small>
@@ -137,6 +139,15 @@
       <section id="profile-section" aria-labelledby="profile-title" hidden>
         <h2 id="profile-title" tabindex="-1">Profil</h2>
         <dl id="profile"></dl>
+        <form id="fee-form" hidden>
+          <label for="fee">Muayene ücreti (TL)</label>
+          <div class="actions">
+            <input type="number" id="fee" min="0" max="100000" step="1" inputmode="numeric" placeholder="Belirtilmedi" aria-describedby="fee-note">
+            <button>Ücreti kaydet</button>
+          </div>
+          <small id="fee-note">0 ile 100.000 arasında tam sayı. Boş bırakırsanız "Ücret belirtilmedi" görünür. Değişiklik yalnızca yeni talepleri etkiler.</small>
+          <p id="fee-feedback" role="status" aria-atomic="true" tabindex="-1"></p>
+        </form>
       </section>
       <div id="security-section" hidden>
         <section id="management" aria-labelledby="keys-title" hidden>
@@ -212,5 +223,6 @@
       </form>
     </dialog>
   </main>
+  <div id="receipt"></div>
 </body>
 </html>

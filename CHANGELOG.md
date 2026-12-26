@@ -132,3 +132,7 @@ Doktor menüsüne günlük ve haftalık Takvim eklendi. Doktor boş saatini veya
 ## Oturum güvenliği — 25 Aralık 2026
 
 Passkey kaldırılınca onunla açılmış diğer oturumlar hemen sonlanır, işlemi yapan oturum açık kalır. Giriş ve güvenlik ekranına Açık oturumlar bölümü eklendi. Kullanıcı tek bir oturumu veya diğerlerinin tamamını kapatabilir. Kapatılan veya süresi dolan oturumda giriş sayfası nedeni açıklar. Süresi geçen oturum kayıtları dakikada bir temizlenir. Süre sınırları, CSRF ve Origin korumaları değişmedi. Migration 009 üç yeni güvenlik olayı türü ekler. 17 test eklendi, 202/202 test geçti.
+
+## Muayene ücreti ve randevu ayrıntısı — 25 Aralık 2026
+
+Doktor muayene ücretini profilinden belirler. Ücret talep anında randevuya kaydedilir ve sonradan değişmez. Ücret bu sırada değiştiyse hasta yeni ücreti görüp yeniden onaylar. Randevuya tıklayınca ayrıntı açılır, fiş yazdırılabilir ve planlanmış randevu takvime eklenebilir. Doktor tamamlanan ücretli randevuyu ödendi olarak işaretler ve geri alabilir. Gerçek ödeme ve kart bilgisi yoktur. `demo:seed` kendi kurgusal doktorlarına ücret yazar. Migration 010 ücret ve ödeme sütunlarını ekler, eski kayıtlar "belirtilmedi" sayılır. 12 test eklendi, 214/214 test geçti.

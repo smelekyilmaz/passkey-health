@@ -104,13 +104,20 @@ const visitActions = {
   },
 };
 
-function visitRow(item, isDoctor, change) {
+function visitRow(item, isDoctor, { change, openDetail }) {
   const row = element('li', '', 'visit');
+  row.onclick = (event) => {
+    if (!event.target.closest('button') && !getSelection().toString()) openDetail(item.id);
+  };
   const detail = document.createElement('div');
   const name = isDoctor ? item.patient : item.doctor;
   const time = element('time', dateLabel.format(item.startsAt));
   time.dateTime = new Date(item.startsAt).toISOString();
-  detail.append(element('strong', name), element('p', item.specialty), time, ...visitNotes(item, isDoctor));
+  const open = element('button', name, 'visit-open');
+  open.type = 'button';
+  open.setAttribute('aria-label', name + ' · ' + time.textContent + ' · ayrıntılar');
+  open.onclick = () => openDetail(item.id);
+  detail.append(open, element('p', item.specialty), time, ...visitNotes(item, isDoctor));
   const badge = element('div', '', 'date-badge');
   badge.append(element('strong', new Intl.DateTimeFormat('tr-TR', { day: '2-digit', timeZone: zone }).format(item.startsAt)),
     element('small', new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: zone }).format(item.startsAt)));
@@ -136,7 +143,7 @@ function emptyState(text, action) {
   return section;
 }
 
-function showVisits(lists, isDoctor, change) {
+function showVisits(lists, isDoctor, handlers) {
   const upcoming = [...lists.requests, ...lists.waiting, ...lists.today, ...lists.later]
     .sort((a, b) => a.startsAt - b.startsAt);
   const counts = { upcoming: upcoming.length, past: lists.past.length };
@@ -155,7 +162,7 @@ function showVisits(lists, isDoctor, change) {
     if (title) section.append(element('h2', title + ' (' + records.length + ')'));
     if (!records.length) section.append(element('p', 'Onay bekleyen talep yok.'));
     const rows = document.createElement('ul');
-    rows.append(...records.map((item) => visitRow(item, isDoctor, change)));
+    rows.append(...records.map((item) => visitRow(item, isDoctor, handlers)));
     section.append(rows);
     return section;
   }
@@ -195,7 +202,7 @@ function showVisits(lists, isDoctor, change) {
   const showAll = element('button', 'Tüm durumları göster', 'secondary');
   showAll.onclick = () => {
     statusFilter.value = '';
-    showVisits(lists, isDoctor, change);
+    showVisits(lists, isDoctor, handlers);
     statusFilter.focus();
   };
   visits.replaceChildren(emptyState('Bu durumda geçmiş randevu yok.', showAll));
@@ -207,6 +214,7 @@ function loadAppointments(role, csrfToken) {
   const { signal } = clinicRequests;
   const isDoctor = role === 'doctor';
   let lists;
+  const handlers = { change, openDetail };
   clinic.hidden = false;
   clinicLoaded = false;
   selectedTab = 'upcoming';
@@ -226,8 +234,11 @@ function loadAppointments(role, csrfToken) {
     });
     if (response.status === 401) leaveAccount(response);
     if (response.status === 204) return;
+    if (response.ok && response.headers.get('content-type').startsWith('text/calendar')) return response.blob();
     const data = await response.json();
-    if (!response.ok) throw new Error(data.message || 'İstek reddedildi. Sayfayı yenileyin.');
+    if (!response.ok) {
+      throw Object.assign(new Error(data.message || 'İstek reddedildi. Sayfayı yenileyin.'), { code: data.code });
+    }
     return data;
   }
 
@@ -235,7 +246,10 @@ function loadAppointments(role, csrfToken) {
     api,
     signal,
     submit: (data) => refresh(async () => {
-      const { status } = await api('', 'POST', data);
+      const { status } = await api('', 'POST', data).catch((error) => {
+        if (error.code === 'FEE_CHANGED') wizard.keepSlot();
+        throw error;
+      });
       selectedTab = 'upcoming';
       wizard.reset();
       history.pushState(null, '', '#randevular');
@@ -246,7 +260,7 @@ function loadAppointments(role, csrfToken) {
     }),
   });
   wizard?.reset();
-  const calendar = isDoctor ? createCalendar({ api, signal, refresh, change }) : null;
+  const calendar = isDoctor ? createCalendar({ api, signal, refresh, openDetail }) : null;
 
   async function refresh(operation) {
     if (clinic.inert) return;
@@ -265,7 +279,7 @@ function loadAppointments(role, csrfToken) {
       if (signal.aborted) return;
       lists = sortVisits(data, isDoctor);
       showSummary(data, lists, isDoctor);
-      showVisits(lists, isDoctor, change);
+      showVisits(lists, isDoctor, handlers);
       await wizard?.load(data.appointments);
       await calendar?.load(data);
       if (result && !notice.classList.contains('error')) showSuccess(notice, result);
@@ -299,6 +313,8 @@ function loadAppointments(role, csrfToken) {
     withdraw: 'Talep geri çekildi.',
     cancel: 'Randevu iptal edildi.',
     reschedule: 'Randevunun saati değiştirildi.',
+    pay: 'Randevu ödendi olarak işaretlendi.',
+    unpay: 'Ödendi işareti geri alındı.',
   };
 
   async function change(item, action, description) {
@@ -324,10 +340,36 @@ function loadAppointments(role, csrfToken) {
     });
   }
 
+  function showError(error) {
+    if (signal.aborted) return;
+    notice.className = 'error';
+    notice.textContent = error.name === 'Error' ? error.message : 'Bilgi alınamadı. Yeniden deneyin.';
+    notice.focus();
+  }
+
+  async function addToCalendar(id) {
+    try {
+      saveFile(await api('/' + id + '/calendar.ics'), 'randevu.ics');
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  async function openDetail(id) {
+    if (clinic.inert || slotDialog.open) return;
+    try {
+      const item = await api('/' + id);
+      if (signal.aborted || clinic.inert || slotDialog.open) return;
+      showVisitDetail({ ...item, state: visitState(item, item.now) }, { isDoctor, change, addToCalendar });
+    } catch (error) {
+      showError(error);
+    }
+  }
+
   function selectTab(tab) {
     if (!lists) return;
     selectedTab = tab.id.slice(4);
-    showVisits(lists, isDoctor, change);
+    showVisits(lists, isDoctor, handlers);
     tab.focus();
   }
   for (const [index, tab] of tabs.entries()) {
@@ -344,7 +386,7 @@ function loadAppointments(role, csrfToken) {
       selectTab(tabs[target]);
     };
   }
-  statusFilter.onchange = () => showVisits(lists, isDoctor, change);
+  statusFilter.onchange = () => showVisits(lists, isDoctor, handlers);
   for (const button of document.querySelectorAll('.refresh')) button.onclick = () => refresh();
   refresh();
 }

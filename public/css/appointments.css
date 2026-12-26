@@ -68,6 +68,9 @@
 .visit div:not(.date-badge) { flex: 1 1 170px; }
 .date-badge { min-width: 54px; text-align: center; background: #edf4fb; color: #275483; border-radius: 12px; padding: 8px 13px; }
 .date-badge strong { display: block; font-size: 20px; line-height: 1.2; }
+.visit { cursor: pointer; }
+.visit .visit-open { min-height: 0; padding: 0; background: none; color: var(--ink); font-size: 16px; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-color: #9fb4c4; text-underline-offset: 3px; }
+.visit .visit-open:hover { background: none; color: var(--teal); }
 .visit p { font-size: 14px; }
 .visit span { font-size: 13px; font-weight: 600; border-radius: 20px; padding: 6px 11px; }
 .visit span::before { content: ''; display: inline-block; margin-right: 6px; vertical-align: 2px; background: currentColor; width: 6px; height: 6px; border-radius: 50%; }
@@ -111,7 +114,7 @@
 .calendar-slot.free:hover { background: var(--mint); }
 .calendar-slot.passed { color: var(--muted); border-left-color: var(--line); }
 button.calendar-slot:hover { text-decoration: underline; }
-#slot-dialog { width: min(500px,94vw); }
+#slot-dialog { max-height: 92vh; overflow: auto; width: min(500px,94vw); }
 #slot-fields:empty, #slot-detail:empty { display: none; }
 #slot-dialog .actions { justify-content: flex-end; }
 #slot-actions { margin-top: 0; }

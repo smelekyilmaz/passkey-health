@@ -31,10 +31,15 @@ h1 + p, h2 + p, .view-heading + p { margin-top: 8px; }
 #profile dd, #booking-summary dd { font-weight: 600; }
 #settings-view, #booking-view { max-width: 920px; }
 #keys, #events, #sessions { padding: 0; list-style: none; }
-#keys li, #sessions li, #add, #events, dialog, #profile, #booking-summary, #visits section {
+#keys li, #sessions li, #add, #fee-form, #events, dialog, #profile, #booking-summary, #visits section {
   border: 1px solid var(--line); background: white; border-radius: 19px; padding: 24px; box-shadow: var(--shadow);
 }
 #add, #events { margin-top: 26px; }
+#fee-form { margin-top: 26px; }
+#fee-form small { display: block; margin-top: 8px; color: var(--muted); font-size: 14px; }
+#fee-feedback { font-weight: 600; color: var(--teal); }
+#fee-feedback.error { color: var(--red); }
+#fee-feedback:not(:empty) { margin-top: 14px; }
 #keys li, #sessions li { margin: 18px 0; }
 #keys h3, #sessions h3 { font-size: 19px; }
 #sessions-section { margin-top: 40px; padding-top: 30px; border-top: 1px solid var(--line); }
@@ -89,8 +94,19 @@ time { font-size: 14px; color: var(--muted); }
   .account-header button, .refresh, #reload-events, #reload-sessions { padding: 9px; font-size: 14px; flex-shrink: 0; }
   .actions > * { flex-basis: 100%; }
   .actions input { flex-basis: 100%; }
-  #keys li, #sessions li, #add, #events, dialog, #profile, #booking-summary, #visits section { padding: 16px; }
+  #keys li, #sessions li, #add, #fee-form, #events, dialog, #profile, #booking-summary, #visits section { padding: 16px; }
   #events li { grid-template-columns: auto 1fr; gap: 4px 10px; }
   #events svg { grid-row: span 2; }
   #events { padding-block: 0; }
+}
+#receipt { display: none; }
+@media print {
+  body.printing { display: block; background: white; }
+  body.printing > :not(#receipt) { display: none; }
+  body.printing #receipt { display: block; max-width: 460px; margin: 0 auto; padding: 24px; color: black; }
+  #receipt h1 { font-size: 24px; }
+  #receipt h2 { margin-top: 4px; font-size: 17px; font-weight: 500; }
+  #receipt dl { display: grid; grid-template-columns: auto 1fr; gap: 9px 22px; margin-block: 20px; padding-block: 18px; border-block: 1px solid #999; }
+  #receipt dd { font-weight: 600; }
+  #receipt p { color: black; font-size: 13px; }
 }

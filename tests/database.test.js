@@ -74,7 +74,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
     assert.equal(database.prepare('SELECT role FROM users').get().role, 'patient');
     assert.throws(() => database.prepare('UPDATE users SET role = ?').run('admin'), /CHECK/);
     assert.equal(database.prepare('SELECT COUNT(*) AS count FROM users').get().count, 1);
-    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 9);
+    assert.equal(database.prepare('SELECT COUNT(*) AS count FROM schema_migrations').get().count, 10);
   });
 
   it('004 mevcut doktoru ve hastayı korur, yalnızca doktora uzmanlık atar', () => {
@@ -238,7 +238,7 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       VALUES (4, 1, 2, 1800000, 'pending', 1, 2, NULL, NULL), (6, 1, 2, 3600000, 'rejected', 1, 3, 'doctor', 'dolu')
     `);
     const before = database.prepare('SELECT * FROM appointments ORDER BY id').all();
-    applyMigrations(database);
+    applyMigrations(database, loadMigrations().slice(0, 8));
 
     assert.deepEqual(database.prepare('SELECT * FROM appointments ORDER BY id').all(),
       before.map((row) => ({ ...row, visit_reason: null })));
@@ -277,6 +277,34 @@ describe('SQLite bağlantısı ve migration sistemi', () => {
       assert.throws(() => insert.run(type, 0), /CHECK/);
     }
     assert.throws(() => insert.run('OTHER', 1), /CHECK/);
+  });
+
+  it('010 eski doktor ve randevuları ücreti belirtilmemiş sayar, geçersiz ücreti reddeder', () => {
+    const database = openMemoryDatabase();
+    openDatabases.add(database);
+    applyMigrations(database, loadMigrations().slice(0, 9));
+    database.exec(`
+      INSERT INTO users (id, webauthn_user_id, username, email, role, created_at, updated_at) VALUES
+        (1, 'p', 'patient', 'patient@example.test', 'patient', 1, 1), (2, 'd', 'doctor', 'doctor@example.test', 'doctor', 1, 1);
+      INSERT INTO appointments (id, patient_id, doctor_id, starts_at, status, created_at, updated_at, visit_reason) VALUES
+        (4, 1, 2, 1800000, 'completed', 1, 2, 'Demo'), (6, 1, 2, 3600000, 'scheduled', 1, 3, NULL);
+    `);
+    const read = (table) => database.prepare(`SELECT * FROM ${table} ORDER BY id`).all();
+    const before = [read('users'), read('appointments')];
+    applyMigrations(database);
+
+    assert.deepEqual(read('users'), before[0].map((row) => ({ ...row, consultation_fee: null })));
+    assert.deepEqual(read('appointments'), before[1].map((row) => ({ ...row, fee: null, paid_at: null })));
+    assert.equal(database.pragma('integrity_check', { simple: true }), 'ok');
+    assert.deepEqual(database.pragma('foreign_key_check'), []);
+    const doctorFee = database.prepare('UPDATE users SET consultation_fee = ? WHERE id = ?');
+    for (const fee of [-1, 100001, 1.5, 'x']) {
+      assert.throws(() => doctorFee.run(fee, 2), /CHECK/);
+      assert.throws(() => database.prepare('UPDATE appointments SET fee = ? WHERE id = 4').run(fee), /CHECK/);
+    }
+    assert.throws(() => doctorFee.run(5, 1), /CHECK/);
+    assert.throws(() => database.prepare('UPDATE appointments SET paid_at = 1 WHERE id = 4').run(), /CHECK/);
+    database.prepare('UPDATE appointments SET fee = 5, paid_at = 1 WHERE id = 4').run();
   });
 
   it('başarısız migration transaction içindeki şema ve migration kaydını rollback eder', () => {

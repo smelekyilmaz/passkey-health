@@ -29,6 +29,7 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 | 007 | Doktor onay türü, `pending` ve `rejected` durumları, neden ve önceki saat |
 | 008 | `doctor_blocks` ve randevu nedeni |
 | 009 | Oturum kapatma olay türleri |
+| 010 | Muayene ücreti ve ödeme işareti |
 
 ### Yedek alma
 
@@ -62,6 +63,7 @@ erDiagram
         TEXT role
         TEXT specialty
         TEXT approval_mode
+        INTEGER consultation_fee
         INTEGER created_at
         INTEGER updated_at
         INTEGER last_login_at
@@ -78,6 +80,8 @@ erDiagram
         TEXT closed_by
         TEXT reason
         TEXT visit_reason
+        INTEGER fee
+        INTEGER paid_at
     }
     DOCTOR_BLOCKS {
         INTEGER doctor_id PK, FK
@@ -134,6 +138,7 @@ erDiagram
 | `role` | TEXT | patient (varsayılan) veya doctor |
 | `specialty` | TEXT | Yalnızca doktor için 1–80 karakterlik uzmanlık, diğer hesaplarda null |
 | `approval_mode` | TEXT | `manual` (varsayılan) veya yalnızca doktorda `auto` |
+| `consultation_fee` | INTEGER | Yalnızca doktorda, 0–100000 TL. Null belirtilmedi demektir |
 | `created_at`, `updated_at` | INTEGER | Not null UTC Unix timestamp milisaniye |
 | `last_login_at` | INTEGER | Null olabilir; başarılı giriş zamanı |
 
@@ -179,6 +184,8 @@ Credential kimliği için unique kısıtı tüm kullanıcılar arasında tekrar 
 Süresi dolan talep ayrı bir durum olarak saklanmaz. `pending` kaydın başlangıcı geçmişse arayüz "Süresi doldu" gösterir. Saat değiştirme isteği randevunun mevcut saatini de taşır, saat o sırada değişmişse 409 döner.
 
 008 migration’ı `visit_reason` sütununu ekler. Hastanın isteğe bağlı randevu nedenidir, 1–200 karakterdir ve eski kayıtlarda null kalır. Yalnızca randevunun hastasına ve doktoruna döner.
+
+010 migration’ı `fee` ve `paid_at` sütunlarını ekler. `fee`, talep anında doktorun ücretinden aynı transaction içinde kopyalanır, 0–100000 TL’dir ve null belirtilmedi demektir. `paid_at`, doktorun ödendi işaretinin zamanıdır. `CHECK` kısıtı bu işarete yalnızca tamamlanmış ve ücreti 0’dan büyük randevuda izin verir. Eski doktor ve randevularda üç sütun da null kalır.
 
 ### `doctor_blocks`
 
@@ -230,4 +237,4 @@ Kurulu paket `@simplewebauthn/server 14.2.0`'dır. Kurulu `esm/types/index.d.ts`
 
 ## Test ve doğrulama
 
-`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005, 006, 007 ve 008 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.
+`npm test` repository ve migration testlerini bellek veya geçici dosyada çalıştırır. Bütün migration'lar temiz kurulumda ile 005–009 şemalarından yükseltmede `integrity_check` ve `foreign_key_check` ile denendi. Güncel test sonucu [test planındadır](TEST_PLAN.md). Binary test verileri yalnızca BLOB saklama testidir; gerçek WebAuthn kayıt veya giriş testi değildir.

@@ -34,8 +34,11 @@ export function createAppointmentRouter(database) {
     res.json(service.availability(parseId(req.query.doctorId), req.query.date));
   });
   router.post('/', patient, write, (req, res) => {
-    const { doctorId, startsAt, visitReason } = req.body;
-    res.status(201).json(service.book(req.session.authenticatedUserId, doctorId, startsAt, visitReason));
+    res.status(201).json(service.book(req.session.authenticatedUserId, req.body));
+  });
+  router.patch('/fee', doctor, write, (req, res) => {
+    service.setFee(req.session.authenticatedUserId, req.body.fee);
+    res.sendStatus(204);
   });
   router.get('/calendar', doctor, (req, res) => {
     res.json(service.calendar(req.session.authenticatedUserId, req.query.from, Number(req.query.days)));
@@ -50,6 +53,13 @@ export function createAppointmentRouter(database) {
       res.sendStatus(204);
     });
   }
+  router.get('/:id', (req, res) => {
+    res.json(service.detail(req.session.authenticatedUserId, parseId(req.params.id)));
+  });
+  router.get('/:id/calendar.ics', (req, res) => {
+    const file = service.calendarFile(req.session.authenticatedUserId, parseId(req.params.id));
+    res.set('Content-Disposition', 'attachment; filename="randevu.ics"').type('text/calendar').send(file);
+  });
   router.get('/:id/availability', doctor, (req, res) => {
     res.json(service.moveOptions(req.session.authenticatedUserId, parseId(req.params.id), req.query.date));
   });
@@ -61,6 +71,7 @@ export function createAppointmentRouter(database) {
   // İptal iki role de açıktır, hangi kuralın uygulanacağını veritabanındaki rol belirler.
   for (const [action, ...guards] of [
     ['cancel'], ['withdraw', patient], ['approve', doctor], ['reject', doctor], ['complete', doctor],
+    ['pay', doctor], ['unpay', doctor],
   ]) {
     router.patch('/:id/' + action, ...guards, write, (req, res) => {
       service.transition(req.session.authenticatedUserId, req.user.role, parseId(req.params.id), action, req.body.reason);
@@ -68,7 +79,7 @@ export function createAppointmentRouter(database) {
     });
   }
   router.use((error, req, res, next) => {
-    if (error instanceof AppointmentError) return res.status(error.status).json({ message: error.message });
+    if (error instanceof AppointmentError) return res.status(error.status).json({ message: error.message, code: error.code });
     return next(error);
   });
   return router;

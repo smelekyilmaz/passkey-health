@@ -2,12 +2,16 @@ export class AppointmentRepository {
   constructor(database) {
     const doctors = `
       SELECT id, COALESCE(display_name, username) AS name,
-             COALESCE(specialty, 'Genel Tıp') AS specialty
+             COALESCE(specialty, 'Genel Tıp') AS specialty, consultation_fee AS fee
       FROM users WHERE role = 'doctor'
     `;
     this.doctors = database.prepare(doctors + ' ORDER BY specialty, name, id');
     this.doctor = database.prepare(doctors + ' AND id = ?');
     this.approvalMode = database.prepare('SELECT approval_mode FROM users WHERE id = ?').pluck();
+    this.fee = database.prepare('SELECT consultation_fee FROM users WHERE id = ?').pluck();
+    this.setFee = database.prepare(`
+      UPDATE users SET consultation_fee = ?, updated_at = ? WHERE id = ? AND role = 'doctor'
+    `);
     this.busy = database.prepare(`
       SELECT starts_at FROM appointments
       WHERE doctor_id = ? AND status IN ('pending', 'scheduled') AND starts_at BETWEEN ? AND ?
@@ -41,6 +45,7 @@ export class AppointmentRepository {
     const summary = `
       SELECT a.id, a.starts_at AS startsAt, a.status, a.previous_starts_at AS previousStartsAt,
              a.closed_by AS closedBy, a.reason, a.visit_reason AS visitReason,
+             a.fee, a.paid_at AS paidAt,
              COALESCE(d.specialty, 'Genel Tıp') AS specialty
     `;
     this.patientList = database.prepare(summary + `,
@@ -53,9 +58,14 @@ export class AppointmentRepository {
       FROM appointments a JOIN users d ON d.id = a.doctor_id JOIN users p ON p.id = a.patient_id
       WHERE a.doctor_id = ? ORDER BY a.starts_at, a.id
     `);
+    this.detail = database.prepare(summary + `,
+        COALESCE(d.display_name, d.username) AS doctor, COALESCE(p.display_name, p.username) AS patient
+      FROM appointments a JOIN users d ON d.id = a.doctor_id JOIN users p ON p.id = a.patient_id
+      WHERE a.id = @id AND @userId IN (a.patient_id, a.doctor_id)
+    `);
     this.insert = database.prepare(`
-      INSERT INTO appointments (patient_id, doctor_id, starts_at, status, visit_reason, created_at, updated_at)
-      VALUES (@patientId, @doctorId, @startsAt, @status, @visitReason, @now, @now)
+      INSERT INTO appointments (patient_id, doctor_id, starts_at, status, visit_reason, fee, created_at, updated_at)
+      VALUES (@patientId, @doctorId, @startsAt, @status, @visitReason, @fee, @now, @now)
       ON CONFLICT(doctor_id, starts_at) WHERE status IN ('pending', 'scheduled') DO NOTHING
       RETURNING id, starts_at AS startsAt, status
     `);
@@ -79,6 +89,10 @@ export class AppointmentRepository {
           "doctor_id = @userId AND status = 'scheduled' AND starts_at > @now"),
         complete: update("status = 'completed'",
           "doctor_id = @userId AND status = 'scheduled' AND starts_at <= @now"),
+        pay: update('paid_at = @now',
+          "doctor_id = @userId AND status = 'completed' AND fee > 0 AND paid_at IS NULL"),
+        unpay: update('paid_at = NULL',
+          "doctor_id = @userId AND status = 'completed' AND paid_at IS NOT NULL"),
       },
     };
     this.move = update('previous_starts_at = starts_at, starts_at = @startsAt',

@@ -96,8 +96,8 @@ it('hafta sonunda da çalışır: cumartesi bugün kapalıdır, pazartesi alına
   const service = new AppointmentService(database);
   t.mock.timers.setTime(at(saturday, '10:00'));
   assert.equal(service.availability(doctor.id, saturday).closed.type, 'weekend');
-  assert.throws(() => service.book(patient.id, doctor.id, at(saturday, '11:00')), { status: 400 });
-  assert.equal(service.book(patient.id, doctor.id, at('2030-06-17')).status, 'scheduled');
+  assert.throws(() => service.book(patient.id, { doctorId: doctor.id, startsAt: at(saturday, '11:00'), expectedFee: null }), { status: 400 });
+  assert.equal(service.book(patient.id, { doctorId: doctor.id, startsAt: at('2030-06-17'), expectedFee: null }).status, 'scheduled');
 });
 
 it('kapalı saat alınamaz, taşınamaz ve açılınca yeniden alınabilir', async (t) => {

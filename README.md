@@ -28,8 +28,9 @@ Uygulama yerel üniversite demosu içindir. Gerçek hasta verisiyle kullanılmam
 - Hesap kurtarma yoktur. Tek Passkey'ini kaybeden kullanıcı hesabına giremez.
 - E-posta sahipliği ve doktorun mesleki yeterliliği doğrulanmaz.
 - Klinik takvimi yalnızca hafta sonlarını ve yedi sabit resmî tatili kapatır. Tarihi her yıl değişen dinî bayramlar ve arife günleri takvimde yoktur, doktor bu günleri kendisi kapatabilir.
+- Ödeme alınmaz ve kart bilgisi istenmez. "Ödendi" yalnızca doktorun koyduğu bir demo işaretidir. Yazdırılan fiş mali belge değildir.
 - Otomatik kayıt testlerinde başarılı doğrulama sonucu taklit edilir. Tarayıcı akışları ayrıca Chromium'da sanal doğrulayıcıyla denendi. Bunlar gerçek cihaz testi değildir.
-- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini ve oturum yönetimini içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
+- Android Chrome ile kayıt (Aşama 2) ve Chrome ile Bitwarden girişi (Aşama 3 ve 4) o günkü sürümlerde elle denendi. Randevu talebi ve onayı içeren sürüm 25 Aralık 2026'da Chrome'da gerçek Bitwarden ile denendi. Doktor takvimini, oturum yönetimini ve muayene ücretini içeren güncel sürüm gerçek Bitwarden, fiziksel cihaz veya ekran okuyucuyla denenmedi. Safari uygulamasında hiç denenmedi.
 
 ## 4. Kullanılan teknolojiler
 
@@ -53,7 +54,7 @@ scripts/demo-seed.js            Kurgusal demo doktorlarını ekler
 server.js                       Başlatma, migration ve kapanış
 src/config/                     Ortam ve WebAuthn yapılandırması
 src/controllers/                Kayıt ve giriş kontrolcüleri
-src/database/migrations/        SQL migration'ları (001–009)
+src/database/migrations/        SQL migration'ları (001–010)
 src/database/repositories/      Parametreli veri erişimi
 src/middleware/                 Origin, yetki, hız sınırı ve hata middleware'leri
 src/routes/                     API rotaları
@@ -108,7 +109,7 @@ Sunum için ayrı veritabanı kullanmak isterseniz `DATABASE_PATH=./data/demo.sq
 npm run db:migrate
 ```
 
-Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "9 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
+Komut veritabanını oluşturur ve bekleyen migration'ları uygular; güncel sürümde "10 migration" yazar. `npm start` da açılışta bekleyen migration'ları kendiliğinden uygular. İçinde veri olan bir veritabanını güncellemeden önce [yedek alın](docs/DATABASE.md#yedek-alma).
 
 ## 11. Uygulamayı çalıştırma
 
@@ -127,7 +128,7 @@ npm test
 npm audit
 ```
 
-Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 202/202 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
+Testler `.env` içindeki `SESSION_SECRET` değerini kullanır. Veritabanı olarak bellek veya geçici dosya açılır, yerel veritabanına yazılmaz. 25 Aralık 2026'da 214/214 test geçti. Ayrıntılar [test planındadır](docs/TEST_PLAN.md).
 
 ## 13. WebAuthn kayıt akışı
 
@@ -209,7 +210,8 @@ Girişten sonra `/account.html` açılır. Sayfa kişisel bilgileri yalnızca ko
 - Kayıtlar tek transaction içinde eklenir. Komut yeniden çalışınca kopya oluşmaz, mevcut kullanıcı, Passkey ve randevular değişmez.
 - Bu hesapların Passkey'i ve parolası yoktur. Bu hesaplarla giriş yapılamaz.
 - Giriş yapamadıkları için randevu taleplerini otomatik onaylarlar. Komut bu ayarı yalnızca kendi eklediği doktorlarda açar. Diğer doktorlar talepleri elle onaylar.
-- 007 migration’ından önce eklenmiş kurgusal doktorlar için migration’dan sonra komutu bir kez daha çalıştırın.
+- Komut kendi doktorlarına kurgusal muayene ücreti de yazar. Daha önce yazılmış ücreti ve diğer doktorların ücretini değiştirmez.
+- 010 migration’ından önce eklenmiş kurgusal doktorlar için migration’dan sonra komutu bir kez daha çalıştırın.
 - Veritabanı yoksa önce `npm run db:migrate` çalıştırın.
 
 Komuttan önce `data/passkey.sqlite` dosyasının yedeğini alın.
@@ -261,6 +263,9 @@ Yalnızca kurgusal demo hesapları kullanın. Genel kayıt hasta hesabı açar. 
 - Hasta, **Randevu al** ekranında bölüm, doktor, gün ve saat seçer, özeti kontrol edip talebini gönderir. Doktor elle onaylıyorsa talep "Onay bekliyor" durumunda kalır. Bölüm ve doktor adıyla arama yapabilir. Doktor kartında en yakın uygun saat görünür. **Randevularım** ekranında yaklaşan ve geçmiş kayıtlarını ayrı sekmelerde görür, geçmişi duruma göre süzer. İsterse en fazla 200 karakterlik bir randevu nedeni yazar. Nedeni yalnızca o hasta ve o doktor görür. Demoda gerçek sağlık bilgisi yazmayın. Başlamamış planlı randevusunu iptal edebilir.
 - Doktor, **Randevular** ekranında tamamlanmayı bekleyen, bugünkü, sonraki günlerdeki ve geçmiş randevularını görür. Başlangıç saati gelmiş planlı kayıtlarını tamamlayabilir. En üstteki **Onay bekleyenler** bölümünde talepleri onaylar veya reddeder. Başlamamış randevusunu iptal edebilir veya boş bir saate taşıyabilir. Ret ve iptalde isteğe bağlı kısa bir neden yazabilir, hasta bu nedeni görür. İki rolde de **Yenile** düğmesi güncel durumu getirir.
 - Doktor, **Takvim** ekranında randevularını günlük veya haftalık görür, mobilde günlük görünüm kullanılır. Randevuya tıklayınca ayrıntı ve o durumda geçerli işlemler açılır. Boş bir saati veya günün kalan saatlerini kapatıp yeniden açabilir. Bekleyen veya planlanan randevusu olan saat ve gün kapatılamaz.
+- Doktor muayene ücretini **Ayarlar → Profil** ekranında 0 ile 100.000 TL arasında tam sayı olarak belirler veya boş bırakır. Ücret doktor kartında ve onay adımında görünür. Talep gönderilirken geçerli ücret randevuya kaydedilir, sonraki değişiklik eski randevuları etkilemez. Hastanın gördüğü ücret bu sırada değiştiyse talep gönderilmez ve yeni ücret gösterilir.
+- Randevuya tıklayınca ayrıntı açılır. Ayrıntıyı yalnızca randevunun hastası ve doktoru görür. **Yazdır** sade bir fiş hazırlar, fişte nedenler yer almaz. **Takvime ekle**, planlanmış randevu için klinik adı, doktor, bölüm, tarih ve saati içeren bir `.ics` dosyası indirir.
+- Doktor, tamamlanmış ve ücreti 0’dan büyük randevuyu "Ödendi" olarak işaretler ve geri alabilir. Diğer durumda "Klinikte ödenecek" yazar. Ücretsiz, ücreti belirtilmemiş, iptal edilmiş ve reddedilmiş randevuda ödeme durumu gösterilmez.
 - Klinik cumartesi, pazar, 1 Ocak, 23 Nisan, 1 Mayıs, 19 Mayıs, 15 Temmuz, 30 Ağustos ve 29 Ekim'de kapalıdır. Randevu en fazla 60 gün sonrasına alınabilir. Bu kurallar randevu alma, onaylama, saat değiştirme ve en yakın saat hesabında sunucuda uygulanır. Kapalı günler nedeniyle birlikte görünür ve seçilemez. Kurallardan önce alınmış randevular silinmez, iptal edilebilir ve tamamlanabilir.
 - Klinik açık günlerde Türkiye saatiyle 09.00–17.00 arasında 30 dakikalık aralıklar sunar. Son başlangıç 16.30’dur. Bekleyen talep de saati dolu tutar. Ret, iptal ve geri çekmede saat tekrar açılır. Hastanın aynı başlangıç saatinde yalnızca bir bekleyen veya planlanmış randevusu olabilir. Saati geçen bekleyen talep "Süresi doldu" olarak Geçmiş sekmesinde görünür ve onaylanamaz. Kayıtlar silinmez. Hasta veya doktor adına başka bir kullanıcı işlem yapamaz.
 
@@ -271,9 +276,9 @@ Tüm uçlar doğrulanmış oturum gerektirir. Yazma istekleri aynı origin üzer
 | Yöntem ve yol | Rol | İşlem |
 | --- | --- | --- |
 | GET /api/appointments | Hasta, doktor | Kendi kayıtları ve sunucu zamanı |
-| GET /api/appointments/doctors | Hasta | Doktor adı, ID, uzmanlık, en yakın uygun saat (`nextSlot`) ve klinik tarihi |
+| GET /api/appointments/doctors | Hasta | Doktor adı, ID, uzmanlık, muayene ücreti (`fee`), en yakın uygun saat (`nextSlot`) ve klinik tarihi |
 | GET /api/appointments/availability | Hasta | `doctorId` ve `date=YYYY-MM-DD` için boş saatler (`slots`), günün bütün saatleri (`allSlots`), doktorun kapattığı saatler (`closedSlots`), günün kapalı olma nedeni (`closed`) ve 60 günlük liste (`days`) |
-| POST /api/appointments | Hasta | Sayısal `doctorId` ve listeden seçilen UTC milisaniye `startsAt`, isteğe bağlı `visitReason` ile talep. Yanıttaki `status`, `pending` veya `scheduled` olur |
+| POST /api/appointments | Hasta | Sayısal `doctorId` ve listeden seçilen UTC milisaniye `startsAt`, isteğe bağlı `visitReason` ve hastanın gördüğü ücret `expectedFee` ile talep. Kaydedilen ücret veritabanından okunur, fark varsa 409 ve `FEE_CHANGED` döner. Yanıttaki `status`, `pending` veya `scheduled` olur |
 | PATCH /api/appointments/:id/withdraw | Hasta | Boş JSON nesnesiyle talebi geri çekme |
 | PATCH /api/appointments/:id/cancel | Hasta, doktor | Planlanmış randevuyu iptal. Doktor isteğe bağlı `reason` gönderebilir |
 | PATCH /api/appointments/:id/approve | Doktor | Boş JSON nesnesiyle onay |
@@ -281,6 +286,11 @@ Tüm uçlar doğrulanmış oturum gerektirir. Yazma istekleri aynı origin üzer
 | GET /api/appointments/:id/availability | Doktor | `date` için taşınabilecek saatler, yanıt hasta uygunluğuyla aynı biçimdedir |
 | PATCH /api/appointments/:id/reschedule | Doktor | Mevcut saat `from` ve yeni saat `startsAt` ile taşıma |
 | PATCH /api/appointments/:id/complete | Doktor | Boş JSON nesnesiyle tamamlama |
+| GET /api/appointments/:id | Hasta, doktor | Kendi randevusunun ayrıntısı |
+| GET /api/appointments/:id/calendar.ics | Hasta, doktor | Kendi planlanmış ve başlamamış randevusunun takvim dosyası |
+| PATCH /api/appointments/:id/pay | Doktor | Tamamlanmış ve ücretli randevuyu ödendi olarak işaretleme |
+| PATCH /api/appointments/:id/unpay | Doktor | Ödendi işaretini geri alma |
+| PATCH /api/appointments/fee | Doktor | Kendi ücretini `fee` ile değiştirme, `null` belirtilmedi demektir |
 | GET /api/appointments/calendar | Doktor | `from=YYYY-MM-DD` ve `days=1` veya `7` için kendi takviminin kapalı gün ve saatleri |
 | PATCH /api/appointments/calendar/close | Doktor | Tek saat için `startsAt`, günün kalan saatleri için `date` ile kapatma |
 | PATCH /api/appointments/calendar/open | Doktor | Aynı alanlarla yeniden açma |
