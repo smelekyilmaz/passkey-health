@@ -32,9 +32,11 @@ it('her olay yalnızca karşı tarafa tek bildirim gönderir', async (t) => {
     ['reschedule', 2, patient, 'RESCHEDULED'],
   ];
   let visits = 0;
+  // Öğle arasına denk gelmemesi için son randevular 13.00'ten başlar.
+  const slotOf = (index) => (index < 6 ? index : index + 2);
   for (const [action, prepare, target, type, actor = doctor] of steps) {
     let id;
-    const offset = visits++;
+    const offset = slotOf(visits++);
     if (prepare) id = await book(offset);
     if (prepare === 2) await doctor.change(id, 'approve').expect(204);
     const other = target === doctor ? patient : doctor;
@@ -51,7 +53,7 @@ it('her olay yalnızca karşı tarafa tek bildirim gönderir', async (t) => {
     assert.equal(notifications[0].name, other === doctor ? 'doctor' : 'patient');
   }
   const [moved] = (await patient.notices()).notifications;
-  assert.deepEqual([moved.previousStartsAt, moved.startsAt], [startsAt + 6 * halfHour, startsAt + 12 * halfHour]);
+  assert.deepEqual([moved.previousStartsAt, moved.startsAt], [startsAt + 8 * halfHour, startsAt + 12 * halfHour]);
   for (const stranger of strangers) assert.deepEqual(await stranger.notices(), { unread: 0, notifications: [] });
   assert.equal(count(database, 'notifications'), count(database, 'appointment_events'));
 });

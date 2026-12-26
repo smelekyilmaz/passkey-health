@@ -1,4 +1,4 @@
-import { addDays, bookingClosure, bookingDates, clinicClosure, clinicDate, daySlots } from '../services/clinicCalendar.js';
+import { addDays, bookableSlots, bookingClosure, bookingDates, clinicClosure, clinicDate } from '../services/clinicCalendar.js';
 import { AppointmentEventRepository } from './repositories/appointmentEvent.repository.js';
 import { UserRepository } from './repositories/user.repository.js';
 
@@ -16,13 +16,13 @@ export const demoPatients = [
   ['demo.hasta.ipek', 'İpek Dalgakıranlı'],
 ].map(([username, displayName]) => ({ username, email: username + '@example.test', displayName }));
 
-const visitReasons = ['Kontrol (kurgusal)', 'Muayene (kurgusal)', 'Sonuç görüşmesi (kurgusal)'];
+const visitReasons = { first: ['Muayene (kurgusal)'], control: ['Kontrol (kurgusal)', 'Sonuç görüşmesi (kurgusal)'] };
 const doctorReason = 'Program değişikliği (kurgusal)';
 
-// Geçmiş randevuların eskiden yeniye sonucu: 14 tamamlanmış (4'ü ödeme bekler), 2 iptal, 1 ret.
+// Geçmiş randevuların eskiden yeniye sonucu: 14 tamamlanmış (4'ü ödeme bekler), 2 iptal, 1 ret, 1 gelmedi.
 const pastResults = [
   'paid', 'paid', 'paid', 'patientCancelled', 'paid', 'unpaid', 'paid', 'rejected', 'paid',
-  'paid', 'doctorCancelled', 'paid', 'unpaid', 'paid', 'paid', 'unpaid', 'unpaid',
+  'paid', 'doctorCancelled', 'paid', 'unpaid', 'paid', 'paid', 'noShow', 'unpaid', 'unpaid',
 ];
 // Sıra numarası pastResults içindeki tamamlanmış randevuyu gösterir.
 const scores = new Map([[1, 5], [4, 4], [8, 5], [11, 4], [14, 5]]);
@@ -105,6 +105,10 @@ function buildVisit({ result, startsAt, score }, index, now) {
     add('CANCELLED', closedBy, startsAt - day);
     return Object.assign(visit, { status: 'cancelled', closedBy, reason: closedBy === 'doctor' ? doctorReason : null });
   }
+  if (result === 'noShow') {
+    add('NO_SHOW', 'doctor', startsAt + 30 * minute);
+    return Object.assign(visit, { status: 'no_show' });
+  }
   add('COMPLETED', 'doctor', startsAt + 30 * minute);
   visit.status = 'completed';
   if (result === 'paid') {
@@ -125,9 +129,9 @@ export function seedDemoVisits(database, doctorUsername, now = Date.now()) {
   const datePatient = database.prepare('UPDATE users SET created_at = @time, updated_at = @time WHERE id = @id');
   const insertVisit = database.prepare(`
     INSERT INTO appointments (patient_id, doctor_id, starts_at, status, created_at, updated_at,
-      closed_by, reason, visit_reason, fee, paid_at)
+      closed_by, reason, visit_type, visit_reason, fee, paid_at)
     VALUES (@patientId, @doctorId, @startsAt, @status, @createdAt, @updatedAt,
-      @closedBy, @reason, @visitReason, @fee, @paidAt)
+      @closedBy, @reason, @visitType, @visitReason, @fee, @paidAt)
   `);
   const insertRating = database.prepare('INSERT INTO ratings (appointment_id, score, updated_at) VALUES (?, ?, ?)');
 
@@ -139,7 +143,7 @@ export function seedDemoVisits(database, doctorUsername, now = Date.now()) {
     }
 
     const freeSlots = (date) => {
-      const times = daySlots(date);
+      const times = bookableSlots(date);
       const busy = new Set(taken.all({ doctorId: doctor.id, from: times[0], to: times.at(-1) }));
       return times.filter((time) => !busy.has(time));
     };
@@ -153,13 +157,19 @@ export function seedDemoVisits(database, doctorUsername, now = Date.now()) {
       datePatient.run({ id, time: now - (pastDays + 10) * day });
       return id;
     });
-    const summary = { completed: 0, cancelled: 0, rejected: 0, scheduled: 0, pending: 0, paid: 0, ratings: 0 };
+    const summary = { completed: 0, cancelled: 0, rejected: 0, no_show: 0, scheduled: 0, pending: 0, paid: 0, ratings: 0 };
+    const treated = new Set();
     for (const [index, visit] of visits.entries()) {
       const { startsAt, status, closedBy, reason, paidAt, score } = visit;
+      const patientId = patientIds[index % patientIds.length];
+      // Tamamlanmış ilk muayeneden sonrakiler kontroldür.
+      const visitType = treated.has(patientId) ? 'control' : 'first';
+      if (status === 'completed') treated.add(patientId);
+      const reasons = visitReasons[visitType];
       const appointmentId = insertVisit.run({
-        patientId: patientIds[index % patientIds.length], doctorId: doctor.id, startsAt, status, closedBy, reason, paidAt,
+        patientId, visitType, doctorId: doctor.id, startsAt, status, closedBy, reason, paidAt,
         createdAt: visit.events[0].now, updatedAt: visit.events.at(-1).now,
-        visitReason: visitReasons[index % visitReasons.length], fee: doctor.fee,
+        visitReason: reasons[index % reasons.length], fee: doctor.fee,
       }).lastInsertRowid;
       for (const event of visit.events) {
         // Eski işlemler bildirim listesini doldurmaz, doktora yalnızca bekleyen talepler bildirilir.

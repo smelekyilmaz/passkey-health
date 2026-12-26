@@ -81,7 +81,7 @@ function createCalendar({ api, signal, refresh, openDetail }) {
     });
   }
 
-  function slotCell(time, closure, closedSlots) {
+  function slotCell(time, closure, closedSlots, lunch) {
     const cell = document.createElement('td');
     const visit = visitsByTime.get(time);
     const label = dateLabel.format(time);
@@ -92,6 +92,9 @@ function createCalendar({ api, signal, refresh, openDetail }) {
       parts = [element('strong', visit.patient), ' ', element('small', labels[visit.state])];
       className = visit.state;
       open = () => openDetail(visit.id);
+    } else if (lunch && !closure) {
+      parts = ['Öğle arası'];
+      className = 'closed';
     } else if (closure || closedSlots.has(time)) {
       parts = ['Kapalı'];
       className = 'closed';
@@ -115,11 +118,11 @@ function createCalendar({ api, signal, refresh, openDetail }) {
     return cell;
   }
 
-  function dayHeading({ date, closed, allSlots, closedSlots }, today) {
+  function dayHeading({ date, closed, allSlots, lunchSlots, closedSlots }, today) {
     const heading = element('th', '', date === today ? 'today' : '');
     heading.scope = 'col';
     heading.append(element('span', columnDay.format(Date.parse(date)) + (date === today ? ' · Bugün' : '')));
-    const left = allSlots.filter((time) => time > now);
+    const left = allSlots.filter((time) => time > now && !lunchSlots.includes(time));
     if (closed) heading.append(element('small', closed.reason));
     else if (left.length) {
       const isClosed = left.every((time) => closedSlots.includes(time));
@@ -146,7 +149,8 @@ function createCalendar({ api, signal, refresh, openDetail }) {
       const row = document.createElement('tr');
       const label = element('th', timeLabel.format(time));
       label.scope = 'row';
-      row.append(label, ...days.map((entry, column) => slotCell(entry.allSlots[index], entry.closed, closedTimes[column])));
+      row.append(label, ...days.map((entry, column) => slotCell(entry.allSlots[index], entry.closed, closedTimes[column],
+        entry.lunchSlots.includes(entry.allSlots[index]))));
       body.append(row);
     }
     calendarTable.replaceChildren(head, body);
@@ -197,7 +201,7 @@ function createCalendar({ api, signal, refresh, openDetail }) {
       now = data.now;
       day ||= isoDay.format(now);
       visitsByTime = new Map(data.appointments
-        .filter((item) => ['pending', 'scheduled', 'completed'].includes(item.status))
+        .filter((item) => ['pending', 'scheduled', 'completed', 'no_show'].includes(item.status))
         .map((item) => [item.startsAt, { ...item, state: visitState(item, now) }]));
       return load();
     },

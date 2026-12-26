@@ -14,6 +14,7 @@ const movementLabels = {
   CANCELLED: 'İptal edildi',
   RESCHEDULED: 'Saat değişti',
   COMPLETED: 'Tamamlandı',
+  NO_SHOW: 'Hasta gelmedi',
   PAID: 'Ödendi olarak işaretlendi',
   UNPAID: 'Ödendi işareti geri alındı',
 };
@@ -202,10 +203,10 @@ function showVisitDetail(item, { isDoctor, change, addToCalendar, saveNote, save
   const mainFields = [
     ['Randevu no', item.id], ['Hasta', item.patient], ['Bölüm', item.specialty], ['Doktor', item.doctor],
     ['Tarih', longDay.format(Date.parse(isoDay.format(item.startsAt)))], ['Saat', timeLabel.format(item.startsAt)],
-    ['Durum', labels[item.state]], ['Muayene ücreti', feeLabel(item.fee)],
+    ['Muayene türü', visitTypes[item.visitType] ?? 'Belirtilmedi'], ['Durum', labels[item.state]], ['Muayene ücreti', feeLabel(item.fee)],
   ];
-  // İptal, ret, ücretsiz ve ücreti belirtilmemiş randevuda ödeme beklenmez.
-  if (item.fee > 0 && !['cancelled', 'rejected', 'expired'].includes(item.state)) {
+  // İptal, ret, gelmedi, ücretsiz ve ücreti belirtilmemiş randevuda ödeme beklenmez.
+  if (item.fee > 0 && !['cancelled', 'rejected', 'expired', 'no_show'].includes(item.state)) {
     mainFields.push(['Ödeme durumu', item.paidAt === null ? 'Klinikte ödenecek' : 'Ödendi']);
   }
   const fields = [...mainFields];

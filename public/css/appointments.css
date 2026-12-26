@@ -66,6 +66,9 @@
 #other-day { width: auto; max-width: 100%; margin-left: 10px; }
 .day small { font-size: 11px; line-height: 1.2; font-weight: 600; text-align: center; }
 .day:disabled { background: #e8eef2; color: #53677a; border-color: transparent; }
+#visit-type { display: block; width: auto; margin-top: 6px; }
+#earliest .choice { border-color: var(--teal); }
+#visit-warning { padding: 12px; border-radius: 9px; background: #fff6dd; color: #784916; font-size: 15px; }
 #visit-reason-field { margin-top: 20px; }
 #visit-reason { margin-top: 6px; max-width: 560px; }
 #visit-reason-note { display: block; margin-top: 6px; color: var(--muted); }
@@ -107,7 +110,7 @@
 .scheduled { color: var(--blue); background: #e7f1ff; }
 .completed { color: #076350; background: var(--mint); }
 .pending, .waiting { color: #784916; background: #fff6dd; }
-.expired { color: #44586b; background: #e8eef2; }
+.expired, .no_show { color: #44586b; background: #e8eef2; }
 .cancelled, .rejected { color: var(--red); background: #ffedf2; }
 .visit div.visit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 1 0 100%; }
 .visit button { padding-inline: 14px; font-size: 14px; }
@@ -138,7 +141,7 @@
 .calendar-slot.scheduled, .calendar-slot.scheduled:hover { color: var(--blue); background: #e7f1ff; }
 .calendar-slot.completed, .calendar-slot.completed:hover { color: #076350; background: var(--mint); }
 .calendar-slot.pending, .calendar-slot.waiting, .calendar-slot.pending:hover, .calendar-slot.waiting:hover { color: #784916; background: #fff6dd; }
-.calendar-slot.expired, .calendar-slot.expired:hover { color: #44586b; background: #e8eef2; }
+.calendar-slot.expired, .calendar-slot.no_show, .calendar-slot.expired:hover, .calendar-slot.no_show:hover { color: #44586b; background: #e8eef2; }
 .calendar-slot.closed, .calendar-slot.closed:hover { color: #44586b; background: repeating-linear-gradient(135deg,#e8eef2 0 7px,#dde5eb 7px 14px); }
 .calendar-slot.free { color: var(--teal); background: white; border-color: var(--line); font-weight: 500; }
 .calendar-slot.free:hover { background: var(--mint); }
@@ -173,6 +176,10 @@ button.calendar-slot:hover { text-decoration: underline; }
 #overview-empty .empty { display: grid; justify-items: center; gap: 14px; }
 #overview-empty .empty, #month-body .empty { margin-top: 22px; padding: 38px 16px; text-align: center; }
 #month-body .empty { display: grid; justify-items: center; gap: 14px; }
+#home-next { display: grid; margin-block: 22px; }
+#home-status:not(:empty) { margin-block: 14px; font-weight: 600; }
+#home-favorites:empty { display: none; }
+#home-favorites-empty { margin-top: 10px; font-size: 15px; }
 #overview-now { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,280px),1fr)); gap: 14px; margin-block: 22px; }
 .overview-card { display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 18px; background: white; color: var(--ink); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); text-align: left; }
 .overview-card span { display: grid; gap: 2px; font-size: 15px; font-weight: 500; }
@@ -230,7 +237,7 @@ button.overview-card small { color: var(--teal); font-weight: 600; text-decorati
   .month-tools button { flex: 1; padding-inline: 6px; font-size: 14px; }
   .month-tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .month-tiles div { padding: 12px; }
-  .month-tiles div:nth-child(3) { grid-column: 1 / -1; }
+  .month-tiles div:nth-child(3):last-child { grid-column: 1 / -1; }
   .month-tiles dd { font-size: 20px; }
   #days { grid-template-columns: repeat(7,minmax(0,1fr)); gap: 5px; }
   .day { padding: 7px 0; font-size: 12px; }

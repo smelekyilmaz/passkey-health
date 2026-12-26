@@ -127,7 +127,7 @@ it('randevu detayını yalnızca hastası ve doktoru görür', async (t) => {
   await patient.book({ expectedFee: 500, visitReason: 'Gizli neden' }).expect(201);
   const expected = {
     now: startsAt - 60000, id: 1, startsAt, status: 'scheduled', previousStartsAt: null, closedBy: null, reason: null,
-    visitReason: 'Gizli neden', fee: 500, paidAt: null, specialty: 'Göz', doctor: 'doctor', patient: 'patient',
+    visitReason: 'Gizli neden', visitType: 'control', needsApproval: 0, fee: 500, paidAt: null, specialty: 'Göz', doctor: 'doctor', patient: 'patient',
     historySince: null,
     events: [['REQUESTED', 'patient'], ['APPROVED', 'system']].map(([type, actor]) => ({
       type, actor, startsAt, previousStartsAt: null, createdAt: startsAt - 60000,

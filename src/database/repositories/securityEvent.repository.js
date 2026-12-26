@@ -10,6 +10,9 @@ const SUCCESSFUL_EVENT_TYPES = new Set([
   'PASSKEY_SESSIONS_CLOSED',
 ]);
 
+// Hesap sahibine uygulama içi bildirim olarak da gösterilen olaylar.
+const NOTIFIED_EVENT_TYPES = new Set(['LOGIN_SUCCESS', 'PASSKEY_ADDED']);
+
 const FAILED_EVENT_TYPES = new Set(['REGISTER_FAILED', 'LOGIN_FAILED', 'PASSKEY_FAILED']);
 
 export const SECURITY_EVENT_TYPES = Object.freeze({
@@ -55,6 +58,7 @@ export class SecurityEventRepository {
       INSERT INTO security_events (user_id, event_type, success, created_at)
       VALUES (@userId, @eventType, @success, @createdAt)
     `);
+    this.insertNotification = database.prepare('INSERT INTO notifications (user_id, security_event_id) VALUES (?, ?)');
     this.findById = database.prepare(`
       SELECT id, user_id AS userId, event_type AS eventType,
         success, created_at AS createdAt
@@ -89,6 +93,8 @@ export class SecurityEventRepository {
       success: success ? 1 : 0,
       createdAt,
     });
+    // Olay ile bildirimi, çağıranın transaction'ı içinde birlikte yazılır.
+    if (userId !== null && NOTIFIED_EVENT_TYPES.has(eventType)) this.insertNotification.run(userId, result.lastInsertRowid);
     return mapSecurityEvent(this.findById.get(Number(result.lastInsertRowid)));
   }
 

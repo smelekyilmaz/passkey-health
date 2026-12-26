@@ -11,6 +11,9 @@ const slotList = document.querySelector('#slots');
 const availability = document.querySelector('#availability');
 const bookingSummary = document.querySelector('#booking-summary');
 const book = document.querySelector('#book');
+const visitType = document.querySelector('#visit-type');
+const earliest = document.querySelector('#earliest');
+const earliestChoice = document.querySelector('#earliest-choice');
 const visitReason = document.querySelector('#visit-reason');
 const favoriteList = document.querySelector('#favorite-list');
 const waitlistList = document.querySelector('#waitlist');
@@ -73,7 +76,9 @@ function clearBooking() {
   waitlistBox.hidden = true;
   search.value = '';
   visitReason.value = '';
-  for (const node of [favoriteList, waitlistList, otherDay, departmentList, doctorResults, doctorList, days, slotList, bookingSummary]) node.replaceChildren();
+  visitType.value = '';
+  earliest.hidden = true;
+  for (const node of [earliestChoice, favoriteList, waitlistList, otherDay, departmentList, doctorResults, doctorList, days, slotList, bookingSummary]) node.replaceChildren();
 }
 
 function createBooking({ api, patientApi, signal, submit }) {
@@ -133,7 +138,18 @@ function createBooking({ api, patientApi, signal, submit }) {
     bookingMessage.textContent = '';
     showDoctors();
     showStep(2);
-    chooseDay(value ?? (entry.nextSlot ? isoDay.format(entry.nextSlot) : today));
+    return chooseDay(value ?? (entry.nextSlot ? isoDay.format(entry.nextSlot) : today));
+  }
+
+  // Bölümdeki en erken saat doğrudan onay adımını açar. Saat bu sırada dolduysa hasta saat adımında kalır.
+  async function chooseEarliest(entry) {
+    const time = entry.nextSlot;
+    const free = await chooseDoctor(entry);
+    if (!free || doctor !== entry || step !== 2 || slot) return;
+    if (!free.includes(time)) return say('Bu saat az önce doldu. Başka bir saat seçin.', true);
+    slot = time;
+    showSummary();
+    showStep(3);
   }
 
   function say(text, failed = false) {
@@ -266,7 +282,12 @@ function createBooking({ api, patientApi, signal, submit }) {
 
   function showDoctors() {
     document.querySelector('#doctor-step-title').textContent = department + ' doktorları';
-    doctorList.replaceChildren(...doctors.filter((entry) => entry.specialty === department).map(doctorCard));
+    const choices = doctors.filter((entry) => entry.specialty === department);
+    doctorList.replaceChildren(...choices.map(doctorCard));
+    const [first] = choices.filter((entry) => entry.nextSlot).sort((a, b) => a.nextSlot - b.nextSlot);
+    earliest.hidden = !first;
+    earliestChoice.replaceChildren(...first
+      ? [choiceCard('clock', slotLabel.format(first.nextSlot), [first.name, 'Bu saati seç'], () => chooseEarliest(first))] : []);
   }
 
   function showDays() {
@@ -359,7 +380,10 @@ function createBooking({ api, patientApi, signal, submit }) {
   }
   for (const [index, button] of stepButtons.entries()) button.onclick = () => goStep(index);
   for (const button of document.querySelectorAll('.step-back')) button.onclick = () => goStep(step - 1);
-  book.onclick = () => submit({ doctorId: doctor.id, startsAt: slot, visitReason: visitReason.value, expectedFee: doctor.fee });
+  book.onclick = () => {
+    if (!visitType.reportValidity()) return;
+    submit({ doctorId: doctor.id, startsAt: slot, visitType: visitType.value, visitReason: visitReason.value, expectedFee: doctor.fee });
+  };
 
   return {
     openDoctor,

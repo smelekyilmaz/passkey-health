@@ -3,7 +3,7 @@ import { AppointmentEventRepository } from '../database/repositories/appointment
 import { WaitlistRepository } from '../database/repositories/waitlist.repository.js';
 import { createCalendarFile } from './appointmentCalendarFile.js';
 import {
-  addDays, bookingClosure, bookingDates, clinicClosure, clinicDate, daySlots,
+  addDays, bookableSlots, bookingClosure, bookingDates, clinicClosure, clinicDate, daySlots, isLunchBreak,
 } from './clinicCalendar.js';
 
 const lastClinicYear = Date.parse('9999-12-31T23:59:59.999+03:00');
@@ -19,6 +19,10 @@ function invalidTransition() {
   return new AppointmentError(409, 'Randevunun zamanı veya durumu bu işleme uygun değil.');
 }
 
+function movedMeanwhile() {
+  return new AppointmentError(409, 'Randevunun saati bu sırada değişti. Listeyi kontrol edin.');
+}
+
 function readReason(value) {
   if (value === undefined || value === null) return null;
   const reason = typeof value === 'string' ? value.trim() : null;
@@ -28,13 +32,16 @@ function readReason(value) {
   return reason || null;
 }
 
-// İşlemi yapan kişiye bildirim gitmez. Tamamlama ve ödeme yalnızca hareketlere yazılır.
+const lunchMessage = 'Klinik 12.00–13.00 arasında öğle arasındadır.';
+
+// İşlemi yapan kişiye bildirim gitmez. Tamamlama, gelmeme ve ödeme yalnızca hareketlere yazılır.
 const transitionEvents = {
   approve: { type: 'APPROVED', notifies: true },
   reject: { type: 'REJECTED', notifies: true },
   withdraw: { type: 'WITHDRAWN', notifies: true },
   cancel: { type: 'CANCELLED', notifies: true },
   complete: { type: 'COMPLETED' },
+  'no-show': { type: 'NO_SHOW' },
   pay: { type: 'PAID' },
   unpay: { type: 'UNPAID' },
 };
@@ -52,7 +59,7 @@ function freeSlots(times, busy, now) {
 
 function nextFreeSlot(openDates, busy, now) {
   for (const date of openDates) {
-    const [first] = freeSlots(daySlots(date), busy, now);
+    const [first] = freeSlots(bookableSlots(date), busy, now);
     if (first) return first;
   }
   return null;
@@ -102,12 +109,23 @@ export class AppointmentService {
       if (!busy.has(doctorId)) busy.set(doctorId, new Set());
       busy.get(doctorId).add(startsAt);
     }
-    const none = new Set();
     const openDates = bookingDates(now).filter((date) => !bookingClosure(date, now));
+    // Hastanın başka randevusuyla çakışan saat ona en yakın saat olarak önerilmez.
+    const own = patientId ? this.repo.patientBusyDay.all(patientId, now, lastClinicYear) : [];
     const doctors = this.repo.doctors.all(patientId).map((doctor) => ({
-      ...doctor, favorite: Boolean(doctor.favorite), nextSlot: nextFreeSlot(openDates, busy.get(doctor.id) ?? none, now),
+      ...doctor, favorite: Boolean(doctor.favorite), nextSlot: nextFreeSlot(openDates, new Set([...busy.get(doctor.id) ?? [], ...own]), now),
     }));
     return { today: clinicDate(now), doctors };
+  }
+
+  patientOverview(patientId) {
+    const now = Date.now();
+    const favorites = this.doctors(patientId).doctors.filter((doctor) => doctor.favorite)
+      .map(({ id, name, specialty, nextSlot }) => ({ id, name, specialty, nextSlot }));
+    return {
+      now, name: this.repo.patientName.get(patientId), next: this.repo.patientNext.get(patientId, now) ?? null,
+      ...this.repo.patientCounts.get({ patientId, now }), favorites,
+    };
   }
 
   departments() {
@@ -164,7 +182,7 @@ export class AppointmentService {
     const date = clinicDate(opened[0]);
     this.waitlist.deletePast.run(clinicDate(now));
     if (bookingClosure(date, now)) return;
-    const times = daySlots(date);
+    const times = bookableSlots(date);
     const taken = new Set([...this.repo.busy.all(doctorId, times[0], times.at(-1)),
       ...this.repo.blocks.all(doctorId, times[0], times.at(-1))]);
     const free = freeSlots(times, taken, now);
@@ -172,7 +190,7 @@ export class AppointmentService {
   }
 
   dayAvailability(doctorId, date, patientId) {
-    const times = daySlots(date);
+    const times = bookableSlots(date);
     const now = Date.now();
     if (!times.length || date < clinicDate(now)) {
       throw new AppointmentError(400, 'Bugün veya ileri bir tarih seçin.');
@@ -193,7 +211,7 @@ export class AppointmentService {
     const dates = bookingDates(now);
     const blocked = new Set(this.repo.blocks.all(doctorId, now, daySlots(dates.at(-1)).at(-1)));
     return dates.map((date) => {
-      const left = daySlots(date).filter((time) => time > now);
+      const left = bookableSlots(date).filter((time) => time > now);
       let closed = bookingClosure(date, now);
       if (!closed && !left.length) closed = { type: 'ended', reason: 'Bugünün çalışma saatleri bitti' };
       if (!closed && left.every((time) => blocked.has(time))) {
@@ -213,6 +231,7 @@ export class AppointmentService {
   // Randevu alma ve taşıma aynı kuralları aynı transaction içinde uygular.
   checkBookable(doctorId, startsAt, now) {
     this.checkSlot(startsAt, now);
+    if (isLunchBreak(startsAt)) throw new AppointmentError(400, lunchMessage + ' Başka bir saat seçin.');
     const closed = bookingClosure(clinicDate(startsAt), now);
     if (closed) throw new AppointmentError(400, closed.reason + '. Başka bir gün seçin.');
     if (this.repo.blocks.get(doctorId, startsAt, startsAt)) {
@@ -221,7 +240,10 @@ export class AppointmentService {
   }
 
   // expectedFee yalnızca hastanın gördüğü ücreti karşılaştırır, kaydedilen ücret veritabanından okunur.
-  book(patientId, { doctorId, startsAt, visitReason: visitReasonText, expectedFee }) {
+  book(patientId, { doctorId, startsAt, visitType, visitReason: visitReasonText, expectedFee }) {
+    if (!['first', 'control'].includes(visitType)) {
+      throw new AppointmentError(400, 'Muayene türünü seçin: İlk muayene veya Kontrol.');
+    }
     const visitReason = readReason(visitReasonText);
     if (expectedFee === undefined) throw new AppointmentError(400, 'Ücret bilgisi eksik. Sayfayı yenileyin.');
     return this.database.transaction(() => {
@@ -238,7 +260,7 @@ export class AppointmentService {
         throw Object.assign(error, { code: 'FEE_CHANGED' });
       }
       const status = this.repo.approvalMode.get(doctorId) === 'auto' ? 'scheduled' : 'pending';
-      const result = this.repo.insert.get({ patientId, doctorId, startsAt, status, visitReason, fee, now });
+      const result = this.repo.insert.get({ patientId, doctorId, startsAt, status, visitType, visitReason, fee, now });
       if (!result) throw new AppointmentError(409, 'Bu saat artık dolu. Başka bir saat seçin.');
       this.waitlist.deletePast.run(clinicDate(now));
       this.waitlist.leaveDay.run(patientId, doctorId, clinicDate(startsAt));
@@ -250,13 +272,18 @@ export class AppointmentService {
     }).immediate();
   }
 
-  transition(userId, role, id, action, reasonText) {
+  // from verilmişse, randevu ekranda görülen saatten başka bir saate taşındığında işlem reddedilir.
+  transition(userId, role, id, action, reasonText, from = null) {
+    if (from !== null && !Number.isSafeInteger(from)) throw new AppointmentError(400, 'Randevunun saati geçersiz.');
     const update = this.repo.transitions[role][action];
     const reason = role === 'doctor' ? readReason(reasonText) : null;
     this.database.transaction(() => {
       const now = Date.now();
-      if (action === 'approve') this.checkApproval(userId, id, now);
-      const changed = update.get({ id, userId, reason, now });
+      const owned = this.repo.owned[role].get(id, userId);
+      if (!owned) throw new AppointmentError(404, 'Randevu bulunamadı.');
+      if (from !== null && from !== owned.startsAt) throw movedMeanwhile();
+      if (action === 'approve') this.checkApproval(userId, owned, now);
+      const changed = update.get({ id, userId, reason, now, from });
       if (changed) {
         const { type, notifies } = transitionEvents[action];
         const other = role === 'doctor' ? changed.patientId : changed.doctorId;
@@ -266,53 +293,56 @@ export class AppointmentService {
         if (['reject', 'withdraw', 'cancel'].includes(action)) this.notifyOpened(changed.doctorId, [changed.startsAt], now);
         return;
       }
-      const owned = role === 'doctor' ? this.repo.doctorAppointment : this.repo.patientOwns;
-      if (!owned.get(id, userId)) throw new AppointmentError(404, 'Randevu bulunamadı.');
       throw invalidTransition();
     }).immediate();
   }
 
   // Kurallardan önce alınmış talepler silinmez, ancak kapalı güne onaylanamaz.
-  checkApproval(doctorId, id, now) {
-    const appointment = this.repo.doctorAppointment.get(id, doctorId);
-    if (appointment?.status !== 'pending' || appointment.startsAt <= now) return;
+  checkApproval(doctorId, appointment, now) {
+    if (appointment.status !== 'pending' || appointment.startsAt <= now) return;
     const closed = bookingClosure(clinicDate(appointment.startsAt), now);
     if (closed) throw new AppointmentError(409, 'Bu talep onaylanamaz. ' + closed.reason + '.');
+    if (isLunchBreak(appointment.startsAt)) throw new AppointmentError(409, 'Bu talep onaylanamaz. ' + lunchMessage);
     if (this.repo.blocks.get(doctorId, appointment.startsAt, appointment.startsAt)) {
       throw new AppointmentError(409, 'Bu talep onaylanamaz. Bu saat takviminizde kapalı.');
     }
   }
 
-  // Doktor yalnızca taşıyabileceği kendi randevusu için boş saatleri görür.
-  moveOptions(doctorId, id, date) {
-    const { patientId } = this.movable(doctorId, id, Date.now());
+  // Kullanıcı yalnızca taşıyabileceği kendi randevusu için aynı doktorun boş saatlerini görür.
+  moveOptions(userId, role, id, date) {
+    const { doctorId, patientId } = this.movable(userId, role, id, Date.now());
     return this.dayAvailability(doctorId, date, patientId);
   }
 
-  movable(doctorId, id, now) {
-    const appointment = this.repo.doctorAppointment.get(id, doctorId);
+  // Doktor planlanmış, hasta bekleyen veya planlanmış randevuyu başlamadan taşıyabilir.
+  movable(userId, role, id, now) {
+    const appointment = this.repo.owned[role].get(id, userId);
     if (!appointment) throw new AppointmentError(404, 'Randevu bulunamadı.');
-    if (appointment.status !== 'scheduled' || appointment.startsAt <= now) throw invalidTransition();
+    const allowed = role === 'patient' ? ['pending', 'scheduled'] : ['scheduled'];
+    if (!allowed.includes(appointment.status) || appointment.startsAt <= now) throw invalidTransition();
     return appointment;
   }
 
-  reschedule(doctorId, id, from, startsAt) {
+  // Hastanın seçtiği yeni saat, elle onaylayan doktorda yeniden onay bekler. Ücret ve muayene türü değişmez.
+  reschedule(userId, role, id, from, startsAt) {
     this.database.transaction(() => {
       const now = Date.now();
-      const { patientId, startsAt: current } = this.movable(doctorId, id, now);
+      const { patientId, doctorId, startsAt: current } = this.movable(userId, role, id, now);
       if (!Number.isSafeInteger(from)) throw new AppointmentError(400, 'Randevunun mevcut saati eksik.');
-      if (from !== current) {
-        throw new AppointmentError(409, 'Randevunun saati bu sırada değişti. Listeyi kontrol edin.');
-      }
+      if (from !== current) throw movedMeanwhile();
       this.checkBookable(doctorId, startsAt, now);
       if (startsAt === current) throw new AppointmentError(400, 'Mevcut saatten farklı bir saat seçin.');
       if (this.repo.busy.get(doctorId, startsAt, startsAt) || this.repo.patientBusy.get(patientId, startsAt)) {
         throw new AppointmentError(409, 'Bu saat artık dolu. Başka bir saat seçin.');
       }
-      if (!this.repo.move.get({ id, userId: doctorId, from, startsAt, now })) throw invalidTransition();
+      const automatic = this.repo.approvalMode.get(doctorId) === 'auto';
+      const status = role === 'doctor' || automatic ? 'scheduled' : 'pending';
+      if (!this.repo.move[role].get({ id, userId, from, startsAt, status, now })) throw invalidTransition();
+      const event = { appointmentId: id, startsAt, now };
       this.events.record({
-        type: 'RESCHEDULED', actor: 'doctor', appointmentId: id, startsAt, previousStartsAt: from, now, notify: patientId,
+        ...event, type: 'RESCHEDULED', actor: role, previousStartsAt: from, notify: role === 'doctor' ? patientId : doctorId,
       });
+      if (role === 'patient' && automatic) this.events.record({ ...event, type: 'APPROVED', actor: 'system' });
       const date = clinicDate(startsAt);
       this.waitlist.leaveDay.run(patientId, doctorId, date);
       // Aynı gün içinde taşıma boş saat sayısını değiştirmez.
@@ -329,7 +359,7 @@ export class AppointmentService {
       const date = addDays(from, index);
       const allSlots = daySlots(date);
       return {
-        date, closed: clinicClosure(date), allSlots,
+        date, closed: clinicClosure(date), allSlots, lunchSlots: allSlots.filter(isLunchBreak),
         closedSlots: this.repo.blocks.all(doctorId, allSlots[0], allSlots.at(-1)),
       };
     });
@@ -343,9 +373,10 @@ export class AppointmentService {
     }
     if (date === undefined) {
       this.checkSlot(startsAt, now);
+      if (isLunchBreak(startsAt)) throw new AppointmentError(400, lunchMessage + ' Bu saat zaten kapalı.');
       return [startsAt];
     }
-    const times = daySlots(date).filter((time) => time > now);
+    const times = bookableSlots(date).filter((time) => time > now);
     if (!times.length) throw new AppointmentError(400, 'Kalan saati olan bir gün seçin.');
     return times;
   }

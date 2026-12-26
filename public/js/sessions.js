@@ -56,6 +56,7 @@ function sessionRow(entry) {
 
 async function showSessions() {
   const current = ++sessionRevision;
+  loadSecurityCard();
   const { sessions } = await sessionApi();
   if (current !== sessionRevision) return;
   sessionList.replaceChildren(...sessions.map(sessionRow));

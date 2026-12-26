@@ -89,6 +89,7 @@ function loadPasskeys(csrfToken) {
     try {
       const notice = await operation();
       const { passkeys } = await api('');
+      loadSecurityCard();
       list.replaceChildren(...passkeys.map((key) => keyRow(key, passkeys.length === 1, rename, remove)));
       if (notice) showSuccess(feedback, notice);
       else feedback.textContent = '';

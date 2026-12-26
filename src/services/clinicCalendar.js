@@ -30,6 +30,15 @@ export function daySlots(date) {
   return Array.from({ length: 16 }, (_, index) => start + index * halfHour);
 }
 
+// Öğle arası 12.00–13.00. Eski randevular takvimde görünebilsin diye daySlots bu saatleri de döndürür.
+export function isLunchBreak(time) {
+  return new Date(time + clinicOffset).getUTCHours() === 12;
+}
+
+export function bookableSlots(date) {
+  return daySlots(date).filter((time) => !isLunchBreak(time));
+}
+
 export function clinicClosure(date) {
   const holiday = holidays[date.slice(5)];
   if (holiday) return { type: 'holiday', reason: 'Resmî tatil: ' + holiday };

@@ -162,6 +162,46 @@ it('liste yalnızca kendi oturumlarını ve güvenli alanları döndürür', asy
   await request(app).get('/api/auth/sessions').expect(401);
 });
 
+it('güvenlik özeti yalnızca oturum sahibinin sayılarını ve son girişini döndürür', async (t) => {
+  const { app, addUser, login, database } = await setup(t);
+  const user = addUser('one', 'first');
+  const other = addUser('two', 'foreign', 'foreign-2', 'foreign-3');
+  const mine = await login(user, 'first');
+  for (const key of ['foreign', 'foreign-2']) await login(other, key);
+  const security = async (session) => (await session.agent.get('/api/auth/security?userId=2').expect(200)).body;
+  const lastLogin = (id) => database.prepare('SELECT last_login_at FROM users WHERE id = ?').pluck().get(id);
+  assert.deepEqual(await security(mine), { lastLoginAt: lastLogin(user.id), passkeys: 1, otherSessions: 0 });
+  assert.notEqual(lastLogin(user.id), null);
+
+  const second = await login(user, 'first');
+  assert.equal((await security(mine)).otherSessions, 1);
+  assert.equal((await security(second)).otherSessions, 1);
+  await mine.send('delete', '/api/auth/sessions').expect(200);
+  assert.equal((await security(mine)).otherSessions, 0);
+  await request(app).get('/api/auth/security').expect(401);
+});
+
+it('her yeni oturum ve yeni Passkey yalnızca hesap sahibine bir bildirim yazar', async (t) => {
+  const { addUser, login, database } = await setup(t);
+  const user = addUser('one', 'first');
+  const other = addUser('two', 'foreign');
+  const mine = await login(user, 'first');
+  await login(other, 'foreign');
+  const types = async () => (await mine.agent.get('/api/notifications').expect(200)).body.notifications.map((item) => item.type);
+  assert.deepEqual(await types(), ['SESSION_OPENED']);
+  assert.equal((await login(user, 'olmayan')).status, 400);
+  assert.deepEqual(await types(), ['SESSION_OPENED']);
+
+  const grant = (await mine.approve({ action: 'add', name: 'Yedek' })).body;
+  const { body } = await mine.send('post', '/api/passkeys/register/options', grant).expect(200);
+  await mine.send('post', '/api/passkeys/register/verify', { token: body.token, response: { id: 'second' } });
+  assert.equal(database.prepare('SELECT count(*) FROM passkeys WHERE user_id = ?').pluck().get(user.id), 2);
+  assert.deepEqual(await types(), ['PASSKEY_ADDED', 'SESSION_OPENED']);
+  const { notifications: [added] } = (await mine.agent.get('/api/notifications')).body;
+  assert.deepEqual([added.name, added.appointmentId, added.startsAt], [null, null, null]);
+  assert.equal(database.prepare('SELECT count(*) FROM notifications WHERE user_id = ?').pluck().get(other.id), 1);
+});
+
 it('tek oturum kapatılır, başkasınınki ve mevcut oturum kapatılamaz', async (t) => {
   const { addUser, login, history } = await setup(t);
   const user = addUser('one', 'a');

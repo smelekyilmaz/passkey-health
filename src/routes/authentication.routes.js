@@ -41,6 +41,10 @@ export function createSessionRouter(database) {
       consultation_fee AS fee, experience_years AS experienceYears, bio
     FROM users WHERE id = ?
   `);
+  const security = database.prepare(`
+    SELECT last_login_at AS lastLoginAt, (SELECT count(*) FROM passkeys WHERE user_id = users.id) AS passkeys
+    FROM users WHERE id = ?
+  `);
   router.use(resolveUser(database));
   router.get('/security-events', requireAuth, (req, res) => {
     const history = events.findSecurityEventsByUserId(req.session.authenticatedUserId);
@@ -76,6 +80,11 @@ export function createSessionRouter(database) {
   }
   const write = [requireAuth, requestOrigin, checkCsrf];
 
+  // Yalnızca oturum sahibinin sayıları ve son giriş zamanı, güvenlik puanı veya yorumu yoktur.
+  router.get('/security', requireAuth, (req, res) => {
+    const userId = req.session.authenticatedUserId;
+    res.json({ ...security.get(userId), otherSessions: req.sessionStore.findOthers(req.sessionID, userId).length });
+  });
   router.get('/sessions', requireAuth, (req, res) => {
     res.json({ sessions: req.sessionStore.list(req.sessionID, req.session.authenticatedUserId) });
   });

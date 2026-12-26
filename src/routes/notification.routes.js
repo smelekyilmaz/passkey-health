@@ -11,6 +11,7 @@ export function createNotificationRouter(database) {
 
   // Sayfa bu ucu kendiliğinden de çağırır, bu yüzden istek oturum süresini hiçbir zaman uzatmaz.
   router.get('/', resolveUser(database, { passive: true }), requireAuth, (req, res) => {
+    if (req.user.role === 'patient') repo.remind(req.user.id, Date.now());
     const notifications = repo.notifications.all(req.user.id).map((entry) => ({ ...entry, read: Boolean(entry.read) }));
     res.json({ unread: repo.unreadCount.get(req.user.id), notifications });
   });

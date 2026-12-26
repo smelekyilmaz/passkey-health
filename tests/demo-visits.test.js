@@ -12,7 +12,7 @@ import { AppointmentEventRepository } from '../src/database/repositories/appoint
 import { PasskeyRepository } from '../src/database/repositories/passkey.repository.js';
 import { UserRepository } from '../src/database/repositories/user.repository.js';
 import { AppointmentService } from '../src/services/appointment.service.js';
-import { addDays, bookingClosure, clinicClosure, clinicDate, daySlots } from '../src/services/clinicCalendar.js';
+import { addDays, bookableSlots, bookingClosure, clinicClosure, clinicDate, daySlots } from '../src/services/clinicCalendar.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const at = (text) => Date.parse(text + '+03:00');
@@ -67,6 +67,7 @@ const expectedEvents = {
   pending: [['REQUESTED']],
   scheduled: [['REQUESTED', 'APPROVED']],
   rejected: [['REQUESTED', 'REJECTED']],
+  no_show: [['REQUESTED', 'APPROVED', 'NO_SHOW']],
   cancelled: [['REQUESTED', 'APPROVED', 'CANCELLED']],
   completed: [['REQUESTED', 'APPROVED', 'COMPLETED'], ['REQUESTED', 'APPROVED', 'COMPLETED', 'PAID']],
 };
@@ -83,11 +84,11 @@ for (const [label, now, nextDay] of [
     const { added, nextDay: nextTimes, ...counts } = seedDemoVisits(database, ' ECE ', now);
     assert.equal(added, true);
     assert.deepEqual(counts, {
-      patients: 5, completed: 14, cancelled: 2, rejected: 1, scheduled: 8, pending: 3, paid: 10, ratings: 5,
+      patients: 5, completed: 14, cancelled: 2, rejected: 1, no_show: 1, scheduled: 8, pending: 3, paid: 10, ratings: 5,
     });
     const visits = database.prepare('SELECT * FROM appointments').all();
-    assert.equal(visits.length, 28);
-    assert.equal(new Set(visits.map((visit) => visit.starts_at)).size, 28);
+    assert.equal(visits.length, 29);
+    assert.equal(new Set(visits.map((visit) => visit.starts_at)).size, 29);
 
     const today = clinicDate(now);
     const events = database.prepare('SELECT * FROM appointment_events WHERE appointment_id = ? ORDER BY id');
@@ -96,7 +97,8 @@ for (const [label, now, nextDay] of [
       assert.equal(visit.doctor_id, doctorId);
       assert.equal(visit.fee, 750);
       assert.match(visit.visit_reason, /\(kurgusal\)$/);
-      assert.ok(daySlots(date).includes(visit.starts_at));
+      assert.ok(bookableSlots(date).includes(visit.starts_at));
+      assert.ok(['first', 'control'].includes(visit.visit_type));
       assert.equal(clinicClosure(date), null);
       const active = ['pending', 'scheduled'].includes(visit.status);
       assert.equal(visit.starts_at > now, active);
@@ -111,7 +113,7 @@ for (const [label, now, nextDay] of [
       assert.equal(history.at(-1).created_at, visit.updated_at);
       for (const [index, event] of history.entries()) {
         assert.ok(event.created_at < now && (index === 0 || event.created_at > history[index - 1].created_at));
-        assert.equal(event.created_at > visit.starts_at, ['COMPLETED', 'PAID'].includes(event.event_type));
+        assert.equal(event.created_at > visit.starts_at, ['COMPLETED', 'NO_SHOW', 'PAID'].includes(event.event_type));
       }
     }
 
@@ -186,7 +188,7 @@ it('gerçek kayıtlar değişmez, dolu ve kapalı saat atlanır, temizleme verit
   database.prepare("INSERT INTO waitlist (patient_id, doctor_id, date, created_at) VALUES (?, ?, '2027-01-05', 1)")
     .run(demoId, doctorId);
 
-  assert.deepEqual(cleanDemoVisits(database), { appointments: 28, patients: 5 });
+  assert.deepEqual(cleanDemoVisits(database), { appointments: 29, patients: 5 });
   assert.deepEqual(snapshot(database), before);
   assertHealthy(database);
   assert.deepEqual(cleanDemoVisits(database), { appointments: 0, patients: 0 });
@@ -208,7 +210,7 @@ it('uygun olmayan doktor, eksik ücret veya dolu günde hiçbir kayıt yazılmaz
   database.prepare("UPDATE users SET consultation_fee = 750, approval_mode = 'auto' WHERE id = ?").run(doctorId);
   refuse('ece', /elle onaylayan/);
   database.prepare("UPDATE users SET approval_mode = 'manual' WHERE id = ?").run(doctorId);
-  for (const time of daySlots(monday).slice(3)) {
+  for (const time of bookableSlots(monday).slice(3)) {
     database.prepare('INSERT INTO doctor_blocks VALUES (?, ?, 1)').run(doctorId, time);
   }
   refuse('ece', /2026-12-28.*4 boş saat yok/);
@@ -262,9 +264,9 @@ it('komutlar yerelde çalışır, üretimde ikisi de yazmadan durur', (t) => {
 
   refuse(['ece'], /yalnızca yerel geliştirme/, production);
   refuse([], /kullanıcı adını yazın/);
-  assert.match(run(['ece']).stdout, /5 hasta[^]*14 tamamlanmış[^]*8 planlanmış, 3 onay bekleyen[^]*09:00, 09:30/);
+  assert.match(run(['ece']).stdout, /5 hasta[^]*14 tamamlanmış[^]*1 gelmedi[^]*8 planlanmış, 3 onay bekleyen[^]*09:00, 09:30/);
   assert.match(run(['ece']).stdout, /zaten var/);
   refuse(['--clean'], /yalnızca yerel geliştirme/, production);
-  assert.match(run(['--clean']).stdout, /5 kurgusal hasta, 28 randevu/);
+  assert.match(run(['--clean']).stdout, /5 kurgusal hasta, 29 randevu/);
   assert.equal(database.prepare('SELECT count(*) FROM users').pluck().get(), 1);
 });

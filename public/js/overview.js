@@ -78,8 +78,8 @@ function weekChart(weeks) {
 
 function showMonth(data) {
   monthTitle.textContent = monthLabel.format(Date.parse(data.month + '-01'));
-  if (!data.completed && !data.planned && !data.cancelled && !data.rejected) {
-    monthBody.replaceChildren(emptyState('Bu ayda tamamlanan, planlanan, iptal veya ret edilen randevu yok.'));
+  if (!data.completed && !data.planned && !data.cancelled && !data.rejected && !data.noShow) {
+    monthBody.replaceChildren(emptyState('Bu ayda tamamlanan, planlanan, iptal, ret veya gelmedi kaydı yok.'));
     return;
   }
   const counts = element('dl', '', 'month-tiles');
@@ -87,6 +87,7 @@ function showMonth(data) {
     monthTile('Tamamlanan', data.completed),
     monthTile('Planlanan', data.planned, data.waiting ? data.waiting + ' tanesi tamamlanmayı bekliyor' : ''),
     monthTile('İptal ve ret', data.cancelled + data.rejected, `${data.cancelled} iptal, ${data.rejected} ret`),
+    monthTile('Gelmedi', data.noShow),
   );
   const fees = element('dl', '', 'month-tiles');
   fees.append(

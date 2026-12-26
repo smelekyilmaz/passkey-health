@@ -88,10 +88,9 @@ it('hasta doktor işlemlerini, doktor hasta işlemini yapamaz', async (t) => {
   const { patient, doctor, database } = await manual(t);
   await patient.book().expect(201);
   const before = row(database);
-  for (const action of ['approve', 'reject', 'complete', 'reschedule']) {
+  for (const action of ['approve', 'reject', 'complete', 'no-show']) {
     await patient.change(1, action, { from: startsAt, startsAt: later, role: 'doctor' }).expect(403);
   }
-  await patient.get('/1/availability?date=' + date).expect(403);
   await doctor.change(1, 'withdraw').expect(403);
   assert.deepEqual(row(database), before);
 });
@@ -208,7 +207,7 @@ it('dolu, geçmiş, mesai dışı, aynı ve geçersiz saate taşınamaz', async 
     before.map((item) => [item.starts_at, item.status]));
 
   const { slots, allSlots } = (await doctor.get('/1/availability?date=' + date).expect(200)).body;
-  assert.equal(allSlots.length, 16);
+  assert.equal(allSlots.length, 14);
   assert.deepEqual(allSlots.filter((time) => !slots.includes(time)), [startsAt, later, later + halfHour]);
   await doctor.get('/1/availability?date=2030-06-09').expect(400);
 });

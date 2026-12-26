@@ -16,6 +16,8 @@
   <script defer src="/js/calendar.js"></script>
   <script defer src="/js/visit-detail.js"></script>
   <script defer src="/js/overview.js"></script>
+  <script defer src="/js/patient-home.js"></script>
+  <script defer src="/js/security-card.js"></script>
   <script defer src="/js/notifications.js"></script>
   <script defer src="/js/account.js"></script>
 </head>
@@ -25,6 +27,7 @@
     <a class="brand" href="/" aria-label="Passkey Health ana sayfa"><img src="/images/mark.svg" alt=""><span>Passkey <b>Health</b></span></a>
     <nav id="menu" aria-label="Ana menü" hidden>
       <a href="#ozet" id="overview-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Özet</span></a>
+      <a href="#genel-bakis" id="home-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Genel bakış</span></a>
       <a href="#randevu-al" id="booking-link"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg><span>Randevu al</span></a>
       <a href="#randevular"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span id="appointments-label">Randevular</span></a>
       <a href="#takvim" id="calendar-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg><span>Takvim</span></a>
@@ -41,12 +44,35 @@
       <p id="bell-news" class="visually-hidden" role="status"></p>
     </header>
     <div id="clinic" hidden>
+      <section id="home-view" aria-labelledby="home-title" hidden>
+        <div class="view-heading">
+          <h1 id="home-title" tabindex="-1">Genel bakış</h1>
+          <div class="heading-actions">
+            <a class="button" href="#randevu-al"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg> Randevu al</a>
+            <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
+          </div>
+        </div>
+        <p id="home-greeting"></p>
+        <p id="home-status" role="status"></p>
+        <div id="home-body" hidden>
+          <div id="home-next"></div>
+          <section class="overview-part" aria-labelledby="home-counts-title">
+            <h2 id="home-counts-title">Randevularınız</h2>
+            <dl id="home-counts" class="month-tiles"></dl>
+          </section>
+          <section class="overview-part" aria-labelledby="home-favorites-title">
+            <h2 id="home-favorites-title">Favori doktorlarınız</h2>
+            <p id="home-favorites-empty">Henüz favori doktorunuz yok. Randevu alırken doktor kartındaki yıldıza basarak ekleyebilirsiniz.</p>
+            <ul id="home-favorites" class="choices"></ul>
+          </section>
+        </div>
+      </section>
       <section id="booking-view" aria-labelledby="booking-title" hidden>
         <div class="view-heading">
           <h1 id="booking-title" tabindex="-1">Randevu al</h1>
           <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
         </div>
-        <p>Saatler Türkiye saatine göredir.</p>
+        <p>Saatler Türkiye saatine göredir. Klinik 12.00–13.00 arasında öğle arasındadır.</p>
         <div id="booking" hidden>
           <p id="booking-message" role="status"></p>
           <ol id="booking-steps" aria-label="Randevu adımları">
@@ -74,6 +100,11 @@
           </section>
           <section class="booking-step" aria-labelledby="doctor-step-title" hidden>
             <h2 id="doctor-step-title" tabindex="-1">Doktor seçin</h2>
+            <div id="earliest" hidden>
+              <h3>En erken boş saat</h3>
+              <ul id="earliest-choice" class="choices"></ul>
+              <h3>Bütün doktorlar</h3>
+            </div>
             <ul id="doctor-list" class="choices"></ul>
             <button type="button" class="secondary step-back">Geri</button>
           </section>
@@ -95,6 +126,12 @@
             <h2 id="confirm-step-title" tabindex="-1">Randevunuzu kontrol edin</h2>
             <dl id="booking-summary"></dl>
             <p class="booking-note">Ücret klinikte ödenir. Bu bir demodur, uygulama ödeme almaz ve kart bilgisi istemez.</p>
+            <label for="visit-type">Muayene türü</label>
+            <select id="visit-type" required>
+              <option value="">Seçin</option>
+              <option value="first">İlk muayene</option>
+              <option value="control">Kontrol</option>
+            </select>
             <label id="visit-reason-field" for="visit-reason">Randevu nedeni (isteğe bağlı)</label>
             <input id="visit-reason" maxlength="200" autocomplete="off" aria-describedby="visit-reason-note">
             <small id="visit-reason-note">Bu bir demodur, gerçek sağlık bilgisi yazmayın. Metni yalnızca siz ve doktorunuz görür. En fazla 200 karakter.</small>
@@ -206,6 +243,12 @@
         </form>
       </section>
       <div id="security-section" hidden>
+        <section id="security-card" class="overview-part" aria-labelledby="security-title">
+          <h2 id="security-title" tabindex="-1">Hesap güvenliği</h2>
+          <p id="security-status" role="status"></p>
+          <dl id="security-facts" class="month-tiles"></dl>
+          <p id="security-advice" hidden>Tek Passkey'iniz var. Ona erişemezseniz hesabınıza giremezsiniz. Aşağıdaki formdan yedek bir Passkey eklemeniz önerilir.</p>
+        </section>
         <section id="management" aria-labelledby="keys-title" hidden>
           <h2 id="keys-title" tabindex="-1">Giriş ve güvenlik</h2>
           <p>Hesabınıza parola yerine geçiş anahtarıyla (Passkey) girersiniz. Senkronize edilebilen bir anahtar birden fazla cihazda kullanılabilir.</p>
@@ -241,10 +284,11 @@
         <ol id="events"></ol>
       </section>
     </div>
-    <dialog id="visit-dialog" aria-labelledby="visit-question" aria-describedby="visit-detail">
+    <dialog id="visit-dialog" aria-labelledby="visit-question" aria-describedby="visit-detail visit-warning">
       <form method="dialog">
         <h2 id="visit-question"></h2>
         <p id="visit-detail"></p>
+        <p id="visit-warning" hidden></p>
         <div id="move-fields" hidden>
           <label>Yeni tarih<select id="move-day"></select></label>
           <p id="move-status" role="status"></p>

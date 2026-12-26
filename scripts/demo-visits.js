@@ -17,7 +17,7 @@ function run([argument, ...rest]) {
 
   const database = openDatabase();
   try {
-    if (!database.pragma('table_info(ratings)').length) {
+    if (!database.pragma('table_info(appointments)').some((column) => column.name === 'visit_type')) {
       throw new Error('Veritabanı güncel değil. Önce npm run db:migrate çalıştırın.');
     }
     if (argument === '--clean') {
@@ -34,7 +34,7 @@ function run([argument, ...rest]) {
     const times = result.nextDay.map((time) => format({ hour: '2-digit', minute: '2-digit' }).format(time)).join(', ');
     console.log([
       `Kurgusal örnek veri eklendi: ${result.patients} hasta.`,
-      `Geçmiş: ${result.completed} tamamlanmış (${result.paid} ödenmiş), ${result.cancelled} iptal, ${result.rejected} ret, ${result.ratings} puan.`,
+      `Geçmiş: ${result.completed} tamamlanmış (${result.paid} ödenmiş), ${result.cancelled} iptal, ${result.rejected} ret, ${result.no_show} gelmedi, ${result.ratings} puan.`,
       `Gelecek: ${result.scheduled} planlanmış, ${result.pending} onay bekleyen.`,
       `Sonraki iş günü ${format({ dateStyle: 'long' }).format(result.nextDay[0])}: ${times}.`,
     ].join('\n'));

@@ -18,6 +18,7 @@ export function createPatientRouter(database) {
       res.sendStatus(204);
     });
   }
+  router.get('/overview', (req, res) => res.json(appointments.patientOverview(req.session.authenticatedUserId)));
   router.get('/waitlist', (req, res) => {
     res.json({ entries: appointments.waitlistEntries(req.session.authenticatedUserId) });
   });

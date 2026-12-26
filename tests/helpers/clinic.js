@@ -53,13 +53,15 @@ export async function setup(t, approvalMode = 'auto') {
       .set('X-Authentication-CSRF', body.csrfToken)
       .send({ flowId: body.flowId, response: { id: username, response: { userHandle: user.webAuthnUserId } } })
       .expect(200);
+    // Giriş bildirimi kendi testinde sınanır, burada randevu bildirimlerini saymayı karıştırmasın.
+    database.prepare('DELETE FROM notifications WHERE user_id = ? AND security_event_id IS NOT NULL').run(user.id);
     const profile = await agent.get('/api/auth/profile').expect(200);
     const write = (method, path, data) => agent[method](base + path).set('Origin', origin)
       .set('X-CSRF-Token', profile.body.csrfToken).send(data);
     return {
       id: user.id,
       get: (path = '') => agent.get(base + path),
-      book: (data = {}) => write('post', '', { doctorId: doctor.id, startsAt, expectedFee: null, ...data }),
+      book: (data = {}) => write('post', '', { doctorId: doctor.id, startsAt, visitType: 'control', expectedFee: null, ...data }),
       setFee: (fee) => write('patch', '/fee', { fee }),
       close: (data) => write('patch', '/calendar/close', data),
       open: (data) => write('patch', '/calendar/open', data),

@@ -8,11 +8,14 @@ const reasonInput = document.querySelector('#reason');
 document.querySelector('#visit-back').onclick = () => visitDialog.close('');
 
 // Vazgeçilirse null, onaylanırsa girilen nedeni ve seçilen saati döndürür.
-function askVisit({ title, detail, action, danger = false, withReason = false, move }) {
+function askVisit({ title, detail, warning = '', action, danger = false, withReason = false, move }) {
   let startsAt = null;
   let revision = 0;
   document.querySelector('#visit-question').textContent = title;
   document.querySelector('#visit-detail').textContent = detail;
+  const warningText = document.querySelector('#visit-warning');
+  warningText.textContent = warning;
+  warningText.hidden = !warning;
   document.querySelector('#reason-field').hidden = !withReason;
   document.querySelector('#move-fields').hidden = !move;
   visitProceed.textContent = action;

@@ -80,12 +80,13 @@ export class DoctorPanelService {
   // Ücretler yalnızca tamamlanan randevulardan toplanır, planlanan randevu henüz alacak değildir.
   monthSummary(doctorId, month, now) {
     const summary = {
-      month, completed: 0, planned: 0, waiting: 0, cancelled: 0, rejected: 0,
+      month, completed: 0, planned: 0, waiting: 0, cancelled: 0, rejected: 0, noShow: 0,
       paidTotal: 0, unpaidTotal: 0, withoutFee: 0, weeks: monthWeeks(month),
     };
     const visits = this.repo.month.all(doctorId, dayStart(month + '-01'), dayStart(nextMonth(month) + '-01'));
     for (const { startsAt, status, fee, paid } of visits) {
       if (status === 'cancelled' || status === 'rejected') summary[status] += 1;
+      if (status === 'no_show') summary.noShow += 1;
       if (status === 'scheduled') {
         summary.planned += 1;
         if (startsAt <= now) summary.waiting += 1;

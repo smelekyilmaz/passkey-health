@@ -12,6 +12,8 @@ const noticeTexts = {
     BOOKED: 'Yeni randevu',
     WITHDRAWN: 'Hasta talebini geri çekti',
     CANCELLED: 'Hasta randevuyu iptal etti',
+    RESCHEDULED: 'Hasta randevunun saatini değiştirdi',
+    RESCHEDULE_REQUESTED: 'Hasta saati değiştirdi, onayınızı bekliyor',
   },
   patient: {
     APPROVED: 'Randevu talebiniz onaylandı',
@@ -19,7 +21,13 @@ const noticeTexts = {
     CANCELLED: 'Doktor randevunuzu iptal etti',
     RESCHEDULED: 'Randevunuzun saati değişti',
     SLOT_OPENED: 'Beklediğiniz günde yer açıldı',
+    REMINDER: 'Randevu hatırlatması',
   },
+};
+// Randevuya bağlı olmayan hesap bildirimleri iki rolde de aynıdır.
+const accountNoticeTexts = {
+  SESSION_OPENED: 'Hesabınızda yeni oturum açıldı',
+  PASSKEY_ADDED: 'Hesabınıza yeni Passkey eklendi',
 };
 let noticeCsrf;
 let noticeRequest;
@@ -40,12 +48,14 @@ function showUnread(unread) {
 
 function noticeRow(item) {
   const row = element('li', '', item.read ? '' : 'unread');
-  const title = noticeTexts[accountRole][item.type] || 'Randevu güncellendi';
-  const time = item.date ? longDay.format(Date.parse(item.date)) : dateLabel.format(item.startsAt);
+  const accountTitle = accountNoticeTexts[item.type];
+  const title = accountTitle || noticeTexts[accountRole][item.type] || 'Randevu güncellendi';
+  const detail = accountTitle ? 'Bu siz değilseniz Giriş ve güvenlik bölümünü kontrol edin.'
+    : item.name + ' · ' + (item.date ? longDay.format(Date.parse(item.date)) : dateLabel.format(item.startsAt));
   const open = element('button', '', 'notification-open');
   open.type = 'button';
   open.dataset.key = 'open-' + item.id;
-  open.append(element('strong', title), element('span', item.name + ' · ' + time));
+  open.append(element('strong', title), element('span', detail));
   if (item.previousStartsAt) open.append(element('span', 'Eski saat: ' + dateLabel.format(item.previousStartsAt)));
   if (item.date) open.append(element('span', 'Saat size ayrılmadı, ilk alan alır.'));
   open.append(element('small', (item.read ? '' : 'Okunmadı · ') + dateLabel.format(item.createdAt)));
@@ -55,7 +65,7 @@ function noticeRow(item) {
     const read = element('button', 'Okundu', 'secondary');
     read.type = 'button';
     read.dataset.key = 'read-' + item.id;
-    read.setAttribute('aria-label', 'Okundu yap · ' + title + ' · ' + item.name + ' · ' + time);
+    read.setAttribute('aria-label', 'Okundu yap · ' + title + ' · ' + (accountTitle ? dateLabel.format(item.createdAt) : detail));
     read.onclick = () => changeNotices('/' + item.id + '/read', {});
     row.append(read);
   }
@@ -128,7 +138,11 @@ async function openNotice(item) {
   noticeStatus.textContent = 'Açılıyor…';
   try {
     if (!item.read) await writeNotices('/' + item.id + '/read', {});
-    if (item.type === 'SLOT_OPENED') {
+    if (accountNoticeTexts[item.type]) {
+      noticePanel.close();
+      history.pushState(null, '', '#guvenlik');
+      showPanel(true);
+    } else if (item.type === 'SLOT_OPENED') {
       openBooking(item.doctorId, item.date);
       noticePanel.close();
       focusBooking();

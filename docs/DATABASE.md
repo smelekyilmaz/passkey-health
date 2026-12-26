@@ -33,6 +33,7 @@ SQLite, tek makineli dönem projesinde ayrı bir DB sunucusu gerektirmeden kalı
 | 011 | `appointment_events` ve `notifications` |
 | 012 | `doctor_notes` |
 | 013 | Doktor tanıtımı, `favorites`, `waitlist`, `ratings` ve bekleme listesi bildirimi |
+| 014 | "Gelmedi" durumu, muayene türü, hastanın saat değiştirmesi, hatırlatma ve hesap bildirimleri |
 
 ### Yedek alma
 
@@ -94,6 +95,7 @@ erDiagram
         TEXT visit_reason
         INTEGER fee
         INTEGER paid_at
+        TEXT visit_type
     }
     APPOINTMENT_EVENTS {
         INTEGER id PK
@@ -112,6 +114,9 @@ erDiagram
         TEXT open_date
         INTEGER created_at
         INTEGER read_at
+        INTEGER appointment_id FK
+        INTEGER starts_at
+        INTEGER security_event_id FK, UK
     }
     RATINGS {
         INTEGER appointment_id PK, FK
@@ -240,9 +245,11 @@ Süresi dolan talep ayrı bir durum olarak saklanmaz. `pending` kaydın başlang
 
 010 migration’ı `fee` ve `paid_at` sütunlarını ekler. `fee`, talep anında doktorun ücretinden aynı transaction içinde kopyalanır, 0–100000 TL’dir ve null belirtilmedi demektir. `paid_at`, doktorun ödendi işaretinin zamanıdır. `CHECK` kısıtı bu işarete yalnızca tamamlanmış ve ücreti 0’dan büyük randevuda izin verir. Eski doktor ve randevularda üç sütun da null kalır.
 
+014 migration’ı durum kısıtına `no_show` değerini ve `visit_type` sütununu (`first`, `control`) ekler. Eski randevularda `visit_type` null kalır ve "Belirtilmedi" gösterilir. SQLite `CHECK` kısıtını değiştiremediği için `appointments` ve ona bağlı `appointment_events`, `notifications`, `doctor_notes` ve `ratings` tabloları aynı transaction içinde yeniden kurulur. Kayıtlar kimlikleriyle taşınır, indeksler yeniden oluşturulur.
+
 ### `appointment_events` ve `notifications`
 
-011 migration’ı iki tabloyu boş ekler. `appointment_events`, randevudaki her değişikliği türü, yapan rolü (`patient`, `doctor`, `system`), o andaki randevu saati ve zamanıyla tutar. Türler: `REQUESTED`, `APPROVED`, `REJECTED`, `WITHDRAWN`, `CANCELLED`, `RESCHEDULED`, `COMPLETED`, `PAID`, `UNPAID`. `CHECK` kısıtı tür ve rol eşleşmesini denetler. `previous_starts_at` yalnızca saat değişikliğinde doludur. Otomatik onay `system` rolüyle yazılır.
+011 migration’ı iki tabloyu boş ekler. `appointment_events`, randevudaki her değişikliği türü, yapan rolü (`patient`, `doctor`, `system`), o andaki randevu saati ve zamanıyla tutar. Türler: `REQUESTED`, `APPROVED`, `REJECTED`, `WITHDRAWN`, `CANCELLED`, `RESCHEDULED`, `COMPLETED`, `PAID`, `UNPAID`. 014 migration’ı `NO_SHOW` türünü ekler ve `RESCHEDULED` hareketinde hasta rolüne izin verir. `CHECK` kısıtı tür ve rol eşleşmesini denetler. `previous_starts_at` yalnızca saat değişikliğinde doludur. Otomatik onay `system` rolüyle yazılır.
 
 `notifications` metin saklamaz, hareketi ve alıcısını gösterir. `event_id` benzersizdir, bu yüzden bir hareket en fazla bir kişiye bildirilir. `read_at` null ise bildirim okunmamıştır. Randevu değişikliği, hareketi ve bildirimi aynı IMMEDIATE transaction içinde yazılır.
 
@@ -257,6 +264,8 @@ Eski randevular için kayıt üretilmez. İlk hareketi `REQUESTED` olmayan rande
 013 migration’ı üç tabloyu boş ekler. `favorites` hasta ve doktor çiftini bir kez tutar. `waitlist` hasta, doktor ve Türkiye takvimindeki günü (`YYYY-AA-GG`) bir kez tutar. Randevu alınınca veya randevu o güne taşınınca kayıt silinir, geçmiş günler listede gösterilmez ve sonraki randevu veya bekleme işleminde temizlenir. `ratings` randevu başına 1–5 arası tek puan tutar. Yalnızca tamamlanmış randevunun puanlanabilmesi ve listeye giriş koşulları serviste, aynı IMMEDIATE transaction içinde denetlenir.
 
 Bekleme listesi bildiriminin randevusu olmadığı için `notifications` tablosu aynı transaction içinde yeniden kurulur, eski bildirimler kimlikleri ve okundu zamanlarıyla taşınır. `CHECK` kısıtı bir bildirimin ya bir harekete (`event_id`) ya da bir doktor ve güne (`doctor_id`, `open_date`, `created_at`) bağlı olmasını sağlar.
+
+014 migration’ı iki tür daha ekler. Hatırlatma `appointment_id`, `open_date`, `starts_at` ve `created_at` ile tutulur, `UNIQUE (appointment_id, open_date)` aynı gün için ikinci hatırlatmayı engeller. Hesap bildirimi `security_event_id` ile bir `LOGIN_SUCCESS` veya `PASSKEY_ADDED` olayına bağlanır. Bir bildirim bu dört kaynaktan yalnızca birini gösterir.
 
 ### `doctor_blocks`
 
@@ -296,9 +305,9 @@ Olay türleri: `REGISTER_SUCCESS`, `REGISTER_FAILED`, `LOGIN_SUCCESS`, `LOGIN_FA
 
 - `UserRepository`: create/find by ID/username/email/WebAuthn user ID ve `last_login_at` güncelleme. Kullanıcı adı ve e-posta trim edilip JavaScript `toLowerCase()` ile normalize edilir.
 - `PasskeyRepository`: credential oluşturma, teknik credential sorgusu, güvenli Passkey özeti, sayım, kullanım güncelleme, sahiplik kontrollü ad değiştirme/kaldırma.
-- `SecurityEventRepository`: olay türü-success tutarlılığını doğrulayarak kayıt ve kullanıcıya göre en yeni önce, 1-100 limitli liste.
+- `SecurityEventRepository`: olay türü-success tutarlılığını doğrulayarak kayıt ve kullanıcıya göre en yeni önce, 1-100 limitli liste. Giriş ve yeni Passkey olaylarında hesap sahibinin bildirimini de yazar.
 - `AppointmentRepository`: doktor listesi, dolu saatler, kapalı saatler, randevu talebi ekleme ve sahiplik, durum ve zaman koşullu geçişler.
-- `AppointmentEventRepository`: hareket ve bildirim yazma, randevu geçmişi, kullanıcının bildirim listesi ve okundu işaretleri.
+- `AppointmentEventRepository`: hareket, bildirim ve hatırlatma yazma, randevu geçmişi, kullanıcının bildirim listesi ve okundu işaretleri.
 - `DoctorPanelRepository`: doktorun günü, ay kayıtları, hastanın aynı doktorla önceki randevuları ve doktor notu.
 - `WaitlistRepository`: bekleme kaydı, geçmiş kayıtların temizliği ve yer açıldı bildirimi.
 - `DoctorInviteRepository`: davet üretme, geçerlilik denetimi ve tek kullanımlık tüketim.

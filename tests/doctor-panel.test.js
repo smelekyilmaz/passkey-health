@@ -75,12 +75,13 @@ it('sayılar ve ücret toplamları duruma göre ayrılır, belirtilmemiş ücret
   add('2030-06-13T09:00', 'cancelled', 9000);
   add('2030-06-13T10:00', 'cancelled', 9000);
   add('2030-06-14T09:00', 'rejected', 9000);
+  add('2030-06-05T11:00', 'no_show', 9000);
   add('2030-06-17T09:00', 'pending', 9000);
   add('2030-06-07T09:00', 'pending', 9000);
   const { body } = await doctor.raw(summary).expect(200).expect('Cache-Control', 'no-store');
   const { weeks, ...month } = body.month;
   assert.deepEqual(month, {
-    month: '2030-06', completed: 6, planned: 3, waiting: 1, cancelled: 2, rejected: 1,
+    month: '2030-06', completed: 6, planned: 3, waiting: 1, cancelled: 2, rejected: 1, noShow: 1,
     paidTotal: 750, unpaidTotal: 700, withoutFee: 2,
   });
   assert.deepEqual(weeks.map((week) => week.count), [0, 7, 2, 0, 0]);

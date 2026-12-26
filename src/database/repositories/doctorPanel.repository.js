@@ -16,7 +16,7 @@ export class DoctorPanelRepository {
       SELECT a.id, a.starts_at AS startsAt, a.status, ${patient}
       FROM appointments a JOIN users p ON p.id = a.patient_id
       WHERE a.doctor_id = @doctorId AND a.starts_at >= @from AND a.starts_at < @to
-        AND (a.status IN ('scheduled', 'completed') OR (a.status = 'pending' AND a.starts_at > @now))
+        AND (a.status IN ('scheduled', 'completed', 'no_show') OR (a.status = 'pending' AND a.starts_at > @now))
       ORDER BY a.starts_at, a.id
     `);
     this.month = database.prepare(`

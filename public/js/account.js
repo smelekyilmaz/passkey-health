@@ -15,6 +15,7 @@ async function loadAccount() {
     accountRole = user.role;
     const isDoctor = accountRole === 'doctor';
     document.querySelector('#overview-link').hidden = !isDoctor;
+    document.querySelector('#home-link').hidden = isDoctor;
     document.querySelector('#booking-link').hidden = isDoctor;
     document.querySelector('#calendar-link').hidden = !isDoctor;
     document.querySelector('#appointments-label').textContent = isDoctor ? 'Randevular' : 'Randevularım';
@@ -88,10 +89,11 @@ const introForm = document.querySelector('#intro-form');
 const experienceInput = document.querySelector('#experience');
 const bioInput = document.querySelector('#bio');
 const introFeedback = document.querySelector('#intro-feedback');
-const views = [...document.querySelectorAll('#overview-view, #booking-view, #appointments-view, #calendar-view, #settings-view')];
+const views = [...document.querySelectorAll('#overview-view, #home-view, #booking-view, #appointments-view, #calendar-view, #settings-view')];
 const settingsSections = [...document.querySelectorAll('#profile-section, #security-section, #history-section')];
 const routes = {
   '#ozet': { view: 'overview-view', role: 'doctor' },
+  '#genel-bakis': { view: 'home-view', role: 'patient' },
   '#randevu-al': { view: 'booking-view', role: 'patient' },
   '#randevular': { view: 'appointments-view' },
   '#takvim': { view: 'calendar-view', role: 'doctor' },
@@ -182,7 +184,7 @@ function markCurrent(links, hash) {
 function showPanel(focus) {
   let hash = oldRoutes[location.hash] || location.hash;
   if (!Object.hasOwn(routes, hash) || (routes[hash].role && routes[hash].role !== accountRole)) {
-    hash = accountRole === 'doctor' ? '#ozet' : '#randevular';
+    hash = accountRole === 'doctor' ? '#ozet' : '#genel-bakis';
   }
   if (hash !== location.hash) history.replaceState(null, '', hash);
   const route = routes[hash];

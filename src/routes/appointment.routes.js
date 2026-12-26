@@ -65,21 +65,22 @@ export function createAppointmentRouter(database) {
     const file = service.calendarFile(req.session.authenticatedUserId, parseId(req.params.id));
     res.set('Content-Disposition', 'attachment; filename="randevu.ics"').type('text/calendar').send(file);
   });
-  router.get('/:id/availability', doctor, (req, res) => {
-    res.json(service.moveOptions(req.session.authenticatedUserId, parseId(req.params.id), req.query.date));
+  // Taşıma ve iptal iki role de açıktır, hangi kuralın uygulanacağını veritabanındaki rol belirler.
+  router.get('/:id/availability', (req, res) => {
+    res.json(service.moveOptions(req.session.authenticatedUserId, req.user.role, parseId(req.params.id), req.query.date));
   });
-  router.patch('/:id/reschedule', doctor, write, (req, res) => {
+  router.patch('/:id/reschedule', write, (req, res) => {
     const { from, startsAt } = req.body;
-    service.reschedule(req.session.authenticatedUserId, parseId(req.params.id), from, startsAt);
+    service.reschedule(req.session.authenticatedUserId, req.user.role, parseId(req.params.id), from, startsAt);
     res.sendStatus(204);
   });
-  // İptal iki role de açıktır, hangi kuralın uygulanacağını veritabanındaki rol belirler.
   for (const [action, ...guards] of [
     ['cancel'], ['withdraw', patient], ['approve', doctor], ['reject', doctor], ['complete', doctor],
-    ['pay', doctor], ['unpay', doctor],
+    ['no-show', doctor],    ['pay', doctor], ['unpay', doctor],
   ]) {
     router.patch('/:id/' + action, ...guards, write, (req, res) => {
-      service.transition(req.session.authenticatedUserId, req.user.role, parseId(req.params.id), action, req.body.reason);
+      service.transition(req.session.authenticatedUserId, req.user.role, parseId(req.params.id), action,
+        req.body.reason, req.body.from);
       res.sendStatus(204);
     });
   }

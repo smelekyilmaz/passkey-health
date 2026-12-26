@@ -96,8 +96,8 @@ it('hafta sonunda da çalışır: cumartesi bugün kapalıdır, pazartesi alına
   const service = new AppointmentService(database);
   t.mock.timers.setTime(at(saturday, '10:00'));
   assert.equal(service.availability(doctor.id, saturday).closed.type, 'weekend');
-  assert.throws(() => service.book(patient.id, { doctorId: doctor.id, startsAt: at(saturday, '11:00'), expectedFee: null }), { status: 400 });
-  assert.equal(service.book(patient.id, { doctorId: doctor.id, startsAt: at('2030-06-17'), expectedFee: null }).status, 'scheduled');
+  assert.throws(() => service.book(patient.id, { doctorId: doctor.id, startsAt: at(saturday, '11:00'), visitType: 'first', expectedFee: null }), { status: 400 });
+  assert.equal(service.book(patient.id, { doctorId: doctor.id, startsAt: at('2030-06-17'), visitType: 'first', expectedFee: null }).status, 'scheduled');
 });
 
 it('kapalı saat alınamaz, taşınamaz ve açılınca yeniden alınabilir', async (t) => {
@@ -127,13 +127,13 @@ it('tam gün kapatma kalan saatleri kapatır, gün nedeniyle görünür ve yenid
   const { patient, doctor, database } = await setup(t);
   await doctor.close({ startsAt: at('2030-06-11', '10:00') }).expect(204);
   await doctor.close({ date: '2030-06-11' }).expect(204);
-  assert.equal(blocks(database).length, 16);
+  assert.equal(blocks(database).length, 14);
   const { body } = await patient.get(`/availability?doctorId=${doctor.id}&date=2030-06-11`).expect(200);
   assert.equal(body.closed.type, 'doctor');
-  await patient.book({ startsAt: at('2030-06-11', '12:00') }).expect(409);
+  await patient.book({ startsAt: at('2030-06-11', '13:00') }).expect(409);
   await doctor.open({ date: '2030-06-11' }).expect(204);
   assert.equal(blocks(database).length, 0);
-  await patient.book({ startsAt: at('2030-06-11', '12:00') }).expect(201);
+  await patient.book({ startsAt: at('2030-06-11', '13:00') }).expect(201);
 });
 
 it('bekleyen veya planlanan randevusu olan saat ve gün kapatılamaz', async (t) => {
@@ -148,7 +148,7 @@ it('bekleyen veya planlanan randevusu olan saat ve gün kapatılamaz', async (t)
       await doctor.change(1, mode === 'manual' ? 'reject' : 'cancel').expect(204);
       await doctor.close({ startsAt }).expect(204);
       await doctor.close({ date }).expect(204);
-      assert.equal(blocks(database).length, 16);
+      assert.equal(blocks(database).length, 14);
     });
   }
 });

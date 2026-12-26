@@ -14,7 +14,9 @@ const labels = {
   cancelled: 'İptal edildi',
   rejected: 'Reddedildi',
   expired: 'Süresi doldu',
+  no_show: 'Gelmedi',
 };
+const visitTypes = { first: 'İlk muayene', control: 'Kontrol' };
 const tabs = [...document.querySelectorAll('#visit-tabs [role=tab]')];
 const statusField = document.querySelector('#status-field');
 const statusFilter = document.querySelector('#status-filter');
@@ -81,7 +83,7 @@ function showSummary({ appointments, now }, lists, isDoctor) {
 }
 
 function visitNotes(item, isDoctor) {
-  const notes = [];
+  const notes = ['Muayene türü: ' + (visitTypes[item.visitType] ?? 'Belirtilmedi')];
   if (item.previousStartsAt) {
     notes.push('Saat değişti. Eski: ' + dateLabel.format(item.previousStartsAt)
       + ' · Yeni: ' + dateLabel.format(item.startsAt));
@@ -101,16 +103,17 @@ const visitActions = {
   doctor: {
     pending: [['approve', 'Onayla'], ['reject', 'Reddet', 'danger']],
     scheduled: [['reschedule', 'Saati değiştir', 'secondary'], ['cancel', 'İptal et', 'danger']],
-    waiting: [['complete', 'Tamamlandı olarak işaretle']],
+    waiting: [['complete', 'Tamamlandı olarak işaretle'], ['no-show', 'Gelmedi', 'secondary']],
   },
   patient: {
-    pending: [['withdraw', 'Talebi geri çek', 'danger']],
-    scheduled: [['cancel', 'İptal et', 'danger']],
+    pending: [['reschedule', 'Saati değiştir', 'secondary'], ['withdraw', 'Talebi geri çek', 'danger']],
+    scheduled: [['reschedule', 'Saati değiştir', 'secondary'], ['cancel', 'İptal et', 'danger']],
     completed: [['rate', 'Puan ver', 'secondary'], repeatVisit],
     waiting: [repeatVisit],
     cancelled: [repeatVisit],
     rejected: [repeatVisit],
     expired: [repeatVisit],
+    no_show: [repeatVisit],
   },
 };
 
@@ -201,7 +204,7 @@ function showVisits(lists, isDoctor, handlers) {
   }
 
   if (!lists.past.length) {
-    visits.replaceChildren(emptyState('Geçmiş randevunuz yok. Tamamlanan, iptal edilen ve reddedilen randevular burada görünür.', bookingLink()));
+    visits.replaceChildren(emptyState('Geçmiş randevunuz yok. Tamamlanan, iptal edilen, reddedilen ve gelinmeyen randevular burada görünür.', bookingLink()));
     return;
   }
   const records = lists.past.filter((item) => !statusFilter.value || item.state === statusFilter.value);
@@ -231,7 +234,7 @@ function loadAppointments(role, csrfToken) {
   document.querySelector('#appointments-title').textContent = isDoctor ? 'Randevular' : 'Randevularım';
   document.querySelector('#new-appointment').hidden = isDoctor;
   statusFilter.replaceChildren(new Option('Tümü', ''));
-  for (const state of ['completed', 'cancelled', 'rejected', 'expired', ...isDoctor ? [] : ['waiting']]) {
+  for (const state of ['completed', 'no_show', 'cancelled', 'rejected', 'expired', ...isDoctor ? [] : ['waiting']]) {
     statusFilter.add(new Option(labels[state], state));
   }
 
@@ -276,7 +279,7 @@ function loadAppointments(role, csrfToken) {
   });
   wizard?.reset();
   const calendar = isDoctor ? createCalendar({ api, signal, refresh, openDetail }) : null;
-  const overview = isDoctor ? createOverview({ api: doctorApi, signal, openDetail, showRequests }) : null;
+  const overview = isDoctor ? createOverview({ api: doctorApi, signal, openDetail, showRequests }) : createHome({ api: patientApi, signal, openDetail });
 
   async function refresh(operation) {
     if (clinic.inert) return;
@@ -318,6 +321,7 @@ function loadAppointments(role, csrfToken) {
   const dialogs = {
     reject: { title: 'Talep reddedilsin mi?', action: 'Talebi reddet', danger: true, withReason: true },
     complete: { title: 'Randevu tamamlandı mı?', action: 'Tamamlandı' },
+    'no-show': { title: 'Hasta gelmedi mi?', action: 'Gelmedi olarak işaretle', danger: true, warning: 'Bu işaret geri alınamaz. Randevu ücret toplamına girmez ve puanlanamaz.' },
     withdraw: { title: 'Talep geri çekilsin mi?', action: 'Talebi geri çek', danger: true },
     cancel: { title: 'Randevu iptal edilsin mi?', action: 'Randevuyu iptal et', danger: true, withReason: isDoctor },
     reschedule: { title: 'Randevunun saatini değiştir', action: 'Saati değiştir' },
@@ -326,6 +330,7 @@ function loadAppointments(role, csrfToken) {
     approve: 'Talep onaylandı.',
     reject: 'Talep reddedildi.',
     complete: 'Randevu tamamlandı.',
+    'no-show': 'Randevu gelmedi olarak işaretlendi.',
     withdraw: 'Talep geri çekildi.',
     cancel: 'Randevu iptal edildi.',
     reschedule: 'Randevunun saati değiştirildi.',
@@ -337,11 +342,13 @@ function loadAppointments(role, csrfToken) {
     if (action === 'rate') return openDetail(item.id);
     if (action === 'repeat') return openBooking(item.doctorId);
     const path = '/' + item.id;
+    const needsApproval = !isDoctor && action === 'reschedule' && Boolean(item.needsApproval);
     let answer = {};
     if (dialogs[action]) {
       answer = await askVisit({
         ...dialogs[action],
         detail: description,
+        ...needsApproval && { warning: 'Doktorunuz talepleri kendisi onaylıyor. Saati değiştirirseniz randevunuz yeniden "Onay bekliyor" olur ve şu anki saatiniz boşalır. Yeni saat reddedilirse eski saat geri gelmez.' },
         move: action === 'reschedule' && {
           from: item.startsAt,
           load: (value) => api(path + '/availability?' + new URLSearchParams({ date: value })),
@@ -350,11 +357,11 @@ function loadAppointments(role, csrfToken) {
       if (!answer || signal.aborted) return;
     }
     refresh(async () => {
-      const body = {};
+      const body = { from: item.startsAt };
       if (dialogs[action]?.withReason) body.reason = answer.reason;
-      if (action === 'reschedule') Object.assign(body, { from: item.startsAt, startsAt: answer.startsAt });
+      if (action === 'reschedule') body.startsAt = answer.startsAt;
       await api(path + '/' + action, 'PATCH', body);
-      return results[action];
+      return needsApproval ? 'Saat değiştirildi. Doktorun onayı bekleniyor.' : results[action];
     });
   }
 
@@ -465,4 +472,5 @@ window.addEventListener('pagehide', () => {
   clearBooking();
   clearCalendar();
   clearOverview();
+  clearHome();
 });

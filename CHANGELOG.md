@@ -152,3 +152,7 @@ Hasta doktorları favorilerine ekler, geçmiş randevusundan aynı doktorun saat
 ## Sunum için örnek veri — 26 Aralık 2026
 
 `npm run demo:visits -- <doktor kullanıcı adı>` komutu 5 kurgusal hasta ve verilen doktor için 28 kurgusal randevu ekler: 14 tamamlanmış, 2 iptal, 1 ret, 8 planlanmış ve 3 onay bekleyen. Tamamlananların 5'ine kurgusal puan yazılır. Kayıtlar klinik kurallarına uyar ve tek transaction içinde eklenir. Ücret boşsa veya ortam üretimse komut yazmadan durur, yeniden çalışınca kopya oluşmaz. `npm run demo:visits:clean` yalnızca bu hastaları ve onlara ait kayıtları siler. Migration gerekmedi. 11 test eklendi, 267/267 test geçti.
+
+## Randevu kuralları ve hasta ana ekranı — 26 Aralık 2026
+
+Hasta girişinde Genel bakış ekranı açılır. Hasta bekleyen veya planlanmış randevusunu aynı doktorun boş saatine taşıyabilir, elle onaylayan doktorda randevu yeniden onay bekler ve bu önceden söylenir. Randevu isterken İlk muayene veya Kontrol seçilir. Klinik 12.00–13.00 arasında öğle arasındadır, önceden alınmış randevular korunur. Doktor başlamış randevuyu "Gelmedi" yapabilir. Bölüm seçilince en erken boş saat öne çıkar. Ertesi gün randevusu olan hastaya tek hatırlatma, yeni oturum ve yeni Passkey için hesap sahibine bildirim gider. Ayarlar'a Hesap güvenliği kartı eklendi. Hasta saati değiştirdikten sonra doktor talebi eski saatle onaylayamaz. Migration 014 beş tabloyu eski kayıtları koruyarak yeniler. `demo:visits` öğle arasını atlar, muayene türü ve 1 "Gelmedi" kaydı yazar. 20 test eklendi, 287/287 test geçti.

@@ -122,9 +122,9 @@ it('hasta ve doktor yalnızca kendi randevularını görür, filtreyle sahiplik 
   assert.deepEqual(await list(second), []);
   const common = {
     id: 1, startsAt, status: 'scheduled', specialty: 'Göz', previousStartsAt: null, closedBy: null, reason: null,
-    visitReason: null, fee: null, paidAt: null,
+    visitReason: null, visitType: 'control', fee: null, paidAt: null,
   };
-  assert.deepEqual(await list(patient), [{ ...common, doctorId: doctor.id, doctor: 'doctor' }]);
+  assert.deepEqual(await list(patient), [{ ...common, doctorId: doctor.id, doctor: 'doctor', needsApproval: 0 }]);
   assert.deepEqual(await list(doctor), [{ ...common, patient: 'patient' }]);
 });
 
@@ -151,7 +151,7 @@ it('rol sınırları hem okumada hem yazmada uygulanır', async (t) => {
 it('hasta iptal ettiğinde saat yeniden açılır ve aynı saate kayıt alınabilir', async (t) => {
   const { patient, doctor } = await setup(t);
   const slots = async () => (await patient.get('/availability?doctorId=' + doctor.id + '&date=' + date)).body.slots;
-  assert.equal((await slots()).length, 16);
+  assert.equal((await slots()).length, 14);
   await patient.book().expect(201);
   assert.equal((await slots()).includes(startsAt), false);
   await patient.change(1, 'cancel').expect(204);
@@ -207,26 +207,31 @@ it('en yakın uygun saat dolu saatleri, iptali, gün sonunu ve diğer doktorlar�
   const nextDay = startsAt + 24 * 60 * 60 * 1000;
   assert.deepEqual(await next(), [startsAt, startsAt]);
 
+  // Hastanın dolu saati başka doktorda da ona önerilmez.
   await patient.book().expect(201);
-  assert.deepEqual(await next(), [startsAt + halfHour, startsAt]);
+  assert.deepEqual(await next(), [startsAt + halfHour, startsAt + halfHour]);
   await patient.change(1, 'cancel').expect(204);
   assert.deepEqual(await next(), [startsAt, startsAt]);
 
-  for (let index = 0; index < 16; index++) await patient.book({ startsAt: startsAt + index * halfHour }).expect(201);
+  const lunch = [6, 7];
+  const other = await login('other', 'patient');
+  for (let index = 0; index < 16; index++) {
+    if (!lunch.includes(index)) await other.book({ startsAt: startsAt + index * halfHour }).expect(201);
+  }
   assert.deepEqual(await next(), [nextDay, startsAt]);
-  await patient.book({ startsAt: nextDay }).expect(201);
+  await other.book({ startsAt: nextDay }).expect(201);
   assert.deepEqual(await next(), [nextDay + halfHour, startsAt]);
 
   const { body } = await patient.get('/availability?doctorId=' + doctor.id + '&date=2030-06-11').expect(200);
   assert.equal(body.slots[0], nextDay + halfHour);
-  assert.equal(body.allSlots.length, 16);
+  assert.equal(body.allSlots.length, 14);
   assert.equal(body.allSlots[0], nextDay);
 
   // Oturum süresi dolduğu için gün sonu servis üzerinden denetlenir.
   t.mock.timers.setTime(startsAt + 15 * halfHour);
   assert.deepEqual(new AppointmentService(database).doctors().doctors.map((entry) => entry.nextSlot),
     [nextDay + halfHour, nextDay]);
-  assert.equal(database.prepare("SELECT count(*) AS n FROM appointments WHERE status = 'scheduled'").get().n, 17);
+  assert.equal(database.prepare("SELECT count(*) AS n FROM appointments WHERE status = 'scheduled'").get().n, 15);
 });
 
 it('en yakın saat hesabı doktor sayısından bağımsız sayıda sorgu yapar', async (t) => {

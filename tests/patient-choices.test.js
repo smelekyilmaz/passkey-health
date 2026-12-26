@@ -180,7 +180,7 @@ it('geçmiş bekleme kayıtları görünmez ve sonraki işlemde temizlenir', asy
   const service = new AppointmentService(database);
   const operations = [
     () => service.joinWaitlist(patient.id, doctor.id, fullDate),
-    () => service.book(patient.id, { doctorId: doctor.id, startsAt: fullStart + day, expectedFee: null }),
+    () => service.book(patient.id, { doctorId: doctor.id, startsAt: fullStart + day, visitType: 'first', expectedFee: null }),
     () => service.transition(doctor.id, 'doctor', ids[0], 'cancel'),
   ];
   for (const run of operations) {

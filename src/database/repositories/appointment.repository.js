@@ -49,14 +49,27 @@ export class AppointmentRepository {
       SELECT starts_at FROM appointments
       WHERE patient_id = ? AND status IN ('pending', 'scheduled') AND starts_at BETWEEN ? AND ?
     `).pluck();
+    this.patientCounts = database.prepare(`
+      SELECT COALESCE(sum(status = 'scheduled' AND starts_at > @now), 0) AS upcoming,
+             COALESCE(sum(status = 'pending' AND starts_at > @now), 0) AS pending,
+             COALESCE(sum(status = 'completed'), 0) AS completed
+      FROM appointments WHERE patient_id = @patientId
+    `);
+    this.patientNext = database.prepare(`
+      SELECT a.id, a.starts_at AS startsAt, COALESCE(d.display_name, d.username) AS doctor,
+             COALESCE(d.specialty, 'Genel Tıp') AS specialty
+      FROM appointments a JOIN users d ON d.id = a.doctor_id
+      WHERE a.patient_id = ? AND a.status = 'scheduled' AND a.starts_at > ? ORDER BY a.starts_at LIMIT 1
+    `);
+    this.patientName = database.prepare('SELECT COALESCE(display_name, username) FROM users WHERE id = ?').pluck();
     const summary = `
       SELECT a.id, a.starts_at AS startsAt, a.status, a.previous_starts_at AS previousStartsAt,
-             a.closed_by AS closedBy, a.reason, a.visit_reason AS visitReason,
+             a.closed_by AS closedBy, a.reason, a.visit_reason AS visitReason, a.visit_type AS visitType,
              a.fee, a.paid_at AS paidAt,
              COALESCE(d.specialty, 'Genel Tıp') AS specialty
     `;
     this.patientList = database.prepare(summary + `, a.doctor_id AS doctorId,
-        COALESCE(d.display_name, d.username) AS doctor
+        COALESCE(d.display_name, d.username) AS doctor, d.approval_mode = 'manual' AS needsApproval
       FROM appointments a JOIN users d ON d.id = a.doctor_id
       WHERE a.patient_id = ? ORDER BY a.starts_at, a.id
     `);
@@ -66,19 +79,22 @@ export class AppointmentRepository {
       WHERE a.doctor_id = ? ORDER BY a.starts_at, a.id
     `);
     this.detail = database.prepare(summary + `,
-        COALESCE(d.display_name, d.username) AS doctor, COALESCE(p.display_name, p.username) AS patient
+        COALESCE(d.display_name, d.username) AS doctor, COALESCE(p.display_name, p.username) AS patient,
+        d.approval_mode = 'manual' AS needsApproval
       FROM appointments a JOIN users d ON d.id = a.doctor_id JOIN users p ON p.id = a.patient_id
       WHERE a.id = @id AND @userId IN (a.patient_id, a.doctor_id)
     `);
     this.insert = database.prepare(`
-      INSERT INTO appointments (patient_id, doctor_id, starts_at, status, visit_reason, fee, created_at, updated_at)
-      VALUES (@patientId, @doctorId, @startsAt, @status, @visitReason, @fee, @now, @now)
+      INSERT INTO appointments (patient_id, doctor_id, starts_at, status, visit_type, visit_reason, fee, created_at, updated_at)
+      VALUES (@patientId, @doctorId, @startsAt, @status, @visitType, @visitReason, @fee, @now, @now)
       ON CONFLICT(doctor_id, starts_at) WHERE status IN ('pending', 'scheduled') DO NOTHING
       RETURNING id, starts_at AS startsAt, status
     `);
     // Durum ve zaman koşulu UPDATE içindedir, eş zamanlı isteklerden yalnızca biri satırı değiştirir.
+    // from, işlemi yapan kişinin ekranda gördüğü saattir. Randevu bu sırada taşındıysa satır değişmez.
     const update = (changes, condition) => database.prepare(`
-      UPDATE appointments SET ${changes}, updated_at = @now WHERE id = @id AND ${condition}
+      UPDATE appointments SET ${changes}, updated_at = @now
+      WHERE id = @id AND ${condition} AND (@from IS NULL OR starts_at = @from)
       RETURNING patient_id AS patientId, doctor_id AS doctorId, starts_at AS startsAt
     `);
     this.transitions = {
@@ -97,18 +113,23 @@ export class AppointmentRepository {
           "doctor_id = @userId AND status = 'scheduled' AND starts_at > @now"),
         complete: update("status = 'completed'",
           "doctor_id = @userId AND status = 'scheduled' AND starts_at <= @now"),
+        'no-show': update("status = 'no_show'",
+          "doctor_id = @userId AND status = 'scheduled' AND starts_at <= @now"),
         pay: update('paid_at = @now',
           "doctor_id = @userId AND status = 'completed' AND fee > 0 AND paid_at IS NULL"),
         unpay: update('paid_at = NULL',
           "doctor_id = @userId AND status = 'completed' AND paid_at IS NOT NULL"),
       },
     };
-    this.move = update('previous_starts_at = starts_at, starts_at = @startsAt',
-      "doctor_id = @userId AND status = 'scheduled' AND starts_at = @from AND starts_at > @now");
-    this.doctorAppointment = database.prepare(`
-      SELECT patient_id AS patientId, starts_at AS startsAt, status FROM appointments
-      WHERE id = ? AND doctor_id = ?
+    const change = 'previous_starts_at = starts_at, starts_at = @startsAt, status = @status';
+    this.move = {
+      doctor: update(change, "doctor_id = @userId AND status = 'scheduled' AND starts_at > @now"),
+      patient: update(change, "patient_id = @userId AND status IN ('pending', 'scheduled') AND starts_at > @now"),
+    };
+    const owned = (column) => database.prepare(`
+      SELECT patient_id AS patientId, doctor_id AS doctorId, starts_at AS startsAt, status FROM appointments
+      WHERE id = ? AND ${column} = ?
     `);
-    this.patientOwns = database.prepare('SELECT 1 FROM appointments WHERE id = ? AND patient_id = ?');
+    this.owned = { doctor: owned('doctor_id'), patient: owned('patient_id') };
   }
 }
