@@ -76,20 +76,15 @@ function showSummary({ appointments, now }, lists, isDoctor) {
     && dayLabel.format(item.startsAt) === dayLabel.format(now));
   const next = lists.later[0];
   const data = isDoctor ? [
-    ['calendar', 'blue', 'Bugün kalan', lists.today.length],
-    ['clock', 'violet', 'Sonraki günler', lists.later.length],
-    ['check', 'green', 'Bugün tamamlanan', completed.length],
+    ['calendar', 'sky', 'Bugün kalan', lists.today.length],
+    ['clock', 'mist', 'Sonraki günler', lists.later.length],
+    ['check', 'teal', 'Bugün tamamlanan', completed.length],
   ] : [
-    ['calendar', 'blue', 'Planlanan randevular', lists.later.length],
+    ['calendar', 'sky', 'Planlanan randevular', lists.later.length],
     ['clock', 'teal', 'Sıradaki randevu', next ? timeLabel.format(next.startsAt) : 'Yok', next && dayLabel.format(next.startsAt)],
-    ['hourglass', 'orange', 'Onay bekleyen', lists.requests.length],
+    ['hourglass', 'mist', 'Onay bekleyen', lists.requests.length],
   ];
-  document.querySelector('#summary').replaceChildren(...data.map(([icon, tone, title, value, detail]) => {
-    const card = document.createElement('div');
-    card.append(toneIcon(icon, tone), element('p', title), element('strong', value));
-    if (detail) card.append(element('small', detail));
-    return card;
-  }));
+  document.querySelector('#summary').replaceChildren(...data.map(([icon, tone, title, value, detail]) => statCard(icon, tone, title, value, null, detail)));
 }
 
 function visitNotes(item, isDoctor) {
@@ -134,21 +129,20 @@ function visitRow(item, isDoctor, { change, openDetail }) {
   };
   const detail = document.createElement('div');
   const name = isDoctor ? item.patient : item.doctor;
-  const time = element('time', dateLabel.format(item.startsAt));
-  time.dateTime = new Date(item.startsAt).toISOString();
+  const when = dateLabel.format(item.startsAt);
   const open = element('button', name, 'visit-open');
   open.type = 'button';
-  open.setAttribute('aria-label', name + ' · ' + time.textContent + ' · ayrıntılar');
+  open.setAttribute('aria-label', name + ' · ' + when + ' · ayrıntılar');
   open.onclick = () => openDetail(item.id);
-  detail.append(open, element('p', item.specialty), time, ...visitNotes(item, isDoctor));
-  row.append(dateBadge(item.startsAt), detail, stateBadge(item.state));
+  detail.append(open, element('p', item.specialty), ...visitNotes(item, isDoctor));
+  row.append(visitPerson(item, isDoctor), detail, visitTime(item.startsAt), stateBadge(item.state));
   const actions = visitActions[isDoctor ? 'doctor' : 'patient'][item.state] || [];
   if (actions.length) {
     const group = element('div', '', 'visit-actions');
     for (const [action, text, className] of actions) {
       const button = element('button', text, className);
-      button.setAttribute('aria-label', text + ' · ' + name + ' · ' + time.textContent);
-      button.onclick = () => change(item, action, name + ' · ' + time.textContent);
+      button.setAttribute('aria-label', text + ' · ' + name + ' · ' + when);
+      button.onclick = () => change(item, action, name + ' · ' + when);
       group.append(button);
     }
     row.append(group);

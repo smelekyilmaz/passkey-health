@@ -1,6 +1,6 @@
 const dayKey = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: zone });
 const fullDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: 'UTC' });
-const weekDays = [['Pt', 'Pazartesi'], ['Sa', 'Salı'], ['Ça', 'Çarşamba'], ['Pe', 'Perşembe'], ['Cu', 'Cuma'], ['Ct', 'Cumartesi'], ['Pz', 'Pazar']];
+const weekDays = [['Pzt', 'Pazartesi'], ['Sal', 'Salı'], ['Çar', 'Çarşamba'], ['Per', 'Perşembe'], ['Cum', 'Cuma'], ['Cmt', 'Cumartesi'], ['Paz', 'Pazar']];
 const calendarStates = ['pending', 'scheduled', 'waiting', 'completed', 'no_show'];
 
 // Aylık küçük takvim. Yalnızca sunucudan gelen randevuları sayar, iptal ve ret kayıtlarını göstermez.
@@ -9,7 +9,7 @@ function createMiniCalendar(root, { isDoctor, openDetail }) {
   let month;
   let selected;
   let visitsByDay = new Map();
-  const title = element('h2', '');
+  const title = element('h3', '');
   title.id = root.id + '-title';
   title.setAttribute('aria-live', 'polite');
   root.setAttribute('aria-label', 'Randevu takvimi');
@@ -17,12 +17,11 @@ function createMiniCalendar(root, { isDoctor, openDetail }) {
   table.setAttribute('role', 'grid');
   table.setAttribute('aria-labelledby', title.id);
   const legend = element('p', '', 'mini-legend');
-  legend.append(element('i', '3', 'booked'), 'Randevulu gün ve sayısı', element('i', '', 'framed'), 'Bugün');
-  legend.querySelector('i').setAttribute('aria-hidden', 'true');
+  legend.append(element('i', '', 'booked'), 'Randevulu gün', element('i', '', 'framed'), 'Bugün');
   const dayPanel = element('div', '', 'mini-day');
 
   function stepButton(label, icon, count) {
-    const button = element('button', '', 'secondary icon-button');
+    const button = element('button', '', 'secondary round-button');
     button.type = 'button';
     button.setAttribute('aria-label', label);
     button.append(uiIcon(icon));
@@ -41,8 +40,6 @@ function createMiniCalendar(root, { isDoctor, openDetail }) {
     button.setAttribute('aria-label', fullDay.format(Date.parse(date)) + (count ? `, ${count} randevu` : ', randevu yok'));
     button.setAttribute('aria-pressed', String(date === selected));
     if (date === today) button.setAttribute('aria-current', 'date');
-    // Sayı ekranda görünür, ekran okuyucu aynı bilgiyi düğmenin adından okur.
-    if (count) button.dataset.count = count;
     button.onclick = () => select(date, true);
     return button;
   }
@@ -71,14 +68,17 @@ function createMiniCalendar(root, { isDoctor, openDetail }) {
     }
     table.replaceChildren(...rows);
     // Tablo tek Tab durağıdır, günler arasında ok tuşlarıyla gezilir.
-    const stop = [selected, today, first].find((date) => date.startsWith(month));
+    const stop = [selected, today, first].find((date) => date?.startsWith(month));
     for (const button of table.querySelectorAll('button')) button.tabIndex = button.dataset.date === stop ? 0 : -1;
   }
 
+  // Gün seçilene kadar yalnızca takvim görünür.
   function showDay() {
+    if (!selected) return;
     const records = visitsByDay.get(selected) ?? [];
     const rows = element('ul', '', 'visit-lines');
-    rows.append(...records.map((item) => visitLine(item, { isDoctor, openDetail, timeOnly: true })));
+    rows.append(...records.map((item) => visitLine(item, { isDoctor, openDetail })));
+    dayPanel.hidden = false;
     dayPanel.replaceChildren(element('h3', weekLabel.format(Date.parse(selected)) + (selected === today ? ' · Bugün' : '')),
       records.length ? rows : element('p', 'Bu günde randevu yok.'));
   }
@@ -110,11 +110,14 @@ function createMiniCalendar(root, { isDoctor, openDetail }) {
   };
 
   const heading = element('div', '', 'mini-heading');
-  heading.append(title, stepButton('Önceki ay', 'left', -1), stepButton('Sonraki ay', 'right', 1));
+  heading.append(stepButton('Önceki ay', 'left', -1), title, stepButton('Sonraki ay', 'right', 1));
   const live = element('div', '');
   live.setAttribute('aria-live', 'polite');
   live.append(dayPanel);
-  root.replaceChildren(heading, table, legend, live);
+  dayPanel.hidden = true;
+  const top = element('div', '', 'mini-title');
+  top.append(element('h2', 'Takvim'), legend);
+  root.replaceChildren(top, heading, table, live);
 
   return {
     load({ appointments, now }) {
@@ -126,8 +129,7 @@ function createMiniCalendar(root, { isDoctor, openDetail }) {
         const date = dayKey.format(item.startsAt);
         visitsByDay.set(date, [...visitsByDay.get(date) ?? [], visit]);
       }
-      selected ??= today;
-      month ??= selected.slice(0, 7);
+      month ??= today.slice(0, 7);
       show();
       showDay();
     },

@@ -4,10 +4,10 @@ body { min-height: 100vh; display: grid; place-items: center; padding: 32px 5%; 
   width: min(100%, 1080px); min-height: 660px; overflow: hidden;
   background: white; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-high);
 }
-.identity { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 36px 40px; background: var(--wave); border-right: 1px solid var(--line); }
+.identity { display: flex; flex-direction: column; justify-content: space-between; gap: 20px; padding: 36px 40px; background: var(--wave-tall); border-right: 1px solid var(--line); }
 .identity .art { width: 100%; max-width: 390px; margin-inline: auto; }
 .identity h2 { font-size: clamp(24px, 2.4vw, 31px); }
-.identity h2 span { display: block; color: var(--teal); }
+.identity h2 span { display: block; color: var(--teal-dark); }
 .identity ul { display: grid; gap: 10px; padding: 0; margin-top: 18px; list-style: none; color: var(--muted); font-size: 15px; }
 .identity li { display: flex; align-items: center; gap: 10px; }
 .identity li svg { color: var(--teal); }
@@ -42,10 +42,11 @@ body { min-height: 100vh; display: grid; place-items: center; padding: 32px 5%; 
 @media (max-width:800px) {
   body { padding: 0; place-items: start stretch; background: white; }
   .auth-shell { display: block; width: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; }
-  .identity { border-right: 0; border-bottom: 1px solid var(--line); position: relative; min-height: 150px; padding: 18px 20px; overflow: hidden; }
+  .identity { background: var(--wave-narrow); border-right: 0; border-bottom: 1px solid var(--line); position: relative; min-height: 150px; padding: 18px 20px; overflow: hidden; }
   .identity ul { display: none; }
   .identity h2 { max-width: 62%; font-size: 21px; }
   .identity .art { position: absolute; right: 4px; bottom: 6px; width: 150px; margin: 0; }
   .auth-content { max-width: 540px; margin-inline: auto; padding: 28px 20px 36px; }
 }
+@media (min-width:761px) and (max-width:800px) { .identity { background: var(--wave); } }
 @media (max-width:350px) { .identity .art { width: 116px; } }

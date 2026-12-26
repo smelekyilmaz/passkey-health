@@ -15,10 +15,12 @@
   --action: linear-gradient(100deg, #1f6aa5, #0f766e);
   --action-dark: linear-gradient(100deg, #185788, #0b5a54);
   --wave: #f3fbfa url("/images/wave.svg") center / 100% 100% no-repeat;
+  --wave-tall: #f3fbfa url("/images/wave-tall.svg") center / 100% 100% no-repeat;
+  --wave-narrow: #f3fbfa url("/images/wave.svg") right / 760px 100% no-repeat;
   --radius: 16px;
   --radius-small: 10px;
-  --shadow: 0 1px 2px rgb(15 39 68 / 4%), 0 6px 20px rgb(15 39 68 / 5%);
-  --shadow-high: 0 14px 40px rgb(15 39 68 / 12%);
+  --shadow: 0 1px 3px rgb(15 39 68 / 6%), 0 3px 10px rgb(15 39 68 / 3%);
+  --shadow-high: 0 10px 32px rgb(15 39 68 / 10%);
   font: 16px/1.52 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
   color: var(--ink);
   background: var(--canvas);
@@ -27,16 +29,16 @@
 [hidden] { display: none !important; }
 body, h1, h2, h3, p, ul, dl, dd { margin: 0; }
 body { overflow-wrap: anywhere; }
-h1, h2, h3 { letter-spacing: -.025em; line-height: 1.22; }
-h1 { font-size: clamp(26px, 3vw, 34px); }
-h2 { font-size: 23px; }
+h1, h2, h3 { letter-spacing: -.018em; line-height: 1.22; }
+h1 { font-size: clamp(26px, 2.6vw, 34px); }
+h2 { font-size: 22px; }
 h3 { font-size: 18px; }
 p { color: var(--muted); }
 a { color: var(--teal); font-weight: 600; text-underline-offset: 3px; }
 svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 22px; font-weight: 700; letter-spacing: -.035em; color: var(--ink); text-decoration: none; }
-.brand img { width: 38px; height: 38px; }
-.brand b { color: var(--teal); }
+.brand { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: 21px; font-weight: 650; letter-spacing: -.02em; color: var(--ink); text-decoration: none; }
+.brand img { width: 34px; height: 34px; }
+.brand b { font-weight: inherit; }
 button, .button {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 44px; padding: 11px 18px; font: inherit; font-size: 15px; font-weight: 650;
@@ -81,9 +83,12 @@ label { display: block; font-size: 14px; font-weight: 600; }
 .tone-cyan { --tone: #0a6480; --soft: #dcf1f8; }
 .tone-plum { --tone: #86198f; --soft: #f9e9fb; }
 .tone-olive { --tone: #5a640d; --soft: #f1f4d6; }
+.tone-sky { --tone: var(--ink); --soft: #e3eef8; }
+.tone-mist { --tone: var(--ink); --soft: #e0f0f4; }
 .tone-slate { --tone: #4a6076; --soft: #e8eef4; }
 .tone-icon, .avatar { display: grid; place-items: center; flex: none; background: var(--soft); color: var(--tone); }
-.tone-icon { width: 44px; height: 44px; border-radius: 12px; }
+.tone-icon { width: 44px; height: 44px; border-radius: 14px; }
+.tone-icon.round { border-radius: 50%; }
 .tone-icon svg { width: 24px; height: 24px; }
 .avatar { width: 48px; height: 48px; border-radius: 50%; font-size: 17px; font-weight: 700; line-height: 1; }
 .tag { display: inline-block; width: fit-content; padding: 3px 9px; border-radius: 7px; background: var(--soft, #e8eef4); color: var(--tone, var(--muted)); font-size: 13px; font-weight: 600; }

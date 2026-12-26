@@ -11,9 +11,9 @@ const monthBody = document.querySelector('#month-body');
 const monthButtons = Object.fromEntries(['previous', 'current', 'next']
   .map((name) => [name, document.querySelector('#month-' + name)]));
 const monthLabel = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const welcomeDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long', timeZone: zone });
-const badgeDay = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', timeZone: zone });
-const badgeMonth = new Intl.DateTimeFormat('tr-TR', { month: 'short', timeZone: zone });
+const welcomeDate = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeZone: zone });
+const welcomeDay = new Intl.DateTimeFormat('tr-TR', { weekday: 'long', timeZone: zone });
+const shortDay = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: zone });
 const weekLabel = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
 function moveMonth(month, count) {
@@ -28,40 +28,56 @@ function clearOverview() {
 }
 
 function showWelcome(view, now, line) {
-  document.querySelector(`#${view}-date`).textContent = welcomeDay.format(now);
+  document.querySelector(`#${view}-date`).textContent = welcomeDate.format(now) + ', ' + welcomeDay.format(now);
   document.querySelector(`#${view}-line`).textContent = line;
 }
 
-function statCard(icon, tone, title, value, open) {
-  const card = element('button', '', 'stat-card lift');
-  card.type = 'button';
-  card.onclick = open;
+function statCard(icon, tone, title, value, open, detail) {
+  const card = element(open ? 'button' : 'div', '', open ? 'stat-card lift' : 'stat-card');
+  if (open) {
+    card.type = 'button';
+    card.onclick = open;
+  }
   const text = document.createElement('span');
-  text.append(element('span', title), element('strong', value));
-  card.append(toneIcon(icon, tone), text, uiIcon('right'));
+  text.append(element('strong', value), element('span', title));
+  if (detail) text.append(element('small', detail));
+  card.append(toneIcon(icon, tone), text);
   return card;
 }
 
-function dateBadge(startsAt) {
-  const badge = element('span', '', 'date-badge');
-  badge.append(element('strong', badgeDay.format(startsAt)), element('small', badgeMonth.format(startsAt)));
-  return badge;
+// Sıfır tek başına bırakılmaz, altında durumu anlatan doğal bir metin yazılır.
+function visitStats({ upcoming, pending, completed }, openList, isDoctor) {
+  return [
+    statCard('calendar', 'sky', upcoming ? 'Yaklaşan randevu' : 'Yaklaşan randevunuz yok', upcoming, () => openList('upcoming', 'scheduled')),
+    statCard('hourglass', 'mist', pending ? 'Onay bekleyen' : isDoctor ? 'Onay bekleyen talep yok' : 'Onay bekleyen talebiniz yok', pending, () => openList('upcoming', 'pending')),
+    statCard('check', 'teal', completed ? 'Tamamlanan randevu' : 'Tamamlanmış randevu yok', completed, () => openList('past', 'completed')),
+  ];
+}
+
+// Tarih ve saat, bütün listelerde ikonlarıyla alt alta yazılır.
+function visitTime(startsAt) {
+  const time = element('time', '', 'when');
+  time.dateTime = new Date(startsAt).toISOString();
+  time.append(iconText('calendar', shortDay.format(startsAt)), iconText('clock', timeLabel.format(startsAt)));
+  return time;
 }
 
 function visitPerson(item, isDoctor) {
   return isDoctor ? personAvatar(item.patient) : avatar(item.doctor, item.specialty);
 }
 
+function visitTopic(item, isDoctor) {
+  return isDoctor ? visitTypes[item.visitType] ?? 'Muayene türü belirtilmedi' : item.specialty;
+}
+
 // Özet ekranlarındaki tek satırlık randevu, tıklanınca ayrıntı açılır.
-function visitLine(item, { isDoctor, openDetail, timeOnly = false }) {
+function visitLine(item, { isDoctor, openDetail }) {
   const row = document.createElement('li');
   const open = element('button', '', 'visit-line');
   open.type = 'button';
   const text = document.createElement('span');
-  const time = (timeOnly ? timeLabel : dateLabel).format(item.startsAt);
-  text.append(element('strong', isDoctor ? item.patient : item.doctor),
-    element('small', isDoctor || timeOnly ? time : item.specialty + ' · ' + time));
-  open.append(visitPerson(item, isDoctor), text, stateBadge(item.state));
+  text.append(element('strong', isDoctor ? item.patient : item.doctor), element('small', visitTopic(item, isDoctor)));
+  open.append(visitPerson(item, isDoctor), text, visitTime(item.startsAt), stateBadge(item.state));
   open.onclick = () => openDetail(item.id);
   row.append(open);
   return row;
@@ -77,18 +93,9 @@ function showLines(node, records, options, emptyText) {
   node.replaceChildren(rows);
 }
 
-function nextVisit(item, { isDoctor, openDetail }) {
-  if (!item) return element('p', 'Planlanmış randevunuz yok.');
-  const card = element('div', '', 'next-visit');
-  const text = document.createElement('div');
-  text.append(element('strong', isDoctor ? item.patient : item.doctor), element('p', isDoctor ? visitTypes[item.visitType] ?? 'Muayene türü belirtilmedi' : item.specialty),
-    iconText('clock', dateLabel.format(item.startsAt), 'next-time'));
-  const open = element('button', 'Ayrıntılar', 'soft');
-  open.type = 'button';
-  open.setAttribute('aria-label', 'Ayrıntılar · en yakın randevu');
-  open.onclick = () => openDetail(item.id);
-  card.append(dateBadge(item.startsAt), visitPerson(item, isDoctor), text, stateBadge(item.state), open);
-  return card;
+function showNext(card, node, item, options) {
+  card.hidden = !item;
+  showLines(node, item ? [item] : [], options, '');
 }
 
 function monthTile(title, value, detail, icon, tone) {
@@ -178,13 +185,14 @@ function createOverview({ api, signal, openDetail, openList }) {
     overviewBody.hidden = !hasAppointments;
     overviewEmpty.replaceChildren(...hasAppointments ? []
       : [emptyState('Henüz randevunuz yok. Hastalar randevu aldığında günlük programınız ve aylık özetiniz burada görünür.')]);
-    overviewStats.replaceChildren(
-      statCard('calendar', 'blue', 'Yaklaşan', remaining.length + later.length, () => openList('upcoming', 'scheduled')),
-      statCard('hourglass', 'orange', 'Onay bekleyen', requests.length, () => openList('upcoming', 'pending')),
-      statCard('check', 'green', 'Tamamlanan', past.filter((item) => item.state === 'completed').length, () => openList('past', 'completed')),
-    );
-    overviewNext.replaceChildren(nextVisit(remaining[0] ?? later[0], options));
-    overviewToday.replaceChildren(...today.map((item) => visitLine({ ...item, state: visitState(item, now) }, { ...options, timeOnly: true })));
+    overviewStats.replaceChildren(...visitStats({
+      upcoming: remaining.length + later.length,
+      pending: requests.length,
+      completed: past.filter((item) => item.state === 'completed').length,
+    }, openList, true));
+    showNext(document.querySelector('#overview-next-card'), overviewNext, remaining[0] ?? later[0], options);
+    const details = new Map(clinicData.appointments.map((item) => [item.id, item]));
+    overviewToday.replaceChildren(...today.map((item) => visitLine({ ...details.get(item.id), ...item, state: visitState(item, now) }, options)));
     document.querySelector('#overview-today-empty').hidden = today.length > 0;
     showLines(overviewRequests, requests.slice(0, 3), options, 'Onay bekleyen talep yok.');
     calendar.load(clinicData);

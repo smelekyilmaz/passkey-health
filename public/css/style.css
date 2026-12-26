@@ -107,6 +107,7 @@ footer nav a:hover, footer summary:hover { color: var(--teal); }
   .site-header .wrap { gap: 0 8px; }
   #login-link { padding-inline: 10px; }
   #login-link svg { display: none; }
+  .hero { background: var(--wave-tall); }
   .hero .wrap { grid-template-columns: 1fr; gap: 14px; }
   .hero p { margin-top: 14px; font-size: 16px; }
   .hospital { max-width: 400px; margin-inline: auto; }

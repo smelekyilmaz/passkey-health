@@ -36,7 +36,7 @@
       <nav id="menu" aria-label="Ana menü" hidden>
         <a href="#ozet" id="overview-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Özet</span></a>
         <a href="#genel-bakis" id="home-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#overview"/></svg><span>Genel bakış</span></a>
-        <a href="#randevu-al" id="booking-link"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg><span>Randevu al</span></a>
+        <a href="#randevu-al" id="booking-link"><svg aria-hidden="true"><use href="/images/icons.svg#visit"/></svg><span>Randevu al</span></a>
         <a href="#takvim" id="calendar-link" hidden><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg><span>Takvim</span></a>
         <a href="#randevular"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span id="appointments-label">Randevular</span></a>
         <a href="#ayarlar"><svg aria-hidden="true"><use href="/images/icons.svg#settings"/></svg><span>Ayarlar</span></a>
@@ -62,13 +62,13 @@
       <section id="home-view" aria-labelledby="home-title" hidden>
         <div class="welcome">
           <div>
-            <p id="home-date" class="eyebrow"></p>
+            <p class="welcome-date"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span id="home-date"></span></p>
             <h1 id="home-title" tabindex="-1" data-title="Genel bakış">Genel bakış</h1>
             <p id="home-line"></p>
           </div>
           <div class="heading-actions">
+            <button class="secondary icon-button refresh" type="button" aria-label="Yenile" title="Yenile"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg></button>
             <a class="button" href="#randevu-al"><svg aria-hidden="true"><use href="/images/icons.svg#plus"/></svg> Randevu al</a>
-            <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
           </div>
         </div>
         <p id="home-status" role="status"></p>
@@ -77,23 +77,23 @@
           <div id="home-stats" class="stats"></div>
           <div class="dash">
             <div>
-              <section class="card" aria-labelledby="home-next-title">
+              <section class="card" aria-labelledby="home-next-title" id="home-next-card">
               <div class="card-heading">
                 <h2 id="home-next-title">En yakın randevu</h2>
-                <button type="button" class="link" id="home-all" aria-label="Tümünü gör · yaklaşan randevular">Tümünü gör</button>
+                <button type="button" class="link" id="home-all" aria-label="Tümünü gör · yaklaşan randevular">Tümünü gör <svg aria-hidden="true"><use href="/images/icons.svg#arrow"/></svg></button>
               </div>
                 <div id="home-next"></div>
               </section>
               <section class="card" aria-labelledby="home-requests-title">
               <div class="card-heading">
-                <h2 id="home-requests-title">Randevu talepleri</h2>
-                <button type="button" class="link" id="home-all-requests" aria-label="Tümünü gör · randevu talepleri">Tümünü gör</button>
+                <h2 id="home-requests-title">Randevu taleplerim</h2>
+                <button type="button" class="link" id="home-all-requests" aria-label="Tümünü gör · randevu talepleri">Tümünü gör <svg aria-hidden="true"><use href="/images/icons.svg#arrow"/></svg></button>
               </div>
                 <div id="home-requests"></div>
               </section>
               <section class="card" aria-labelledby="home-favorites-title">
-                <h2 id="home-favorites-title">Favori doktorlar</h2>
-                <p id="home-favorites-empty" class="empty-line"><svg class="empty-art" aria-hidden="true"><use href="/images/empty.svg#star"/></svg>Henüz favori doktorunuz yok. Randevu alırken doktor kartındaki yıldıza basarak ekleyebilirsiniz.</p>
+                <h2 id="home-favorites-title">Favori doktorlarım</h2>
+                <p id="home-favorites-empty" class="empty-line"><span class="tone-icon tone-teal round"><svg aria-hidden="true"><use href="/images/icons.svg#star"/></svg></span>Henüz favori doktorunuz yok.</p>
                 <ul id="home-favorites" class="choices"></ul>
               </section>
             </div>
@@ -181,13 +181,13 @@
       <section id="overview-view" aria-labelledby="overview-title" hidden>
         <div class="welcome">
           <div>
-            <p id="overview-date" class="eyebrow"></p>
+            <p class="welcome-date"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg><span id="overview-date"></span></p>
             <h1 id="overview-title" tabindex="-1" data-title="Özet">Özet</h1>
             <p id="overview-line"></p>
           </div>
           <div class="heading-actions">
+            <button class="secondary icon-button refresh" type="button" aria-label="Yenile" title="Yenile"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg></button>
             <a class="button" href="#takvim"><svg aria-hidden="true"><use href="/images/icons.svg#clock"/></svg> Takvimi aç</a>
-            <button class="secondary refresh" type="button"><svg aria-hidden="true"><use href="/images/icons.svg#refresh"/></svg> Yenile</button>
           </div>
         </div>
         <p id="overview-status" role="status"></p>
@@ -197,22 +197,22 @@
           <div id="overview-stats" class="stats"></div>
           <div class="dash">
             <div>
-              <section class="card" aria-labelledby="overview-next-title">
+              <section class="card" aria-labelledby="overview-next-title" id="overview-next-card">
               <div class="card-heading">
                 <h2 id="overview-next-title">Sıradaki randevu</h2>
-                <button type="button" class="link" id="overview-all" aria-label="Tümünü gör · yaklaşan randevular">Tümünü gör</button>
+                <button type="button" class="link" id="overview-all" aria-label="Tümünü gör · yaklaşan randevular">Tümünü gör <svg aria-hidden="true"><use href="/images/icons.svg#arrow"/></svg></button>
               </div>
                 <div id="overview-next"></div>
               </section>
               <section class="card" aria-labelledby="overview-today-title">
                 <h2 id="overview-today-title">Bugün</h2>
-                <p id="overview-today-empty" class="empty-line"><svg class="empty-art" aria-hidden="true"><use href="/images/empty.svg#calendar"/></svg>Bugün randevunuz yok.</p>
+                <p id="overview-today-empty" class="empty-line"><span class="tone-icon tone-teal round"><svg aria-hidden="true"><use href="/images/icons.svg#calendar"/></svg></span>Bugün randevunuz yok.</p>
                 <ul id="overview-today" class="visit-lines"></ul>
               </section>
               <section class="card" aria-labelledby="overview-requests-title">
               <div class="card-heading">
                 <h2 id="overview-requests-title">Bekleyen talepler</h2>
-                <button type="button" class="link" id="overview-all-requests" aria-label="Tümünü gör · bekleyen talepler">Tümünü gör</button>
+                <button type="button" class="link" id="overview-all-requests" aria-label="Tümünü gör · bekleyen talepler">Tümünü gör <svg aria-hidden="true"><use href="/images/icons.svg#arrow"/></svg></button>
               </div>
                 <div id="overview-requests"></div>
               </section>
@@ -242,7 +242,7 @@
         </div>
         <p>Saatler Türkiye saatine göredir.</p>
         <p id="clinic-message" role="status" aria-atomic="true" tabindex="-1"></p>
-        <div id="summary"></div>
+        <div id="summary" class="stats"></div>
         <div class="list-tools">
           <div id="visit-tabs" role="tablist" aria-label="Randevu listesi">
             <button type="button" role="tab" id="tab-upcoming" aria-controls="visits">Yaklaşan <span></span></button>

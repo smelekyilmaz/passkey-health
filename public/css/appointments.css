@@ -1,10 +1,4 @@
-#summary { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin-block: 24px; }
-#summary > div { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: 2px 14px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: white; box-shadow: var(--shadow); }
-#summary .tone-icon { grid-row: 1 / span 3; }
-#summary p { font-size: 14px; }
-#summary strong { font-size: 28px; line-height: 1.15; letter-spacing: -.025em; }
-#summary small { grid-column: 2; color: var(--muted); font-size: 14px; }
-#booking { margin-top: 24px; }
+#booking { margin-top: 19px; padding: 20px; border: 1px solid var(--line); border-radius: var(--radius); background: white; box-shadow: var(--shadow); }
 #booking-steps { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; padding: 0; margin: 0 0 30px; list-style: none; counter-reset: step; }
 #booking-steps button { width: 100%; padding: 9px 4px; background: transparent; color: var(--muted); border-radius: 0; border-bottom: 3px solid #cbd8e2; font-size: 14px; counter-increment: step; }
 #booking-steps button::before { content: counter(step) '.'; }
@@ -101,17 +95,15 @@
 #visits ul { padding: 0; list-style: none; }
 #visits .empty { display: grid; justify-items: center; gap: 14px; padding-block: 38px; text-align: center; }
 .empty p { max-width: 420px; }
-.visit { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.visit { display: grid; grid-template-columns: auto minmax(0,1.3fr) minmax(0,1fr) minmax(136px,auto); align-items: center; gap: 12px 16px; cursor: pointer; }
+.visit .avatar { width: 54px; height: 54px; }
+.visit > .state { justify-self: end; }
 #visits h2 + ul { margin-top: 18px; }
 .visit + .visit { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 18px; }
-.visit div:not(.date-badge) { flex: 1 1 170px; }
-.date-badge { min-width: 54px; text-align: center; background: #e4edff; color: #1a4fb8; border-radius: var(--radius-small); padding: 8px 13px; }
-.date-badge strong { display: block; font-size: 20px; line-height: 1.2; }
-.visit { cursor: pointer; }
-.visit .visit-open { min-height: 0; padding: 0; background: none; color: var(--ink); font-size: 16px; font-weight: 700; text-align: left; text-decoration: underline; text-decoration-color: #9fb4c4; text-underline-offset: 3px; }
+.visit .visit-open { min-height: 0; padding: 0; background: none; color: var(--ink); font-size: 17px; font-weight: 600; text-align: left; text-decoration: underline; text-decoration-color: #9fb4c4; text-underline-offset: 3px; }
 .visit .visit-open:hover { background: none; color: var(--teal); }
-.visit p { font-size: 14px; }
-.visit div.visit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: 1 0 100%; }
+.visit p { font-size: 15px; }
+.visit div.visit-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; grid-column: 1 / -1; }
 .visit button { padding-inline: 14px; font-size: 14px; }
 .visit .visit-note { margin-top: 4px; color: var(--ink); }
 #visit-dialog { width: min(560px,94vw); }
@@ -183,7 +175,6 @@ button.calendar-slot.no_show:hover { background: #d9e1e9; }
 #month-body .empty { display: grid; justify-items: center; gap: 14px; }
 #home-status:not(:empty) { margin-block: 14px; font-weight: 600; }
 #home-favorites:empty { display: none; }
-#home-favorites-empty, #overview-today-empty { margin-top: 10px; font-size: 15px; }
 #overview-today:not(:empty) { margin-top: 8px; }
 .month-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .month-tiles { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 12px; margin-top: 16px; }
@@ -205,10 +196,6 @@ button.calendar-slot.no_show:hover { background: #d9e1e9; }
 .week-chart tbody tr:hover { background: var(--canvas); }
 .week-bar { flex: none; width: calc(var(--share) * 100%); height: 16px; border-radius: 0 4px 4px 0; background: var(--teal); }
 .week-chart strong:only-child { margin-left: 8px; }
-@media (max-width: 1140px) {
-  #summary { gap: 10px; }
-  #summary > div { padding: 14px; }
-}
 @media (max-width: 1060px) {
   .month-tiles dt { flex-direction: column; align-items: flex-start; gap: 8px; }
   .month-tiles dd { margin-top: 2px; }
@@ -217,11 +204,6 @@ button.calendar-slot.no_show:hover { background: #d9e1e9; }
   #calendar-modes { display: none; }
 }
 @media (max-width: 600px) {
-  #summary { grid-template-columns: 1fr; gap: 8px; margin-block: 16px; }
-  #summary > div { grid-template-columns: auto minmax(0,1fr) auto; padding: 12px 14px; }
-  #summary .tone-icon { grid-row: 1 / span 2; }
-  #summary strong { grid-column: 3; grid-row: 1 / span 2; font-size: 22px; }
-  #summary p:has(+ strong:last-child) { grid-row: 1 / span 2; }
   .doctor-card p { padding-left: 16px; }
   #waitlist .actions { flex: 1 0 100%; margin-top: 8px; }
   #waitlist .actions button { flex: 1 1 0; padding-inline: 8px; }
@@ -239,7 +221,11 @@ button.calendar-slot.no_show:hover { background: #d9e1e9; }
   #other-day { width: 100%; margin: 6px 0 0; }
   .calendar-tools .actions, .calendar-tools .actions button { flex: 1; }
   .slot-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
-  .visit { gap: 10px; }
+  #booking { padding: 16px 14px; }
+  .visit { grid-template-columns: auto minmax(0,1fr); gap: 8px 12px; }
+  .visit .avatar { width: 46px; height: 46px; align-self: start; }
+  .visit .when { grid-column: 2; display: flex; flex-wrap: wrap; gap: 2px 16px; padding: 0; border: 0; }
+  .visit > .state { grid-column: 2; justify-self: start; }
   .visit .visit-actions button { flex: 1; }
   #visit-tabs, #visit-tabs button, #status-field { width: 100%; }
   #status-filter { flex: 1; }

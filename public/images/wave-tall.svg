@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 660" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="base" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#f2f4f8"/><stop offset=".5" stop-color="#eef6f9"/><stop offset="1" stop-color="#dff5f1"/></linearGradient>
+    <linearGradient id="band" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d5e8f3" stop-opacity=".3"/><stop offset=".6" stop-color="#c2eae4" stop-opacity=".7"/><stop offset="1" stop-color="#c6efe7" stop-opacity=".5"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fbfb" stop-opacity=".9"/><stop offset="1" stop-color="#d8f4ee" stop-opacity=".8"/></linearGradient>
+    <filter id="soft" x="-5%" y="-10%" width="110%" height="120%"><feGaussianBlur stdDeviation="2"/></filter>
+    <filter id="mist" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="26"/></filter>
+  </defs>
+  <path fill="url(#base)" d="M0 0h500v660H0z"/>
+  <ellipse fill="#cfe3f2" fill-opacity=".7" filter="url(#mist)" cx="90" cy="640" rx="170" ry="70"/>
+  <path fill="url(#band)" filter="url(#soft)" d="M-10 400c120 60 230 50 320-40S450 230 510 215v460H-10z"/>
+  <path fill="url(#front)" filter="url(#soft)" d="M-10 560c110-90 220-130 330-120 80 8 140 40 190 74v160H-10z"/>
+</svg>

@@ -18,16 +18,16 @@ function createHome({ api, signal, openDetail, openList }) {
   const calendar = createMiniCalendar(homeCalendar, { isDoctor: false, openDetail });
 
   function show(data, { requests, later, past }, favorites) {
-    const line = requests.length ? `${requests.length} randevu talebiniz doktor onayı bekliyor.`
+    const line = requests.length ? `Onay bekleyen ${requests.length} randevu talebiniz var.`
       : later.length ? `Yaklaşan ${later.length} randevunuz var.`
         : 'Yaklaşan randevunuz yok. Size uyan saati seçerek randevu alabilirsiniz.';
     showWelcome('home', data.now, line);
-    homeStats.replaceChildren(
-      statCard('calendar', 'blue', 'Yaklaşan', later.length, () => openList('upcoming', 'scheduled')),
-      statCard('hourglass', 'orange', 'Onay bekleyen', requests.length, () => openList('upcoming', 'pending')),
-      statCard('check', 'green', 'Tamamlanan', past.filter((item) => item.state === 'completed').length, () => openList('past', 'completed')),
-    );
-    homeNext.replaceChildren(nextVisit(later[0], { isDoctor: false, openDetail }));
+    homeStats.replaceChildren(...visitStats({
+      upcoming: later.length,
+      pending: requests.length,
+      completed: past.filter((item) => item.state === 'completed').length,
+    }, openList, false));
+    showNext(document.querySelector('#home-next-card'), homeNext, later[0], { isDoctor: false, openDetail });
     showLines(homeRequests, requests.slice(0, 3), { isDoctor: false, openDetail }, 'Onay bekleyen talebiniz yok.');
     homeFavorites.replaceChildren(...favorites.map((entry) => choiceCard(avatar(entry.name, entry.specialty), entry.name,
       [entry.specialty, entry.nextSlot ? 'En yakın: ' + slotLabel.format(entry.nextSlot) : 'Uygun saat yok'],
